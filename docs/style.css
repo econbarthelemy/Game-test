@@ -1,0 +1,92 @@
+:root {
+  color-scheme: dark;
+  --bg: #0e0e14;
+  --panel: #181820;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: #f0f0f0;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  height: 100%;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  max-width: 1004px;
+  margin: 0 auto;
+  min-height: 100dvh;
+}
+
+#game {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 960 / 704;
+  border-radius: 10px;
+  background: #181820;
+  touch-action: none;
+}
+
+#touch {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+#dpad {
+  display: grid;
+  grid-template-areas: ". u ." "l d r";
+  gap: 6px;
+}
+
+.pad, .act {
+  border: 1px solid #3a3a48;
+  background: var(--panel);
+  color: #f0f0f0;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 18px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pad {
+  width: 58px;
+  height: 58px;
+  font-size: 20px;
+}
+
+.pad:active, .act:active { background: #2a2a38; }
+
+#actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.act {
+  padding: 12px 16px;
+  font-size: 15px;
+  min-width: 140px;
+}
+
+.act.green { border-color: #78dc78; color: #78dc78; }
+.act.yellow { border-color: #fad250; color: #fad250; }
+.act.red { border-color: #e65a5a; color: #e65a5a; }
+
+@media (min-width: 900px) and (pointer: fine) {
+  #touch { display: none; }
+}

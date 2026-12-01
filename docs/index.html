@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Manoir Noir" />
+  <meta name="theme-color" content="#181820" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <title>L'Affaire du Manoir Noir</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" width="960" height="704"></canvas>
+    <div id="touch">
+      <div id="dpad">
+        <button class="pad" data-key="ArrowUp" style="grid-area:u">▲</button>
+        <button class="pad" data-key="ArrowLeft" style="grid-area:l">◀</button>
+        <button class="pad" data-key="ArrowDown" style="grid-area:d">▼</button>
+        <button class="pad" data-key="ArrowRight" style="grid-area:r">▶</button>
+      </div>
+      <div id="actions">
+        <button class="act green" data-key="KeyE">Fouiller (E)</button>
+        <button class="act yellow" data-key="KeyJ">Journal (J)</button>
+        <button class="act red" data-key="KeyA">Accuser (A)</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
