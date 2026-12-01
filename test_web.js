@@ -3,13 +3,17 @@ const vm = require("vm");
 
 const noop = () => {};
 const ctxStub = new Proxy({}, {
-  get: (t, p) => (p in t ? t[p] : noop),
+  get: (t, p) => {
+    if (p in t) return t[p];
+    return (...args) => ctxStub;
+  },
   set: (t, p, v) => { t[p] = v; return true; },
 });
-const canvas = { getContext: () => ctxStub, width: 960, height: 704 };
+const makeCanvas = () => ({ getContext: () => ctxStub, width: 960, height: 704 });
+const canvas = makeCanvas();
 const sandbox = {
   console,
-  document: { getElementById: () => canvas, querySelectorAll: () => [] },
+  document: { getElementById: () => canvas, createElement: () => makeCanvas(), querySelectorAll: () => [] },
   navigator: {},
   requestAnimationFrame: noop,
   Math, Date, Set, Object, String, Number, Array,
