@@ -1,7 +1,7 @@
 {
-  "name": "L'Affaire du Manoir Noir",
-  "short_name": "Manoir Noir",
-  "description": "Jeu d'enquête 2D : fouillez le manoir, interrogez les suspects, trouvez le coupable.",
+  "name": "Le Mystère de la Nuit de Noël — 3, rue Coli",
+  "short_name": "Mystère Noël",
+  "description": "Jeu d'enquête 2D : où sont passés les six petits poissons ? Maison de 3 étages décorée pour Noël, cour et jardin, 6 personnes à interroger, escalier automatique.",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",

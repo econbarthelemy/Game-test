@@ -5,78 +5,220 @@ const MAP_W = 30, MAP_H = 20;
 const HUD_H = 64;
 const WIDTH = MAP_W * TILE, HEIGHT = MAP_H * TILE + HUD_H;
 
+const TITLE = "Le Mystère de la Nuit de Noël — 3, rue Coli";
+const FLOOR_NAMES = ["Rez-de-chaussée", "1er étage", "2e étage"];
+const STAIR_UP = [16, 8];   // marcher dessus -> étage au-dessus
+const STAIR_DOWN = [16, 9]; // marcher dessus -> étage en dessous
+
 const COLORS = {
   WHITE: "#f0f0f0", YELLOW: "#fad250", GREEN: "#78dc78", RED: "#e65a5a",
   BLUE: "#6ea0fa", PURPLE: "#be78e6", ORANGE: "#f0a046", GOLD: "#e8d5a0",
 };
+const BULB_COLORS = ["#e65a5a", "#fad250", "#78dc78", "#6ea0fa"];
 
-const ZONES = [
-  { r: [0, 0, 30, 2], name: "Jardin" },
-  { r: [0, 2, 8, 18], name: "Jardin" },
-  { r: [8, 2, 14, 4], name: "Allée" },
-  { r: [0, 18, 30, 2], name: "Jardin" },
-  { r: [22, 2, 8, 18], name: "Jardin" },
-  { r: [8, 2, 14, 18], name: "Manoir" },
-  { r: [8, 6, 6, 6], name: "Grand salon" },
-  { r: [8, 12, 6, 8], name: "Cuisine" },
-  { r: [14, 6, 8, 5], name: "Bibliothèque" },
-  { r: [14, 11, 8, 9], name: "Couloir / chambres" },
-  { r: [19, 14, 3, 3], name: "Chambre d'Iris" },
+// ------------------------------------------------------------- carte : murs
+// Rects de tuiles [x, y, w, h] par étage.
+const FLOOR_WALLS = [
+  // Rez-de-chaussée : haies du jardin + maison + cloisons
+  [
+    [0, 0, 30, 1], [0, 19, 30, 1], [0, 0, 1, 20], [29, 0, 1, 20],
+    [6, 5, 18, 1], [6, 14, 18, 1], [6, 6, 1, 8], [23, 6, 1, 8],
+    [13, 6, 1, 8], [17, 6, 1, 8], [18, 9, 5, 1],
+  ],
+  // 1er étage : toit (vide) + enveloppe + palier + cloisons des chambres
+  [
+    [0, 0, 30, 5], [0, 15, 30, 5], [0, 5, 6, 10], [24, 5, 6, 10],
+    [6, 5, 18, 1], [6, 14, 18, 1], [6, 6, 1, 8], [23, 6, 1, 8],
+    [13, 6, 1, 4], [13, 12, 1, 2], [17, 6, 1, 4], [17, 12, 1, 2],
+    [7, 9, 7, 1], [18, 9, 5, 1], [7, 12, 7, 1], [18, 12, 5, 1],
+  ],
+  // 2e étage : toit + enveloppe + palier central
+  [
+    [0, 0, 30, 5], [0, 15, 30, 5], [0, 5, 6, 10], [24, 5, 6, 10],
+    [6, 5, 18, 1], [6, 14, 18, 1], [6, 6, 1, 8], [23, 6, 1, 8],
+    [13, 6, 1, 8], [17, 6, 1, 8],
+  ],
 ];
 
-const WALLS = [
-  [8, 5, 14, 1], [13, 6, 1, 6], [13, 12, 1, 8], [14, 11, 8, 1],
-  [18, 6, 1, 5], [18, 12, 1, 8], [14, 14, 3, 1], [17, 16, 1, 2],
-  [22, 6, 1, 5], [22, 12, 1, 8],
+// Portes (tuiles retirées des murs) par étage.
+const FLOOR_DOORS = [
+  new Set(["14,5", "15,14", "13,9", "17,7", "17,12", "20,9"]),
+  new Set(["10,9", "20,9", "10,12", "20,12"]),
+  new Set(["13,9", "17,9"]),
 ];
 
-const DOORS = [[11, 5], [20, 5], [10, 11], [14, 14], [16, 14], [18, 11], [21, 11], [17, 16], [21, 16]];
+// Pièces [x, y, w, h, nom] par étage (le premier qui correspond gagne).
+const FLOOR_ZONES = [
+  [
+    { r: [7, 6, 6, 8], name: "Salon" },
+    { r: [14, 6, 3, 8], name: "Hall" },
+    { r: [18, 6, 5, 3], name: "Salle à manger" },
+    { r: [18, 10, 5, 4], name: "Cuisine" },
+    { r: [0, 15, 30, 5], name: "Cour" },
+    { r: [0, 0, 30, 5], name: "Jardin" },
+    { r: [0, 5, 6, 10], name: "Jardin" },
+    { r: [24, 5, 6, 10], name: "Jardin" },
+  ],
+  [
+    { r: [7, 6, 6, 3], name: "Chambre de Léon" },
+    { r: [7, 12, 6, 2], name: "Salle de bain" },
+    { r: [18, 6, 5, 3], name: "Bureau" },
+    { r: [18, 12, 5, 2], name: "Chambre d'invités" },
+    { r: [7, 10, 16, 2], name: "Couloir" },
+    { r: [14, 6, 3, 8], name: "Palier" },
+    { r: [14, 13, 3, 1], name: "Palier" },
+    { r: [0, 0, 30, 5], name: "Toit" },
+    { r: [0, 15, 30, 5], name: "Toit" },
+    { r: [0, 5, 6, 10], name: "Toit" },
+    { r: [24, 5, 6, 10], name: "Toit" },
+  ],
+  [
+    { r: [7, 6, 6, 8], name: "Salle de jeux" },
+    { r: [18, 6, 5, 8], name: "Grenier" },
+    { r: [14, 6, 3, 8], name: "Palier" },
+    { r: [0, 0, 30, 5], name: "Toit" },
+    { r: [0, 15, 30, 5], name: "Toit" },
+    { r: [0, 5, 6, 10], name: "Toit" },
+    { r: [24, 5, 6, 10], name: "Toit" },
+  ],
+];
 
+const OUTSIDE = { "Jardin": 1, "Cour": 1 };
+
+// ------------------------------------------------------------- personnages
 const SUSPECTS = {
-  iris: {
-    name: "Madame Iris", pos: [20, 15],
-    look: { body: "#7a3a8a", hair: "#241a20", skin: "#e8b98a" },
-    testimony: "Madame Iris : « J'ai passé toute la soirée dans ma chambre, à lire près de la bougie. Je n'ai rien entendu. »",
+  suzette: {
+    name: "Tatie Suzette", floor: 0, pos: [19, 11],
+    look: { body: "#8a3a5a", hair: "#cfc6ba", skin: "#e8b98a" },
+    testimony: "Tatie Suzette : « Ma marmite mijote pour le réveillon, mais je vous jure qu'il n'y a que des choux et des marrons dedans ! Par contre, j'ai vu Léon passer tout fiévreux avec un grand seau... »",
   },
-  marcel: {
-    name: "Marcel le cuisinier", pos: [10, 15],
-    look: { body: "#d8d2c8", hair: "#5a3a1e", skin: "#dfa878", hat: "#f0ede6" },
-    testimony: "Marcel : « J'étais en cuisine. Vers minuit, j'ai vu une silhouette violette traverser le couloir... et une odeur de cire chaude. »",
+  marius: {
+    name: "Oncle Marius", floor: 0, pos: [9, 11],
+    look: { body: "#2e4a72", hair: "#8a8378", skin: "#d8a878", hat: "#22364e" },
+    testimony: "Oncle Marius : « Je réchauffais mes pieds devant la cheminée. Par la fenêtre, j'ai vu des petites traces de pas dans la neige... elles allaient vers l'étang gelé du jardin. »",
   },
-  gardien: {
-    name: "Le gardien", pos: [11, 3],
-    look: { body: "#2e4a72", hair: "#3a2a1a", skin: "#d8a878", hat: "#22364e" },
-    testimony: "Le gardien : « Il pleuvait hier. Seule Madame Iris est sortie au jardin ce matin-là, ses chaussures étaient propres pourtant... »",
+  eglantine: {
+    name: "Tante Églantine", floor: 0, pos: [20, 7],
+    look: { body: "#7a3a8a", hair: "#5a3a1e", skin: "#e8b98a" },
+    testimony: "Tante Églantine : « J'ai dressé la table toute la soirée. J'ai entendu un bruit de seau dans le couloir, et j'ai trouvé des paillettes dorées qui brillaient sur les marches de l'escalier. »",
+  },
+  leon: {
+    name: "Léon le neveu", floor: 1, pos: [9, 7],
+    look: { body: "#3a6a3a", hair: "#c87a2a", skin: "#e8b98a" },
+    testimony: "Léon : « Moi ? Rien du tout ! J'ai lu dans ma chambre toute la soirée ! ... Bon, d'accord, j'ai un livre sur les poissons sur mon bureau. Mais c'est un livre de la bibliothèque, c'est pas moi ! »",
+  },
+  gaspard: {
+    name: "Gaspard le cousin", floor: 1, pos: [20, 7],
+    look: { body: "#a06a2a", hair: "#241a20", skin: "#dfa878" },
+    testimony: "Gaspard : « J'écrivais mes vœux au bureau. Léon est entré trempé, tout excité, et il a murmuré : \"ils auront plus chaud là-haut\"... Il n'y a que le grenier là-haut ! »",
+  },
+  coline: {
+    name: "Mémé Coline", floor: 2, pos: [20, 7],
+    look: { body: "#6e2a30", hair: "#e8e2d2", skin: "#e8c9a0" },
+    testimony: "Mémé Coline : « Je tricotais au grenier près de la fenêtre. Ce matin, glou-glou... glou-glou... Et dans le vieil aquarium de Léon, six petites bouilles rouges nageaient ! Chut... ne le grondez pas. »",
   },
 };
 
 const CLUES = {
-  carnet: {
-    name: "Carnet intime", pos: [20, 16],
-    text: "Un carnet : « Rendez-vous à minuit, signé I. » La page est arrachée d'urgence.",
+  etang: {
+    name: "Étang gelé", floor: 0, pos: [10, 3], decor: true,
+    text: "L'étang du jardin est gelé... mais la glace est brisée en un endroit, comme si quelqu'un avait creusé pour sortir quelque chose de l'eau !",
   },
-  tissu: {
-    name: "Tissu violet", pos: [9, 17],
-    text: "Un morceau de tissu violet accroché à la porte de la cuisine.",
+  seau: {
+    name: "Seau mouillé", floor: 0, pos: [18, 13],
+    text: "Un grand seau traîne près de la cuisinière. Il est encore mouillé... et ça sent furieusement l'étang.",
   },
-  bougie: {
-    name: "Bougie tiède", pos: [16, 8],
-    text: "Dans la bibliothèque, une bougie éteinte... encore tiède à 6h du matin.",
+  traces: {
+    name: "Traces mouillées", floor: 1, pos: [14, 11],
+    text: "De petites traces de pas mouillées traversent le couloir... elles montent vers l'escalier du 2e étage.",
   },
-  chaussures: {
-    name: "Chaussures boueuses", pos: [3, 9],
-    text: "Au jardin, des chaussures boueuses cachées sous un buisson. Taille fine, femme.",
+  livre: {
+    name: "Livre de Léon", floor: 1, pos: [21, 8],
+    text: "Sur le bureau : « Les poissons d'eau froide et l'hiver ». Le marque-page est à la page « Comment garder l'eau tiède ».",
+  },
+  paillettes: {
+    name: "Paillettes dorées", floor: 1, pos: [11, 8],
+    text: "Des paillettes de nourriture pour poissons scintillent sur le tapis de la chambre de Léon.",
+  },
+  aquarium: {
+    name: "Boîte d'aquarium", floor: 2, pos: [10, 9],
+    text: "Dans la salle de jeux : la boîte cadeau de Léon est vide, c'était un aquarium... Des gouttes d'eau forment une petite traînée vers le grenier !",
   },
 };
 
-const CULPRIT = "iris";
-const SOLUTION =
-  "Le carnet (« signé I. »), le tissu violet, la bougie tiède contredisant son alibi et les chaussures boueuses cachées accablent Madame Iris.";
+// Fin de partie : choisir un LIEU (et non une personne).
+const LOCATIONS = [
+  "Sous la glace de l'étang",
+  "Dans la marmite de Tatie Suzette",
+  "Dans la baignoire de la salle de bain",
+  "Dans l'aquarium du grenier",
+];
+const ANSWER = 3;
+const SOLUTION = "Les six petits poissons nagent dans l'aquarium du grenier ! Léon les a sortis de l'étang gelé avec son seau pour les sauver du froid... et il a oublié de le dire à tout le monde.";
 
-// ---------------------------------------------------------------- rendu
+const START = [15, 17]; // dans la cour, devant la porte
+
+// ------------------------------------------------------------- décor : guirlandes
+const GARLANDS = [
+  { floor: 0, pts: [[14, 6], [15, 6], [16, 6]] },
+  { floor: 0, pts: [[18, 6], [19, 6], [20, 6], [21, 6], [22, 6]] },
+  { floor: 0, pts: [[7, 6], [8, 6], [9, 6], [10, 6], [11, 6], [12, 6]] },
+  { floor: 1, pts: [[8, 10], [10, 10], [12, 10], [14, 10], [16, 10], [18, 10], [20, 10], [22, 10]] },
+  { floor: 1, pts: [[14, 6], [15, 6], [16, 6]] },
+  { floor: 2, pts: [[14, 6], [15, 6], [16, 6]] },
+  { floor: 2, pts: [[18, 6], [19, 6], [20, 6], [21, 6], [22, 6]] },
+  { floor: 2, pts: [[7, 6], [8, 6], [9, 6], [10, 6], [11, 6], [12, 6]] },
+];
+
+const WINDOW_POS = [
+  [0, 8, 5], [0, 10, 5], [0, 19, 5], [0, 21, 5],
+  [0, 8, 14], [0, 10, 14], [0, 19, 14], [0, 21, 14],
+  [0, 6, 7], [0, 6, 11], [0, 23, 7], [0, 23, 11],
+  [1, 8, 5], [1, 10, 5], [1, 19, 5], [1, 21, 5],
+  [1, 8, 14], [1, 10, 14], [1, 19, 14], [1, 21, 14],
+  [1, 6, 7], [1, 6, 11], [1, 23, 7], [1, 23, 11],
+  [2, 8, 5], [2, 10, 5], [2, 19, 5], [2, 21, 5],
+  [2, 6, 7], [2, 6, 11], [2, 23, 7], [2, 23, 11],
+];
+const LIT_WINDOWS = [
+  new Set(["8,5", "19,5", "23,7", "10,14"]),
+  new Set(["10,5", "21,5", "6,11", "19,14"]),
+  new Set(["8,5", "21,5", "23,11", "10,5"]),
+];
+
+const LIGHTS_F = [
+  [
+    { pos: [9.6 * TILE, 6.6 * TILE], r: 120, warm: 0.9, speed: 9, phase: 0 },
+    { pos: [11.6 * TILE, 8 * TILE], r: 95, warm: 0.7, speed: 7, phase: 1.3 },
+    { pos: [20.5 * TILE, 7 * TILE], r: 75, warm: 0.6, speed: 8, phase: 2.1 },
+    { pos: [15.5 * TILE, 9 * TILE], r: 65, warm: 0.5, speed: 6, phase: 0.7 },
+    { pos: [20.5 * TILE, 11.5 * TILE], r: 65, warm: 0.5, speed: 8, phase: 3.0 },
+    { pos: [4 * TILE, 16.5 * TILE], r: 85, warm: 0.35, speed: 5, phase: 2.6 },
+    { pos: [26 * TILE, 3.5 * TILE], r: 85, warm: 0.35, speed: 5, phase: 4.2 },
+  ],
+  [
+    { pos: [10 * TILE, 10.5 * TILE], r: 75, warm: 0.5, speed: 7, phase: 0 },
+    { pos: [20 * TILE, 10.5 * TILE], r: 75, warm: 0.5, speed: 7, phase: 1.1 },
+    { pos: [9 * TILE, 7 * TILE], r: 65, warm: 0.6, speed: 8, phase: 2.3 },
+    { pos: [20.5 * TILE, 7 * TILE], r: 65, warm: 0.6, speed: 6, phase: 3.2 },
+    { pos: [9 * TILE, 12.5 * TILE], r: 55, warm: 0.5, speed: 8, phase: 0.5 },
+    { pos: [20.5 * TILE, 12.5 * TILE], r: 55, warm: 0.5, speed: 6, phase: 1.9 },
+    { pos: [15.5 * TILE, 8 * TILE], r: 60, warm: 0.5, speed: 7, phase: 2.8 },
+  ],
+  [
+    { pos: [9 * TILE, 8 * TILE], r: 80, warm: 0.6, speed: 8, phase: 0 },
+    { pos: [20.5 * TILE, 9.8 * TILE], r: 90, warm: 0.2, speed: 5, phase: 1.4 },
+    { pos: [20.5 * TILE, 11.5 * TILE], r: 65, warm: 0.6, speed: 7, phase: 2.6 },
+    { pos: [15.5 * TILE, 9 * TILE], r: 60, warm: 0.5, speed: 6, phase: 0.9 },
+  ],
+];
+
+// ------------------------------------------------------------- canevas
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+
+// ------------------------------------------------------------- utilitaires
 
 function mulberry32(seed) {
   return function () {
@@ -87,26 +229,6 @@ function mulberry32(seed) {
   };
 }
 
-function zoneNameAt(tx, ty) {
-  for (const z of ZONES) {
-    const [x, y, w, h] = z.r;
-    if (tx >= x && tx < x + w && ty >= y && ty < y + h) return z.name;
-  }
-  return "Manoir";
-}
-
-function isWallTile(tx, ty) {
-  if (tx === 0 || ty === 0 || tx === MAP_W - 1 || ty === MAP_H - 1) return true;
-  for (const [x, y, w, h] of WALLS) {
-    if (tx >= x && tx < x + w && ty >= y && ty < y + h) return true;
-  }
-  return false;
-}
-
-function isDoorTile(tx, ty) {
-  return DOORS.some(([dx, dy]) => dx === tx && dy === ty);
-}
-
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
   const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * f)));
@@ -115,28 +237,77 @@ function shade(hex, f) {
   return `rgb(${r},${gg},${b})`;
 }
 
-function grassTile(g, x, y, rng) {
-  g.fillStyle = shade("#2f5a34", 0.92 + rng() * 0.16);
+function isWallTileF(f, tx, ty) {
+  for (const [x, y, w, h] of FLOOR_WALLS[f]) {
+    if (tx >= x && tx < x + w && ty >= y && ty < y + h) return true;
+  }
+  return false;
+}
+
+function isDoorTileF(f, tx, ty) {
+  return FLOOR_DOORS[f].has(`${tx},${ty}`);
+}
+
+function zoneNameAt(f, tx, ty) {
+  for (const z of FLOOR_ZONES[f]) {
+    const [x, y, w, h] = z.r;
+    if (tx >= x && tx < x + w && ty >= y && ty < y + h) return z.name;
+  }
+  return FLOOR_NAMES[f];
+}
+
+function isBorderHedge(f, tx, ty) {
+  return f === 0 && (tx === 0 || ty === 0 || tx === MAP_W - 1 || ty === MAP_H - 1);
+}
+
+// ------------------------------------------------------------- rendu : tuiles
+
+function snowTile(g, x, y, rng) {
+  g.fillStyle = shade("#dfe6ef", 0.96 + rng() * 0.08);
   g.fillRect(x, y, TILE, TILE);
-  for (let i = 0; i < 7; i++) {
-    const hx = x + rng() * (TILE - 2), hy = y + rng() * (TILE - 4);
-    g.strokeStyle = rng() > 0.5 ? "rgba(120,190,120,0.35)" : "rgba(20,50,25,0.4)";
+  for (let i = 0; i < 6; i++) {
+    g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.7)" : "rgba(180,195,215,0.5)";
     g.beginPath();
-    g.moveTo(hx, hy + 3);
-    g.lineTo(hx + (rng() - 0.5) * 3, hy);
-    g.stroke();
+    g.arc(x + rng() * TILE, y + rng() * TILE, 1 + rng() * 1.8, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function courtTile(g, x, y, rng) {
+  g.fillStyle = shade("#8d867a", 0.94 + rng() * 0.12);
+  g.fillRect(x, y, TILE, TILE);
+  g.fillStyle = "rgba(235,240,248,0.5)";
+  g.fillRect(x, y, TILE, 5);
+  for (let i = 0; i < 6; i++) {
+    g.fillStyle = rng() > 0.5 ? "rgba(160,152,140,0.5)" : "rgba(110,104,94,0.5)";
+    g.beginPath();
+    g.arc(x + rng() * TILE, y + 6 + rng() * (TILE - 8), 1.2 + rng() * 1.6, 0, Math.PI * 2);
+    g.fill();
   }
 }
 
 function pathTile(g, x, y, rng) {
-  g.fillStyle = shade("#7d7466", 0.95 + rng() * 0.1);
+  g.fillStyle = shade("#9a9080", 0.95 + rng() * 0.1);
   g.fillRect(x, y, TILE, TILE);
-  for (let i = 0; i < 9; i++) {
-    g.fillStyle = rng() > 0.5 ? "rgba(150,140,125,0.5)" : "rgba(95,88,78,0.5)";
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = rng() > 0.5 ? "rgba(210,215,225,0.6)" : "rgba(120,112,100,0.5)";
     g.beginPath();
     g.arc(x + 3 + rng() * (TILE - 6), y + 3 + rng() * (TILE - 6), 1 + rng() * 1.6, 0, Math.PI * 2);
     g.fill();
   }
+}
+
+function roofTile(g, x, y, tx, ty, rng) {
+  g.fillStyle = shade("#3a3644", 0.92 + rng() * 0.16);
+  g.fillRect(x, y, TILE, TILE);
+  g.strokeStyle = "rgba(20,18,28,0.8)";
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(x, y + 16.5); g.lineTo(x + TILE, y + 16.5);
+  g.moveTo(x + ((ty % 2) * 16) + 0.5, y); g.lineTo(x + ((ty % 2) * 16) + 0.5, y + 16);
+  g.stroke();
+  g.fillStyle = "rgba(255,255,255,0.05)";
+  g.fillRect(x, y, TILE, 2);
 }
 
 function woodTile(g, x, y, rng, base) {
@@ -164,8 +335,7 @@ function woodTile(g, x, y, rng, base) {
   }
 }
 
-function checkerTile(g, x, y, tx, ty) {
-  const light = "#8a8378", dark = "#6e685e";
+function checkerTile(g, x, y, tx, ty, light, dark) {
   for (let i = 0; i < 2; i++) {
     for (let j = 0; j < 2; j++) {
       g.fillStyle = (tx + ty + i + j) % 2 === 0 ? light : dark;
@@ -179,6 +349,10 @@ function checkerTile(g, x, y, tx, ty) {
   g.moveTo(x + 16.5, y); g.lineTo(x + 16.5, y + TILE);
   g.moveTo(x, y + 16.5); g.lineTo(x + TILE, y + 16.5);
   g.stroke();
+}
+
+function bathTile(g, x, y, tx, ty) {
+  checkerTile(g, x, y, tx, ty, "#cfd8dd", "#aebcc4");
 }
 
 function stoneTile(g, x, y, tx, ty, rng) {
@@ -202,11 +376,10 @@ function wallTile(g, x, y, tx, ty, rng) {
   g.fillRect(x, y, TILE, TILE);
   g.strokeStyle = "rgba(30,28,38,0.85)";
   g.lineWidth = 1;
-  const row = ty * 2;
-  const off = (row % 2) * 16;
   g.beginPath();
   g.moveTo(x + 0.5, y + 16); g.lineTo(x + TILE + 0.5, y + 16);
-  g.moveTo(x + ((off + 16) % 32) + 0.5, y); g.lineTo(x + ((off + 16) % 32) + 0.5, y + 16);
+  g.moveTo(x + (((ty * 2) % 2) * 16 + 16) % 32 + 0.5, y);
+  g.lineTo(x + (((ty * 2) % 2) * 16 + 16) % 32 + 0.5, y + 16);
   g.stroke();
   g.fillStyle = "rgba(255,255,255,0.07)";
   g.fillRect(x, y, TILE, 2);
@@ -215,17 +388,19 @@ function wallTile(g, x, y, tx, ty, rng) {
 }
 
 function hedgeTile(g, x, y, rng) {
-  g.fillStyle = shade("#24422a", 0.9 + rng() * 0.2);
+  g.fillStyle = shade("#2b4a30", 0.9 + rng() * 0.2);
   g.fillRect(x, y, TILE, TILE);
+  g.fillStyle = "rgba(235,240,248,0.55)";
+  g.fillRect(x, y, TILE, 7);
   for (let i = 0; i < 10; i++) {
-    g.fillStyle = rng() > 0.5 ? "rgba(80,140,80,0.3)" : "rgba(10,30,15,0.4)";
+    g.fillStyle = rng() > 0.5 ? "rgba(90,150,90,0.3)" : "rgba(12,32,18,0.4)";
     g.beginPath();
-    g.arc(x + rng() * TILE, y + rng() * TILE, 2 + rng() * 3, 0, Math.PI * 2);
+    g.arc(x + rng() * TILE, y + 6 + rng() * (TILE - 6), 2 + rng() * 3, 0, Math.PI * 2);
     g.fill();
   }
 }
 
-function doorTile(g, x, y) {
+function doorTile(g, x, y, wreath) {
   g.fillStyle = "#5d4326";
   g.fillRect(x, y, TILE, TILE);
   g.strokeStyle = "rgba(25,14,4,0.6)";
@@ -237,44 +412,52 @@ function doorTile(g, x, y) {
   g.fillStyle = "#3a2a14";
   g.fillRect(x, y, 3, TILE);
   g.fillRect(x + TILE - 3, y, 3, TILE);
+  if (wreath) {
+    g.strokeStyle = "#2e6a34";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(x + 16, y + 14, 7, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = "#c22a2a";
+    g.fillRect(x + 12, y + 20, 8, 4);
+    g.fillStyle = "#fad250";
+    g.fillRect(x + 14, y + 12, 4, 4);
+    g.lineWidth = 1;
+  }
 }
 
-function drawSalonRug(g) {
-  const [zx, zy, zw, zh] = ZONES[6].r;
-  const x = zx * TILE + 12, y = zy * TILE + 12, w = zw * TILE - 24, h = zh * TILE - 24;
-  g.fillStyle = "#6e2a30";
+function stairTile(g, x, y, up) {
+  g.fillStyle = "#4e3a24";
+  g.fillRect(x, y, TILE, TILE);
+  for (let i = 0; i < 4; i++) {
+    g.fillStyle = shade("#8a6a44", 1 + i * 0.09);
+    g.fillRect(x + 2, y + 4 + i * 7, TILE - 4, 6);
+  }
+  g.fillStyle = "#e8d5a0";
+  g.beginPath();
+  if (up) {
+    g.moveTo(x + 16, y + 7); g.lineTo(x + 10, y + 15); g.lineTo(x + 22, y + 15);
+  } else {
+    g.moveTo(x + 16, y + 25); g.lineTo(x + 10, y + 17); g.lineTo(x + 22, y + 17);
+  }
+  g.closePath();
+  g.fill();
+}
+
+// ------------------------------------------------------------- rendu : mobilier de Noël
+
+function drawRug(g, tx, ty, tw, th, color, border) {
+  const x = tx * TILE + 6, y = ty * TILE + 6, w = tw * TILE - 12, h = th * TILE - 12;
+  g.fillStyle = color;
   g.fillRect(x, y, w, h);
-  g.strokeStyle = "#caa04a";
+  g.strokeStyle = border;
   g.lineWidth = 2;
   g.strokeRect(x + 4, y + 4, w - 8, h - 8);
-  g.strokeStyle = "rgba(202,160,74,0.3)";
   g.lineWidth = 1;
-  for (let i = -h; i < w; i += 20) {
-    g.beginPath();
-    g.moveTo(x + Math.max(0, i), y + Math.max(0, -i));
-    g.lineTo(x + Math.min(w, i + h), y + Math.min(h, w - i));
-    g.stroke();
-  }
+  g.strokeStyle = "rgba(255,255,255,0.15)";
+  g.strokeRect(x + 9, y + 9, w - 18, h - 18);
   g.lineWidth = 2;
 }
-
-function drawChambreRug(g) {
-  const cx = 20 * TILE + 16, cy = 15 * TILE + 48;
-  g.fillStyle = "#4a2a5a";
-  g.beginPath();
-  g.arc(cx, cy, 26, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = "#caa04a";
-  g.lineWidth = 2;
-  g.stroke();
-}
-
-const WINDOWS = [
-  [9, 5], [15, 5], [17, 5],
-  [13, 7], [13, 9], [18, 7], [18, 9],
-  [22, 7], [22, 9], [16, 11], [20, 11],
-  [15, 14], [13, 14], [13, 17], [18, 15],
-];
 
 function drawWindow(g, tx, ty, lit) {
   const x = tx * TILE + 5, y = ty * TILE + 6, w = TILE - 10, h = TILE - 12;
@@ -295,19 +478,20 @@ function drawWindow(g, tx, ty, lit) {
   g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h);
   g.moveTo(x, y + h / 2); g.lineTo(x + w, y + h / 2);
   g.stroke();
+  g.lineWidth = 1;
   if (!lit) {
-    g.strokeStyle = "rgba(160,190,230,0.35)";
-    g.lineWidth = 1;
+    g.strokeStyle = "rgba(200,220,245,0.4)";
     g.beginPath();
-    g.moveTo(x + 2, y + h - 2); g.lineTo(x + w - 8, y + 2);
+    g.moveTo(x + 2, y + h - 2); g.lineTo(x + w - 6, y + 2);
     g.stroke();
+  } else {
+    g.fillStyle = "rgba(255,230,160,0.25)";
+    g.fillRect(x, y, w, 4);
   }
 }
 
-const LIT_WINDOWS = new Set(["9,5", "17,5", "22,7", "16,11"]);
-
 function drawFireplace(g) {
-  const x = 9.6 * TILE, y = 5.9 * TILE, w = 3 * TILE - 6, h = 34;
+  const x = 8.2 * TILE, y = 5.9 * TILE, w = 2 * TILE + 8, h = 36;
   g.fillStyle = "#6e6a76";
   g.fillRect(x, y, w, h);
   g.strokeStyle = "rgba(30,28,38,0.7)";
@@ -316,45 +500,271 @@ function drawFireplace(g) {
   g.fillRect(x - 3, y - 4, w + 6, 6);
   g.fillStyle = "#14100c";
   g.fillRect(x + 10, y + 8, w - 20, h - 12);
+  // chaussette de Noël accrochée
+  g.fillStyle = "#c22a2a";
+  g.fillRect(x + w - 22, y + 10, 10, 12);
+  g.fillRect(x + w - 22, y + 20, 6, 6);
+  g.fillStyle = "#f0ede6";
+  g.fillRect(x + w - 23, y + 8, 12, 4);
 }
 
-function drawTable(g, cx, cy, r) {
-  g.fillStyle = "rgba(0,0,0,0.3)";
+function drawSapin(g, cx, baseY, h) {
+  g.fillStyle = "rgba(0,0,0,0.35)";
   g.beginPath();
-  g.ellipse(cx + 3, cy + 5, r, r * 0.7, 0, 0, Math.PI * 2);
+  g.ellipse(cx + 3, baseY + 4, h * 0.32, 6, 0, 0, Math.PI * 2);
   g.fill();
-  g.fillStyle = "#7a5230";
-  g.beginPath();
-  g.arc(cx, cy, r, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#8f6440";
-  g.beginPath();
-  g.arc(cx, cy - 2, r - 4, 0, Math.PI * 2);
-  g.fill();
-}
-
-function drawChair(g, cx, cy) {
-  g.fillStyle = "rgba(0,0,0,0.25)";
-  g.fillRect(cx - 6, cy - 4, 14, 14);
   g.fillStyle = "#5d4326";
-  g.fillRect(cx - 7, cy - 6, 14, 14);
-  g.fillStyle = "#6e5230";
-  g.fillRect(cx - 5, cy - 4, 10, 10);
+  g.fillRect(cx - 4, baseY - 10, 8, 12);
+  const tiers = [
+    { w: h * 0.62, y: baseY - 10 },
+    { w: h * 0.5, y: baseY - 10 - h * 0.3 },
+    { w: h * 0.36, y: baseY - 10 - h * 0.58 },
+  ];
+  for (const t of tiers) {
+    g.fillStyle = "#1e5a30";
+    g.beginPath();
+    g.moveTo(cx - t.w / 2, t.y);
+    g.lineTo(cx + t.w / 2, t.y);
+    g.lineTo(cx, t.y - h * 0.36);
+    g.closePath();
+    g.fill();
+    g.fillStyle = "rgba(255,255,255,0.12)";
+    g.beginPath();
+    g.moveTo(cx - t.w / 2, t.y);
+    g.lineTo(cx, t.y - h * 0.36);
+    g.lineTo(cx, t.y);
+    g.closePath();
+    g.fill();
+  }
+  const topY = baseY - 10 - h * 0.9;
+  g.fillStyle = "#fad250";
+  g.beginPath();
+  g.moveTo(cx, topY - 8);
+  g.lineTo(cx + 3, topY - 2);
+  g.lineTo(cx + 8, topY);
+  g.lineTo(cx + 2, topY + 3);
+  g.lineTo(cx + 4, topY + 9);
+  g.lineTo(cx, topY + 5);
+  g.lineTo(cx - 4, topY + 9);
+  g.lineTo(cx - 2, topY + 3);
+  g.lineTo(cx - 8, topY);
+  g.lineTo(cx - 3, topY - 2);
+  g.closePath();
+  g.fill();
+  const balls = [["#e65a5a", -10, -16], ["#6ea0fa", 9, -22], ["#fad250", -5, -30], ["#be78e6", 6, -38], ["#e65a5a", -2, -46]];
+  for (const [c, dx, dy] of balls) {
+    g.fillStyle = c;
+    g.beginPath();
+    g.arc(cx + dx * (h / 90), baseY - 12 + dy * (h / 90), 2.6, 0, Math.PI * 2);
+    g.fill();
+  }
 }
 
-function drawCouch(g) {
-  const x = 8.2 * TILE, y = 7 * TILE, w = 26, h = 84;
+function drawGift(g, x, y, w, h, color, ribbon) {
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.fillRect(x + 2, y + 3, w, h);
+  g.fillStyle = color;
+  g.fillRect(x, y, w, h);
+  g.fillStyle = ribbon;
+  g.fillRect(x + w / 2 - 1.5, y, 3, h);
+  g.fillRect(x, y + h / 2 - 1.5, w, 3);
+  g.beginPath();
+  g.arc(x + w / 2 - 3, y - 1, 3, 0, Math.PI * 2);
+  g.arc(x + w / 2 + 3, y - 1, 3, 0, Math.PI * 2);
+  g.fill();
+}
+
+function drawSnowman(g, cx, cy) {
+  g.fillStyle = "rgba(0,0,0,0.25)";
+  g.beginPath();
+  g.ellipse(cx + 3, cy + 14, 16, 5, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#eef2f8";
+  g.beginPath();
+  g.arc(cx, cy + 5, 11, 0, Math.PI * 2);
+  g.arc(cx, cy - 8, 8, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#2a2a30";
+  g.beginPath();
+  g.arc(cx - 2.5, cy - 10, 1.2, 0, Math.PI * 2);
+  g.arc(cx + 2.5, cy - 10, 1.2, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#e08a2a";
+  g.beginPath();
+  g.moveTo(cx, cy - 8); g.lineTo(cx + 7, cy - 6); g.lineTo(cx, cy - 5);
+  g.closePath();
+  g.fill();
+  g.fillStyle = "#8a3030";
+  g.fillRect(cx - 7, cy - 2, 14, 2.5);
+  g.fillStyle = "#2a2a30";
+  g.fillRect(cx - 9, cy - 17, 18, 2.5);
+  g.fillRect(cx - 6, cy - 24, 12, 8);
+}
+
+function drawPond(g, cx, cy) {
+  g.fillStyle = "rgba(0,0,0,0.2)";
+  g.beginPath();
+  g.ellipse(cx + 3, cy + 4, 52, 30, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#bcd2e2";
+  g.beginPath();
+  g.ellipse(cx, cy, 50, 28, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#9dbdd4";
+  g.beginPath();
+  g.ellipse(cx - 6, cy - 2, 40, 21, 0, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "rgba(70,100,130,0.7)";
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(cx - 30, cy + 6); g.lineTo(cx - 12, cy - 4); g.lineTo(cx + 2, cy + 6); g.lineTo(cx + 20, cy - 8);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(cx - 12, cy - 4); g.lineTo(cx - 16, cy - 14);
+  g.stroke();
+  // trou brisé dans la glace
+  g.fillStyle = "#3a6a8a";
+  g.beginPath();
+  g.ellipse(cx + 22, cy + 8, 10, 6, 0.4, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "#e8f2fa";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.ellipse(cx + 22, cy + 8, 10, 6, 0.4, 0, Math.PI * 2);
+  g.stroke();
+  g.lineWidth = 1;
+}
+
+function drawLampPost(g, tx, ty) {
+  const cx = tx * TILE + 16, cy = ty * TILE + 20;
+  g.fillStyle = "rgba(0,0,0,0.35)";
+  g.fillRect(cx - 2, cy, 5, 22);
+  g.fillStyle = "#2a2a30";
+  g.fillRect(cx - 2, cy - 26, 4, 48);
+  g.fillStyle = "#1c1c22";
+  g.fillRect(cx - 6, cy - 34, 12, 12);
+  g.fillStyle = "#f0c860";
+  g.fillRect(cx - 4, cy - 32, 8, 8);
+  g.fillStyle = "#2a2a30";
+  g.fillRect(cx - 7, cy - 36, 14, 3);
+  g.fillStyle = "rgba(240,200,96,0.25)";
+  g.beginPath();
+  g.arc(cx, cy - 28, 14, 0, Math.PI * 2);
+  g.fill();
+}
+
+function drawTableFete(g, cx, cy) {
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.fillRect(cx - 44, cy - 12, 88, 30);
+  g.fillStyle = "#7a5230";
+  g.fillRect(cx - 46, cy - 16, 92, 30);
+  g.fillStyle = "#c22a2a";
+  g.fillRect(cx - 42, cy - 12, 84, 22);
+  g.fillStyle = "#f0ede6";
+  g.fillRect(cx - 42, cy - 12, 84, 4);
+  // dinde dorée
+  g.fillStyle = "#c88a3a";
+  g.beginPath();
+  g.ellipse(cx, cy - 4, 14, 9, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#e8b25a";
+  g.beginPath();
+  g.ellipse(cx, cy - 6, 11, 6, 0, 0, Math.PI * 2);
+  g.fill();
+  // bougies
+  for (const dx of [-32, 32]) {
+    g.fillStyle = "#e8e2d2";
+    g.fillRect(cx + dx - 2, cy - 12, 4, 10);
+    g.fillStyle = "#f0a046";
+    g.fillRect(cx + dx - 1, cy - 16, 2, 4);
+  }
+  // assiettes
+  for (const dx of [-20, 20]) {
+    g.fillStyle = "#e8e2d2";
+    g.beginPath();
+    g.ellipse(cx + dx, cy + 4, 7, 3, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  // chaises
+  for (const dx of [-60, 60]) {
+    g.fillStyle = "#5d4326";
+    g.fillRect(cx + dx - 6, cy - 8, 12, 20);
+    g.fillStyle = "#6e5230";
+    g.fillRect(cx + dx - 4, cy - 6, 8, 14);
+  }
+}
+
+function drawStove(g, x, y) {
+  const w = 54, h = 46;
   g.fillStyle = "rgba(0,0,0,0.3)";
   g.fillRect(x + 4, y + 6, w, h);
-  g.fillStyle = "#7a2a2e";
+  g.fillStyle = "#45454e";
   g.fillRect(x, y, w, h);
-  g.fillStyle = "#8f3a3e";
-  g.fillRect(x + 4, y + 6, w - 8, 34);
-  g.fillRect(x + 4, y + 44, w - 8, 34);
-  g.fillStyle = "#5e1e22";
-  g.fillRect(x, y, 6, h);
-  g.fillRect(x, y, w, 6);
-  g.fillRect(x, y + h - 6, w, 6);
+  g.fillStyle = "#2e2e36";
+  g.fillRect(x + 6, y + 8, w - 12, h - 16);
+  g.fillStyle = "#1a1a20";
+  g.beginPath();
+  g.arc(x + 18, y + 16, 9, 0, Math.PI * 2);
+  g.arc(x + 38, y + 16, 9, 0, Math.PI * 2);
+  g.fill();
+  // marmite
+  g.fillStyle = "#3a3a44";
+  g.fillRect(x + 10, y - 12, 24, 14);
+  g.fillStyle = "#55555e";
+  g.fillRect(x + 8, y - 14, 28, 4);
+  g.fillStyle = "#c8c8d0";
+  g.fillRect(x + 30, y - 8, 10, 3);
+}
+
+function drawCounter(g, x, y, w, h) {
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.fillRect(x + 4, y + 6, w, h);
+  g.fillStyle = "#6b4a2f";
+  g.fillRect(x, y, w, h);
+  g.fillStyle = "#8a8378";
+  g.fillRect(x, y, w, 8);
+}
+
+function drawBathtub(g, x, y) {
+  const w = 74, h = 40;
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.fillRect(x + 4, y + 6, w, h);
+  g.fillStyle = "#e8ecf0";
+  g.fillRect(x, y, w, h);
+  g.fillStyle = "#9dbdd4";
+  g.fillRect(x + 6, y + 6, w - 12, h - 14);
+  g.fillStyle = "rgba(255,255,255,0.5)";
+  g.fillRect(x + 10, y + 8, w - 20, 4);
+  g.fillStyle = "#c8c8d0";
+  g.fillRect(x + w - 14, y - 6, 4, 8);
+}
+
+function drawBed(g, x, y, w, h, blanket) {
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.fillRect(x + 5, y + 7, w, h);
+  g.fillStyle = "#5d4326";
+  g.fillRect(x, y, w, h);
+  g.fillStyle = "#d8d2c8";
+  g.fillRect(x + 4, y + 4, w - 8, h - 8);
+  g.fillStyle = blanket;
+  g.fillRect(x + 4, y + h * 0.4, w - 8, h * 0.55);
+  g.fillStyle = shade(blanket, 1.25);
+  g.fillRect(x + 4, y + h * 0.4, w - 8, 5);
+  g.fillStyle = "#efe9df";
+  g.fillRect(x + 7, y + 7, 22, 11);
+  g.fillStyle = "#5d4326";
+  g.fillRect(x, y, w, 5);
+}
+
+function drawNightstand(g, x, y) {
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.fillRect(x + 3, y + 5, 24, 24);
+  g.fillStyle = "#6e5230";
+  g.fillRect(x, y, 24, 24);
+  g.fillStyle = "#5d4326";
+  g.fillRect(x, y + 11, 24, 2);
+  g.fillStyle = "#caa04a";
+  g.fillRect(x + 10, y + 5, 4, 2);
 }
 
 function drawShelf(g, x, y, w, h, seed) {
@@ -392,62 +802,7 @@ function drawShelf(g, x, y, w, h, seed) {
   g.strokeRect(x, y, w, h);
 }
 
-function drawStove(g) {
-  const x = 8.2 * TILE, y = 12.2 * TILE, w = 58, h = 86;
-  g.fillStyle = "rgba(0,0,0,0.3)";
-  g.fillRect(x + 4, y + 6, w, h);
-  g.fillStyle = "#45454e";
-  g.fillRect(x, y, w, h);
-  g.fillStyle = "#2e2e36";
-  g.fillRect(x + 6, y + 8, w - 12, h - 16);
-  for (let i = 0; i < 4; i++) {
-    g.fillStyle = "#1a1a20";
-    g.beginPath();
-    g.arc(x + 16 + (i % 2) * 26, y + 20 + Math.floor(i / 2) * 26, 9, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = "rgba(200,200,210,0.25)";
-    g.beginPath();
-    g.arc(x + 16 + (i % 2) * 26, y + 20 + Math.floor(i / 2) * 26, 9, 0, Math.PI * 2);
-    g.stroke();
-  }
-  g.fillStyle = "#8a3030";
-  g.fillRect(x + 8, y + h - 14, w - 16, 6);
-}
-
-function drawBed(g) {
-  const x = 19.4 * TILE, y = 14.2 * TILE, w = 76, h = 56;
-  g.fillStyle = "rgba(0,0,0,0.3)";
-  g.fillRect(x + 5, y + 7, w, h);
-  g.fillStyle = "#5d4326";
-  g.fillRect(x, y, w, h);
-  g.fillStyle = "#d8d2c8";
-  g.fillRect(x + 4, y + 4, w - 8, h - 8);
-  g.fillStyle = "#7a3a8a";
-  g.fillRect(x + 4, y + 22, w - 8, h - 26);
-  g.fillStyle = "#8f4aa0";
-  g.fillRect(x + 4, y + 22, w - 8, 6);
-  g.fillStyle = "#efe9df";
-  g.fillRect(x + 8, y + 7, 24, 12);
-  g.fillStyle = "#5d4326";
-  g.fillRect(x, y, w, 5);
-}
-
-function drawNightstand(g) {
-  const x = 21.2 * TILE, y = 14.3 * TILE;
-  g.fillStyle = "rgba(0,0,0,0.3)";
-  g.fillRect(x + 3, y + 5, 26, 26);
-  g.fillStyle = "#6e5230";
-  g.fillRect(x, y, 26, 26);
-  g.fillStyle = "#5d4326";
-  g.fillRect(x, y + 12, 26, 2);
-  g.fillStyle = "#caa04a";
-  g.fillRect(x + 11, y + 5, 4, 2);
-  g.fillStyle = "#e8e2d2";
-  g.fillRect(x + 10, y - 10, 7, 12);
-}
-
-function drawDesk(g) {
-  const x = 15.7 * TILE, y = 8.3 * TILE, w = 64, h = 42;
+function drawDesk(g, x, y, w, h) {
   g.fillStyle = "rgba(0,0,0,0.3)";
   g.fillRect(x + 4, y + 6, w, h);
   g.fillStyle = "#5d4326";
@@ -455,43 +810,110 @@ function drawDesk(g) {
   g.fillStyle = "#6e5230";
   g.fillRect(x + 3, y + 3, w - 6, h - 6);
   g.fillStyle = "#e8e2d2";
-  g.fillRect(x + 12, y + 12, 40, 18);
+  g.fillRect(x + 10, y + 9, w - 26, h - 16);
   g.strokeStyle = "rgba(60,50,30,0.6)";
   g.beginPath();
-  g.moveTo(x + 32, y + 12); g.lineTo(x + 32, y + 30);
+  g.moveTo(x + w / 2, y + 9); g.lineTo(x + w / 2, y + h - 7);
   g.stroke();
 }
 
-function drawCounter(g) {
-  const x = 8.2 * TILE, y = 13.6 * TILE, w = 26, h = 96;
+function drawArmchair(g, x, y) {
+  const w = 30, h = 30;
   g.fillStyle = "rgba(0,0,0,0.3)";
   g.fillRect(x + 4, y + 6, w, h);
-  g.fillStyle = "#6b4a2f";
+  g.fillStyle = "#6e2a30";
   g.fillRect(x, y, w, h);
-  g.fillStyle = "#8a8378";
-  g.fillRect(x, y, w, 8);
-  g.fillStyle = "#55555e";
-  g.beginPath();
-  g.arc(x + 13, y + 30, 9, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#77777f";
-  g.beginPath();
-  g.arc(x + 13, y + 30, 6, 0, Math.PI * 2);
-  g.fill();
+  g.fillStyle = "#8f3a3e";
+  g.fillRect(x + 4, y + 6, w - 8, h - 10);
+  g.fillStyle = "#5e1e22";
+  g.fillRect(x, y, w, 5);
 }
 
-function drawKitchenTable(g) {
-  const x = 10.2 * TILE, y = 15.3 * TILE, w = 92, h = 50;
+function drawCouch(g, x, y) {
+  const w = 26, h = 80;
   g.fillStyle = "rgba(0,0,0,0.3)";
-  g.fillRect(x + 5, y + 7, w, h);
-  g.fillStyle = "#7a5230";
+  g.fillRect(x + 4, y + 6, w, h);
+  g.fillStyle = "#7a2a2e";
   g.fillRect(x, y, w, h);
-  g.fillStyle = "#8f6440";
-  g.fillRect(x + 4, y + 4, w - 8, h - 8);
-  g.fillStyle = "#c8a86a";
-  g.fillRect(x + 12, y + 14, 26, 18);
-  g.strokeStyle = "rgba(90,60,20,0.5)";
-  g.strokeRect(x + 12, y + 14, 26, 18);
+  g.fillStyle = "#8f3a3e";
+  g.fillRect(x + 4, y + 6, w - 8, 32);
+  g.fillRect(x + 4, y + 42, w - 8, 32);
+  g.fillStyle = "#5e1e22";
+  g.fillRect(x + w - 6, y, 6, h);
+  g.fillStyle = "#2e5a34";
+  g.fillRect(x + 2, y + 16, w - 4, 8);
+}
+
+function drawBoxes(g, tx, ty, seed) {
+  const rng = mulberry32(seed);
+  const x = tx * TILE + 3, y = ty * TILE + 6;
+  const ws = [[24, 18], [18, 14], [14, 12]];
+  let dy = 0;
+  for (const [w, h] of ws) {
+    const ox = x + rng() * 4;
+    g.fillStyle = shade("#a08050", 0.9 + rng() * 0.2);
+    g.fillRect(ox, y + dy, w, h);
+    g.strokeStyle = "rgba(80,60,30,0.7)";
+    g.strokeRect(ox + 0.5, y + dy + 0.5, w - 1, h - 1);
+    g.strokeStyle = "rgba(180,160,120,0.6)";
+    g.beginPath();
+    g.moveTo(ox, y + dy + h / 2);
+    g.lineTo(ox + w, y + dy + h / 2);
+    g.stroke();
+    dy += h + 2;
+  }
+}
+
+function drawToys(g, tx, ty, seed) {
+  const rng = mulberry32(seed);
+  const bx = tx * TILE + 6, by = ty * TILE + 8;
+  const cols = ["#e65a5a", "#6ea0fa", "#fad250", "#78dc78", "#be78e6"];
+  for (let i = 0; i < 5; i++) {
+    g.fillStyle = cols[i % cols.length];
+    const x = bx + (i % 3) * 9, y = by + Math.floor(i / 3) * 10;
+    if (rng() > 0.5) {
+      g.beginPath();
+      g.arc(x + 4, y + 4, 4, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      g.fillRect(x, y, 8, 8);
+    }
+  }
+}
+
+function drawAquariumEmpty(g, cx, cy) {
+  // support + vitre vide (l'aquarium offert à Léon, encore vide)
+  g.fillStyle = "#5d4326";
+  g.fillRect(cx - 24, cy + 8, 48, 8);
+  g.fillStyle = "rgba(190,225,240,0.35)";
+  g.fillRect(cx - 22, cy - 16, 44, 24);
+  g.strokeStyle = "#8ab0c0";
+  g.lineWidth = 2;
+  g.strokeRect(cx - 22, cy - 16, 44, 24);
+  g.beginPath();
+  g.moveTo(cx, cy - 16); g.lineTo(cx, cy + 8);
+  g.stroke();
+  g.lineWidth = 1;
+}
+
+function drawAquariumBig(g, cx, cy) {
+  // le vieil aquarium du grenier (les poissons sont dessinés par-dessus, animés)
+  g.fillStyle = "#5d4326";
+  g.fillRect(cx - 30, cy + 16, 60, 8);
+  g.fillStyle = "rgba(150,200,220,0.9)";
+  g.fillRect(cx - 28, cy - 20, 56, 36);
+  g.fillStyle = "rgba(190,225,240,0.45)";
+  g.fillRect(cx - 28, cy - 20, 56, 10);
+  // gravier + algues
+  g.fillStyle = "#a08a5a";
+  g.fillRect(cx - 28, cy + 8, 56, 8);
+  g.fillStyle = "#2e6a34";
+  g.fillRect(cx - 20, cy - 6, 4, 14);
+  g.fillRect(cx + 14, cy - 10, 4, 18);
+  g.strokeStyle = "#bcd8e8";
+  g.lineWidth = 2;
+  g.strokeRect(cx - 28, cy - 20, 56, 36);
+  g.lineWidth = 1;
 }
 
 function drawPainting(g, tx, ty, seed) {
@@ -507,173 +929,207 @@ function drawPainting(g, tx, ty, seed) {
   g.fillRect(x + 2, y + 2, w - 4, 3);
 }
 
-function drawSideTable(g) {
-  const x = 14.3 * TILE, y = 15.4 * TILE, w = 30, h = 40;
-  g.fillStyle = "rgba(0,0,0,0.3)";
-  g.fillRect(x + 4, y + 6, w, h);
-  g.fillStyle = "#5d4326";
-  g.fillRect(x, y, w, h);
-  g.fillStyle = "#6e5230";
-  g.fillRect(x + 3, y + 3, w - 6, h - 6);
-  g.fillStyle = "#3a6a8a";
+function drawWreath(g, tx, ty) {
+  const cx = tx * TILE + 16, cy = ty * TILE + 14;
+  g.strokeStyle = "#2e6a34";
+  g.lineWidth = 6;
   g.beginPath();
-  g.arc(x + 15, y - 2, 6, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#d8d2c8";
-  g.fillRect(x + 12, y - 10, 6, 9);
-}
-
-function drawBush(g, tx, ty, seed) {
-  const rng = mulberry32(seed);
-  const cx = tx * TILE + 16, cy = ty * TILE + 16;
-  g.fillStyle = "rgba(0,0,0,0.3)";
-  g.beginPath();
-  g.ellipse(cx + 3, cy + 8, 16, 8, 0, 0, Math.PI * 2);
-  g.fill();
-  for (const [dx, dy, r] of [[-8, 0, 10], [6, -3, 11], [-1, 4, 9]]) {
-    g.fillStyle = shade("#2e5a34", 0.85 + rng() * 0.3);
+  g.arc(cx, cy, 9, 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = "#c22a2a";
+  g.fillRect(cx - 5, cy + 6, 10, 5);
+  g.fillStyle = "#fad250";
+  g.fillRect(cx - 2, cy + 7, 4, 3);
+  for (const [dx, dy] of [[-6, -4], [5, -5], [0, -9], [-7, 3], [7, 3]]) {
+    g.fillStyle = "#e65a5a";
     g.beginPath();
-    g.arc(cx + dx, cy + dy, r, 0, Math.PI * 2);
+    g.arc(cx + dx, cy + dy, 1.6, 0, Math.PI * 2);
     g.fill();
   }
-  g.fillStyle = "rgba(120,190,120,0.25)";
-  g.beginPath();
-  g.arc(cx - 4, cy - 6, 4, 0, Math.PI * 2);
-  g.fill();
+  g.lineWidth = 1;
 }
 
-function drawFountain(g) {
-  const cx = 5 * TILE + 16, cy = 13 * TILE + 16;
-  g.fillStyle = "rgba(0,0,0,0.3)";
-  g.beginPath();
-  g.ellipse(cx + 3, cy + 5, 20, 15, 0, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#8a8a92";
-  g.beginPath();
-  g.arc(cx, cy, 19, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#3a6a8a";
-  g.beginPath();
-  g.arc(cx, cy, 14, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#5a8aaa";
-  g.beginPath();
-  g.arc(cx, cy, 8, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#8a8a92";
-  g.beginPath();
-  g.arc(cx, cy, 4, 0, Math.PI * 2);
-  g.fill();
+function drawRoofBeams(g) {
+  g.strokeStyle = "rgba(40,30,20,0.8)";
+  g.lineWidth = 5;
+  for (const ty of [5.5, 14.4]) {
+    g.beginPath();
+    g.moveTo(6 * TILE, ty * TILE);
+    g.lineTo(24 * TILE, ty * TILE);
+    g.stroke();
+  }
+  g.lineWidth = 3;
+  for (const tx of [9.5, 15.5, 21.5]) {
+    g.beginPath();
+    g.moveTo(tx * TILE, 5.6 * TILE);
+    g.lineTo(tx * TILE + 20, 14.3 * TILE);
+    g.stroke();
+  }
+  g.lineWidth = 1;
 }
 
-function drawLanternPost(g, tx, ty) {
-  const cx = tx * TILE + 16, cy = ty * TILE + 20;
-  g.fillStyle = "rgba(0,0,0,0.35)";
-  g.fillRect(cx - 2, cy, 5, 22);
-  g.fillStyle = "#2a2a30";
-  g.fillRect(cx - 2, cy - 26, 4, 48);
-  g.fillStyle = "#1c1c22";
-  g.fillRect(cx - 6, cy - 34, 12, 12);
-  g.fillStyle = "#f0c860";
-  g.fillRect(cx - 4, cy - 32, 8, 8);
-  g.fillStyle = "#2a2a30";
-  g.fillRect(cx - 7, cy - 36, 14, 3);
+// ------------------------------------------------------------- fond pré-rendu (3 étages)
+
+const bgCanvases = [0, 1, 2].map(() => {
+  const c = document.createElement("canvas");
+  c.width = WIDTH;
+  c.height = HEIGHT - HUD_H;
+  return c;
+});
+
+function floorTileFor(g, f, tx, ty, rng) {
+  const x = tx * TILE, y = ty * TILE;
+  if (isWallTileF(f, tx, ty)) {
+    if (isBorderHedge(f, tx, ty)) hedgeTile(g, x, y, rng);
+    else wallTile(g, x, y, tx, ty, rng);
+    return;
+  }
+  if (isDoorTileF(f, tx, ty)) {
+    doorTile(g, x, y, f === 0 && tx === 15 && ty === 14);
+    return;
+  }
+  if (tx === STAIR_UP[0] && ty === STAIR_UP[1]) { stairTile(g, x, y, true); return; }
+  if (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1]) { stairTile(g, x, y, false); return; }
+  const name = zoneNameAt(f, tx, ty);
+  if (name === "Jardin") snowTile(g, x, y, rng);
+  else if (name === "Cour") courtTile(g, x, y, rng);
+  else if (name === "Toit") roofTile(g, x, y, tx, ty, rng);
+  else if (name === "Cuisine") checkerTile(g, x, y, tx, ty, "#8a8378", "#6e685e");
+  else if (name === "Salle de bain") bathTile(g, x, y, tx, ty);
+  else if (name === "Couloir" || name === "Palier") stoneTile(g, x, y, tx, ty, rng);
+  else if (name === "Salon") woodTile(g, x, y, rng, "#4e3a24");
+  else if (name === "Grenier" || name === "Salle de jeux") woodTile(g, x, y, rng, "#5a4428");
+  else woodTile(g, x, y, rng, "#6b4a2f");
 }
 
-const bgCanvas = document.createElement("canvas");
-bgCanvas.width = WIDTH;
-bgCanvas.height = HEIGHT - HUD_H;
-
-function buildBackground() {
-  const g = bgCanvas.getContext("2d");
-  const rng = mulberry32(20240601);
+function buildBackground(f) {
+  const g = bgCanvases[f].getContext("2d");
+  const rng = mulberry32(20241201 + f * 77);
 
   for (let ty = 0; ty < MAP_H; ty++) {
-    for (let tx = 0; tx < MAP_W; tx++) {
-      const x = tx * TILE, y = ty * TILE;
-      if (isWallTile(tx, ty)) {
-        if (ty === 0 || ty === MAP_H - 1 || tx === 0 || tx === MAP_W - 1) hedgeTile(g, x, y, rng);
-        else wallTile(g, x, y, tx, ty, rng);
-      } else if (isDoorTile(tx, ty)) {
-        doorTile(g, x, y);
-      } else {
-        const name = zoneNameAt(tx, ty);
-        if (name === "Jardin") grassTile(g, x, y, rng);
-        else if (name === "Allée") pathTile(g, x, y, rng);
-        else if (name === "Cuisine") checkerTile(g, x, y, tx, ty);
-        else if (name === "Couloir / chambres") stoneTile(g, x, y, tx, ty, rng);
-        else if (name === "Bibliothèque") woodTile(g, x, y, rng, "#4e3a24");
-        else woodTile(g, x, y, rng, "#6b4a2f");
-      }
-    }
+    for (let tx = 0; tx < MAP_W; tx++) floorTileFor(g, f, tx, ty, rng);
   }
 
-  drawSalonRug(g);
-  drawChambreRug(g);
+  // fenêtres
+  for (const [wf, tx, ty] of WINDOW_POS) {
+    if (wf === f) drawWindow(g, tx, ty, LIT_WINDOWS[f].has(`${tx},${ty}`));
+  }
 
-  for (const [tx, ty] of WINDOWS) drawWindow(g, tx, ty, LIT_WINDOWS.has(`${tx},${ty}`));
+  if (f === 0) {
+    // allées déneigées
+    for (const [tx, ty] of [[15, 16], [15, 15], [14, 4], [14, 3], [14, 2], [14, 1]]) pathTile(g, tx * TILE, ty * TILE, rng);
 
-  drawFireplace(g);
-  drawTable(g, 10.5 * TILE, 8.6 * TILE, 22);
-  drawChair(g, 9.7 * TILE, 8.6 * TILE);
-  drawChair(g, 11.3 * TILE, 8.6 * TILE);
-  drawCouch(g);
-  drawStove(g);
-  drawCounter(g);
-  drawKitchenTable(g);
-  drawShelf(g, 14.3 * TILE, 6.2 * TILE, 150, 26, 11);
-  drawShelf(g, 18.4 * TILE, 6.2 * TILE, 100, 26, 22);
-  drawShelf(g, 21.5 * TILE, 6.8 * TILE, 24, 86, 33);
-  drawDesk(g);
-  drawBed(g);
-  drawNightstand(g);
-  drawSideTable(g);
-  drawPainting(g, 15, 11, 7);
-  drawPainting(g, 19, 11, 13);
-  drawPainting(g, 17, 5, 5);
+    // jardin : étang, sapins, bonhomme de neige, lampadaires, cadeaux
+    drawPond(g, 10 * TILE + 16, 3 * TILE + 16);
+    drawSapin(g, 3 * TILE + 16, 3 * TILE, 84);
+    drawSapin(g, 26 * TILE + 16, 2 * TILE + 24, 70);
+    drawSapin(g, 2 * TILE + 16, 12 * TILE, 60);
+    drawSapin(g, 27 * TILE + 16, 12 * TILE, 66);
+    drawSnowman(g, 26 * TILE + 16, 6 * TILE);
+    drawLampPost(g, 4, 16);
+    drawLampPost(g, 26, 3);
+    drawGift(g, 3 * TILE, 17 * TILE, 20, 14, "#3a5a8a", "#fad250");
+    drawGift(g, 25 * TILE, 17 * TILE, 16, 12, "#8a3030", "#e8e2d2");
+    drawLampPost(g, 27, 17);
 
-  drawBush(g, 3, 6, 101);
-  drawBush(g, 5, 11, 102);
-  drawBush(g, 25, 8, 103);
-  drawBush(g, 27, 13, 104);
-  drawBush(g, 2, 15, 105);
-  drawBush(g, 26, 3, 106);
-  drawBush(g, 26, 17, 107);
-  drawFountain(g);
-  drawLanternPost(g, 10, 4);
-  drawLanternPost(g, 19, 4);
+    // salon : cheminée, canapé, fauteuil, grand sapin + cadeaux
+    drawFireplace(g);
+    drawCouch(g, 7.15 * TILE, 7 * TILE);
+    drawArmchair(g, 11.2 * TILE, 12.2 * TILE);
+    drawSapin(g, 11.6 * TILE, 8.6 * TILE, 92);
+    drawGift(g, 10.4 * TILE, 8.4 * TILE, 16, 12, "#be78e6", "#fad250");
+    drawGift(g, 12.4 * TILE, 8.6 * TILE, 14, 10, "#3a5a8a", "#e65a5a");
+    drawRug(g, 8, 9, 4, 3, "#6e2a30", "#caa04a");
+    g.fillStyle = "#7a5230";
+    g.fillRect(9.2 * TILE, 10.4 * TILE, 40, 20);
 
-  for (let i = 0; i < 26; i++) {
-    const tx = Math.floor(rng() * MAP_W), ty = Math.floor(rng() * MAP_H);
-    if (zoneNameAt(tx, ty) !== "Jardin" || isWallTile(tx, ty)) continue;
-    g.fillStyle = rng() > 0.5 ? "rgba(216,216,160,0.8)" : "rgba(200,106,138,0.8)";
+    // hall : tapis rouge + console + couronne sur la porte
+    drawRug(g, 14, 8, 3, 5, "#8a3030", "#e8d5a0");
+    g.fillStyle = "#5d4326";
+    g.fillRect(14.15 * TILE, 6.2 * TILE, 24, 12);
+    drawWreath(g, 15, 14);
+    drawPainting(g, 14, 8, 41);
+    drawPainting(g, 16, 8, 43);
+
+    // salle à manger : table de fête
+    drawTableFete(g, 20.5 * TILE, 6.8 * TILE);
+
+    // cuisine : cuisinière + marmite, plan de travail, table
+    drawStove(g, 18.2 * TILE, 10.2 * TILE);
+    drawCounter(g, 21.2 * TILE, 10.2 * TILE, 52, 20);
+    g.fillStyle = "#7a5230";
+    g.fillRect(20.4 * TILE, 12.6 * TILE, 44, 22);
+    g.fillStyle = "#c8a86a";
+    g.fillRect(20.6 * TILE, 12.8 * TILE, 18, 12);
+  } else if (f === 1) {
+    // chambre de Léon : lit, bureau, jouets, tapis
+    drawBed(g, 7.3 * TILE, 6.2 * TILE, 82, 46, "#3a6a3a");
+    drawDesk(g, 10.8 * TILE, 6.2 * TILE, 60, 36);
+    drawToys(g, 7, 8, 91);
+    drawRug(g, 8, 7, 3, 2, "#3a5a3a", "#caa04a");
+    // salle de bain : baignoire + lavabo
+    drawBathtub(g, 7.3 * TILE, 12.2 * TILE);
+    g.fillStyle = "#e8ecf0";
+    g.fillRect(11.4 * TILE, 12.2 * TILE, 22, 18);
+    g.fillStyle = "#9dbdd4";
+    g.fillRect(11.6 * TILE, 12.4 * TILE, 18, 8);
+    // bureau : bureau + étagère + fauteuil + globe
+    drawDesk(g, 18.3 * TILE, 6.2 * TILE, 62, 36);
+    drawShelf(g, 22.2 * TILE, 6.2 * TILE, 22, 82, 33);
+    drawArmchair(g, 18.3 * TILE, 8 * TILE);
+    g.fillStyle = "#3a5a8a";
     g.beginPath();
-    g.arc(tx * TILE + 4 + rng() * 24, ty * TILE + 4 + rng() * 24, 1.5, 0, Math.PI * 2);
+    g.arc(21.4 * TILE, 7.2 * TILE, 7, 0, Math.PI * 2);
     g.fill();
+    // chambre d'invités : lit + table de nuit
+    drawBed(g, 20.2 * TILE, 12.2 * TILE, 80, 42, "#7a3a8a");
+    drawNightstand(g, 18.4 * TILE, 12.4 * TILE);
+    // couloir : tapis + tableaux + console
+    drawRug(g, 8, 10, 15, 2, "#4a2a5a", "#caa04a");
+    drawPainting(g, 13, 10, 51);
+    drawPainting(g, 17, 10, 53);
+    g.fillStyle = "#5d4326";
+    g.fillRect(14.15 * TILE, 13.2 * TILE, 26, 12);
+  } else {
+    // 2e étage : poutres du toit
+    drawRoofBeams(g);
+    // salle de jeux : coffre à jouets, tapis de jeu, aquarium VIDE sur sa table
+    drawToys(g, 7, 6, 61);
+    g.fillStyle = "#8a6a44";
+    g.fillRect(7.2 * TILE, 11.6 * TILE, 40, 26);
+    g.fillStyle = "#5d4326";
+    g.fillRect(7.2 * TILE, 11.6 * TILE, 40, 5);
+    drawRug(g, 8, 7, 5, 4, "#2a4a6a", "#6ea0fa");
+    g.fillStyle = "#7a5230";
+    g.fillRect(9.4 * TILE, 9.2 * TILE, 52, 20);
+    drawAquariumEmpty(g, 10.5 * TILE + 16, 9.2 * TILE + 16);
+    // grenier : cartons, fauteuil, le VIEIL AQUARIUM (poissons dessinés animés)
+    drawBoxes(g, 18, 6, 71);
+    drawBoxes(g, 21, 6, 72);
+    drawBoxes(g, 18, 12, 73);
+    drawArmchair(g, 19.6 * TILE, 11.2 * TILE);
+    g.fillStyle = "#6e5230";
+    g.fillRect(22 * TILE, 11.4 * TILE, 18, 22);
+    drawAquariumBig(g, 20.5 * TILE, 9.6 * TILE);
   }
 }
 
-buildBackground();
+buildBackground(0);
+buildBackground(1);
+buildBackground(2);
 
-const LIGHTS = [
-  { pos: [11 * TILE, 6.4 * TILE], r: 110, warm: 0.5, speed: 9, phase: 0 },
-  { pos: [10.5 * TILE + 16, 8.6 * TILE + 16], r: 55, warm: 0.6, speed: 7, phase: 1.3 },
-  { pos: [16.5 * TILE + 16, 8.8 * TILE + 16], r: 55, warm: 0.6, speed: 8, phase: 2.1 },
-  { pos: [21.5 * TILE + 13, 14.3 * TILE - 6], r: 60, warm: 0.6, speed: 6, phase: 0.7 },
-  { pos: [16.5 * TILE, 11.6 * TILE], r: 50, warm: 0.5, speed: 8, phase: 3.0 },
-  { pos: [10.5 * TILE, 4.2 * TILE], r: 70, warm: 0.4, speed: 5, phase: 2.6 },
-  { pos: [19.5 * TILE, 4.2 * TILE], r: 70, warm: 0.4, speed: 5, phase: 4.2 },
-];
+// ------------------------------------------------------------- éclairage
 
 const lightCanvas = document.createElement("canvas");
 lightCanvas.width = WIDTH;
 lightCanvas.height = HEIGHT - HUD_H;
 
-function drawLighting(t, px, py) {
+function drawLighting(f, t, px, py) {
   const g = lightCanvas.getContext("2d");
+  const lights = LIGHTS_F[f];
   g.globalCompositeOperation = "source-over";
   g.clearRect(0, 0, WIDTH, HEIGHT - HUD_H);
-  g.fillStyle = "rgba(6,8,24,0.5)";
+  g.fillStyle = f === 0 ? "rgba(6,8,24,0.5)" : "rgba(8,6,20,0.55)";
   g.fillRect(0, 0, WIDTH, HEIGHT - HUD_H);
 
   g.globalCompositeOperation = "destination-out";
@@ -687,7 +1143,7 @@ function drawLighting(t, px, py) {
     g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
   };
-  for (const L of LIGHTS) {
+  for (const L of lights) {
     const r = L.r * (1 + 0.07 * Math.sin(t / 100 + L.phase));
     hole(L.pos[0], L.pos[1], r, 0.95);
   }
@@ -697,8 +1153,7 @@ function drawLighting(t, px, py) {
   ctx.drawImage(lightCanvas, 0, 0);
 
   ctx.globalCompositeOperation = "lighter";
-  for (const L of LIGHTS) {
-    if (L.warm <= 0) continue;
+  for (const L of lights) {
     const r = L.r * (1 + 0.07 * Math.sin(t / 100 + L.phase));
     const grad = ctx.createRadialGradient(L.pos[0], L.pos[1], 0, L.pos[0], L.pos[1], r * 0.7);
     grad.addColorStop(0, `rgba(255,170,70,${0.16 * L.warm})`);
@@ -718,6 +1173,8 @@ function drawVignette() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, WIDTH, HEIGHT - HUD_H);
 }
+
+// ------------------------------------------------------------- personnages & animations
 
 function drawCharacter(g, cx, cy, look, facing) {
   g.fillStyle = "rgba(0,0,0,0.35)";
@@ -759,49 +1216,62 @@ function drawCharacter(g, cx, cy, look, facing) {
 }
 
 function drawPlayer(g, p, facing) {
-  drawCharacter(g, p.x + 10, p.y + 10, { body: "#2e3a2e", hair: "#3a2a1a", skin: "#e8b98a", hat: "#4a3a26" }, facing);
+  // manteau rouge de Noël + bonnet vert
+  drawCharacter(g, p.x + 10, p.y + 10, { body: "#8a3030", hair: "#3a2a1a", skin: "#e8b98a", hat: "#2e5a34" }, facing);
+  g.fillStyle = "#f0ede6";
+  g.fillRect(p.x + 4, p.y + 2, 12, 2);
   g.fillStyle = "#caa04a";
-  g.fillRect(p.x + 2, p.y + 2, 4, 3);
-  g.fillRect(p.x + 14, p.y + 2, 4, 3);
+  g.fillRect(p.x + 2, p.y + 4, 3, 2);
+  g.fillRect(p.x + 15, p.y + 4, 3, 2);
 }
 
 function drawClueObject(g, key, cx, cy) {
-  if (key === "carnet") {
-    g.fillStyle = "#3a3a52";
-    g.fillRect(cx - 7, cy - 5, 14, 10);
-    g.fillStyle = "#e8e2d2";
-    g.fillRect(cx - 5, cy - 4, 11, 8);
-    g.strokeStyle = "rgba(40,40,60,0.6)";
+  if (key === "seau") {
+    g.fillStyle = "#55555e";
+    g.fillRect(cx - 7, cy - 4, 14, 10);
+    g.strokeStyle = "#77777f";
     g.beginPath();
-    g.moveTo(cx, cy - 4); g.lineTo(cx, cy + 4);
+    g.arc(cx, cy - 4, 7, Math.PI, 0);
     g.stroke();
-  } else if (key === "tissu") {
-    g.fillStyle = "#be78e6";
-    g.beginPath();
-    g.moveTo(cx - 8, cy + 4); g.lineTo(cx - 2, cy - 6); g.lineTo(cx + 2, cy + 2);
-    g.lineTo(cx + 8, cy - 4); g.lineTo(cx + 6, cy + 5);
-    g.closePath();
-    g.fill();
-  } else if (key === "bougie") {
+    g.fillStyle = "#6ea0fa";
+    g.fillRect(cx - 5, cy - 3, 10, 3);
+  } else if (key === "traces") {
+    g.fillStyle = "rgba(150,190,220,0.9)";
+    for (const [dx, dy] of [[-6, -4], [4, -1], [-5, 3], [5, 5]]) {
+      g.beginPath();
+      g.ellipse(cx + dx, cy + dy, 3, 2, 0.5, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (key === "livre") {
+    g.fillStyle = "#3a5a8a";
+    g.fillRect(cx - 8, cy - 5, 16, 11);
     g.fillStyle = "#e8e2d2";
-    g.fillRect(cx - 3, cy - 6, 6, 12);
-    g.fillStyle = "#caa04a";
-    g.fillRect(cx - 5, cy + 5, 10, 3);
-    g.fillStyle = "#f0a046";
-    g.fillRect(cx - 1, cy - 11, 2, 5);
-  } else if (key === "chaussures") {
-    g.fillStyle = "#5d4326";
-    g.fillRect(cx - 8, cy - 4, 6, 8);
-    g.fillRect(cx + 1, cy - 4, 6, 8);
-    g.fillStyle = "#3a2a14";
-    g.fillRect(cx - 8, cy + 2, 6, 2);
-    g.fillRect(cx + 1, cy + 2, 6, 2);
+    g.fillRect(cx - 6, cy - 3, 12, 7);
+    g.fillStyle = "#fad250";
+    g.fillRect(cx + 2, cy - 3, 3, 7);
+  } else if (key === "paillettes") {
+    for (const [dx, dy] of [[-5, -3], [3, -5], [6, 2], [-2, 5], [1, 0]]) {
+      g.fillStyle = "rgba(250,210,80,0.95)";
+      g.beginPath();
+      g.arc(cx + dx, cy + dy, 1.6, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (key === "aquarium") {
+    g.fillStyle = "#c8a86a";
+    g.fillRect(cx - 10, cy - 6, 20, 13);
+    g.fillStyle = "#e8e2d2";
+    g.fillRect(cx - 8, cy - 4, 16, 9);
+    g.fillStyle = "#6ea0fa";
+    g.fillRect(cx - 8, cy - 4, 16, 3);
+    g.strokeStyle = "rgba(60,50,30,0.7)";
+    g.strokeRect(cx - 10, cy - 6, 20, 13);
   }
 }
 
 function drawClue(g, key, t) {
-  const [tx, ty] = CLUES[key].pos;
-  const cx = tx * TILE + 16, cy = ty * TILE + 16;
+  const data = CLUES[key];
+  if (data.decor) return; // l'étang est dessiné dans le décor
+  const cx = data.pos[0] * TILE + 16, cy = data.pos[1] * TILE + 16;
   const pulse = 0.5 + 0.5 * Math.sin(t / 300);
   g.fillStyle = `rgba(250,210,80,${0.12 + 0.1 * pulse})`;
   g.beginPath();
@@ -815,49 +1285,146 @@ function drawClue(g, key, t) {
   g.fill();
 }
 
-// ---------------------------------------------------------------- logique
+function drawFish(g, t) {
+  // les 6 poissons nagent dans l'aquarium du grenier (étage 2)
+  if (game.floor !== 2) return;
+  const cx = 20.5 * TILE, cy = 9.6 * TILE + 6;
+  const cols = ["#e65a5a", "#f0a046", "#fad250", "#78dc78", "#6ea0fa", "#be78e6"];
+  for (let i = 0; i < 6; i++) {
+    const fx = cx - 20 + ((Math.sin(t / 900 + i * 1.7) * 0.5 + 0.5) * 40);
+    const fy = cy - 14 + ((Math.sin(t / 700 + i * 2.3) * 0.5 + 0.5) * 22);
+    const dir = Math.cos(t / 900 + i * 1.7) > 0 ? 1 : -1;
+    g.fillStyle = cols[i];
+    g.beginPath();
+    g.ellipse(fx, fy, 4.5, 2.6, 0, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(fx - 4 * dir, fy);
+    g.lineTo(fx - 8 * dir, fy - 3);
+    g.lineTo(fx - 8 * dir, fy + 3);
+    g.closePath();
+    g.fill();
+  }
+  // bulles
+  g.fillStyle = "rgba(220,240,250,0.6)";
+  for (let i = 0; i < 3; i++) {
+    const by = cy - ((t / 30 + i * 40) % 44);
+    g.beginPath();
+    g.arc(cx + 10 - i * 9, by, 1.6, 0, Math.PI * 2);
+    g.fill();
+  }
+}
 
-let solids = [];
-function buildSolids() {
-  solids = [];
-  for (const [x, y, w, h] of WALLS) {
+const flakes = [];
+for (let i = 0; i < 90; i++) {
+  flakes.push({
+    x: Math.random() * WIDTH,
+    y: Math.random() * (HEIGHT - HUD_H),
+    spd: 0.4 + Math.random() * 0.9,
+    drift: Math.random() * 2 * Math.PI,
+  });
+}
+
+function drawSnow(g, t) {
+  if (game.floor !== 0) return;
+  g.fillStyle = "rgba(240,246,252,0.85)";
+  for (const fl of flakes) {
+    fl.y += fl.spd;
+    fl.x += Math.sin(t / 900 + fl.drift) * 0.4;
+    if (fl.y > HEIGHT - HUD_H) { fl.y = -4; fl.x = Math.random() * WIDTH; }
+    const tx = Math.floor(fl.x / TILE), ty = Math.floor(fl.y / TILE);
+    const zn = zoneNameAt(0, tx, ty);
+    if (OUTSIDE[zn]) {
+      g.beginPath();
+      g.arc(fl.x, fl.y, 1.6, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+}
+
+function drawGarlands(g, t) {
+  for (const gar of GARLANDS) {
+    if (gar.floor !== game.floor) continue;
+    const pts = gar.pts;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+      const ax = x1 * TILE + 16, ay = y1 * TILE + 10;
+      const bx = x2 * TILE + 16, by = y2 * TILE + 10;
+      g.strokeStyle = "rgba(60,50,30,0.8)";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(ax, ay);
+      g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + 6, bx, by);
+      g.stroke();
+      g.fillStyle = BULB_COLORS[(i + Math.floor(t / 450)) % BULB_COLORS.length];
+      g.beginPath();
+      g.arc((ax + bx) / 2, (ay + by) / 2 + 6, 2.4, 0, Math.PI * 2);
+      g.fill();
+    }
+    const last = pts[pts.length - 1];
+    g.fillStyle = BULB_COLORS[(pts.length + Math.floor(t / 450)) % BULB_COLORS.length];
+    g.beginPath();
+    g.arc(last[0] * TILE + 16, last[1] * TILE + 10, 2.4, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.lineWidth = 1;
+}
+
+function drawFireAnim(g, t) {
+  if (game.floor !== 0) return;
+  const x = 9.6 * TILE, y = 6.7 * TILE;
+  const flames = [[-8, 10, "rgba(240,120,40,0.9)"], [0, 14, "rgba(250,180,60,0.9)"], [8, 9, "rgba(240,120,40,0.9)"]];
+  for (let i = 0; i < flames.length; i++) {
+    const [dx, h, color] = flames[i];
+    const sway = 2 * Math.sin(t / 90 + i * 2);
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(x + dx - 4 + sway, y);
+    g.lineTo(x + dx + 4 + sway, y);
+    g.lineTo(x + dx + sway, y - h);
+    g.closePath();
+    g.fill();
+  }
+}
+
+// ------------------------------------------------------------- logique
+
+const solidsF = FLOOR_WALLS.map((rects, f) => {
+  const out = [];
+  for (const [x, y, w, h] of rects) {
     for (let tx = x; tx < x + w; tx++) {
       for (let ty = y; ty < y + h; ty++) {
-        if (!isDoorTile(tx, ty)) solids.push([tx * TILE, ty * TILE, TILE, TILE]);
+        if (!isDoorTileF(f, tx, ty)) out.push([tx * TILE, ty * TILE, TILE, TILE]);
       }
     }
   }
-  for (let tx = 0; tx < MAP_W; tx++) {
-    solids.push([tx * TILE, 0, TILE, TILE]);
-    solids.push([tx * TILE, (MAP_H - 1) * TILE, TILE, TILE]);
-  }
-  for (let ty = 0; ty < MAP_H; ty++) {
-    solids.push([0, ty * TILE, TILE, TILE]);
-    solids.push([(MAP_W - 1) * TILE, ty * TILE, TILE, TILE]);
-  }
-}
-buildSolids();
+  return out;
+});
 
 const game = {
-  player: { x: 11 * TILE + 6, y: 3 * TILE + 6, w: 20, h: 20, speed: 3 },
+  player: { x: START[0] * TILE + 6, y: START[1] * TILE + 6, w: 20, h: 20, speed: 3 },
+  floor: 0,
+  stairLock: false,
   cluesLeft: new Set(Object.keys(CLUES)),
   journal: [],
   heard: new Set(),
   state: "play",
-  banner: "Fouillez le manoir (E), interrogez les suspects, puis accusez (A).",
+  banner: "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis déduisez (A).",
   dialog: null,
   accuseIndex: 0,
   facing: 1,
 };
 
 function reset() {
-  game.player.x = 11 * TILE + 6;
-  game.player.y = 3 * TILE + 6;
+  game.player.x = START[0] * TILE + 6;
+  game.player.y = START[1] * TILE + 6;
+  game.floor = 0;
+  game.stairLock = false;
   game.cluesLeft = new Set(Object.keys(CLUES));
   game.journal = [];
   game.heard = new Set();
   game.state = "play";
-  game.banner = "Fouillez le manoir (E), interrogez les suspects, puis accusez (A).";
+  game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis déduisez (A).";
   game.dialog = null;
   game.accuseIndex = 0;
   game.facing = 1;
@@ -872,6 +1439,7 @@ function intersects(a, b) {
 }
 
 function movePlayer(dx, dy) {
+  const solids = solidsF[game.floor];
   const p = game.player;
   if (dx !== 0) game.facing = dx;
   p.x += dx * p.speed;
@@ -890,22 +1458,44 @@ function movePlayer(dx, dy) {
   }
 }
 
-function zoneAt() {
-  const cx = Math.floor((game.player.x + 10) / TILE);
-  const cy = Math.floor((game.player.y + 10) / TILE);
-  return zoneNameAt(cx, cy);
+function playerTile() {
+  return [Math.floor((game.player.x + 10) / TILE), Math.floor((game.player.y + 10) / TILE)];
 }
 
-const SENSE = 56;
-function near(pos) {
+// Escalier automatique : marcher sur les tuiles (16,8)/(16,9) change d'étage.
+function checkStairs() {
+  const [tx, ty] = playerTile();
+  const onUp = tx === STAIR_UP[0] && ty === STAIR_UP[1];
+  const onDown = tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1];
+  if (!onUp && !onDown) {
+    game.stairLock = false;
+    return;
+  }
+  if (game.stairLock) return;
+  if (onUp && game.floor < 2) {
+    game.floor += 1;
+    game.stairLock = true;
+  } else if (onDown && game.floor > 0) {
+    game.floor -= 1;
+    game.stairLock = true;
+  }
+}
+
+function zoneAt() {
+  const [cx, cy] = playerTile();
+  return zoneNameAt(game.floor, cx, cy);
+}
+
+function near(pos, floor) {
+  if (floor !== undefined && floor !== game.floor) return false;
   const c = { x: game.player.x + 10, y: game.player.y + 10 };
-  return Math.abs(c.x - (pos[0] * TILE + 16)) < SENSE / 2 && Math.abs(c.y - (pos[1] * TILE + 16)) < SENSE / 2;
+  return Math.abs(c.x - (pos[0] * TILE + 16)) < 28 && Math.abs(c.y - (pos[1] * TILE + 16)) < 28;
 }
 
 function interact() {
   for (const key of [...game.cluesLeft]) {
     const data = CLUES[key];
-    if (near(data.pos)) {
+    if (near(data.pos, data.floor)) {
       game.cluesLeft.delete(key);
       game.journal.push(`[INDICE] ${data.name} — ${data.text}`);
       game.dialog = data.text;
@@ -914,7 +1504,7 @@ function interact() {
     }
   }
   for (const [key, data] of Object.entries(SUSPECTS)) {
-    if (near(data.pos)) {
+    if (near(data.pos, data.floor)) {
       game.heard.add(key);
       game.dialog = data.testimony;
       game.state = "dialog";
@@ -924,16 +1514,14 @@ function interact() {
   game.banner = "Rien à fouiller ici.";
 }
 
+// Fin de partie : choisir le LIEU où sont les poissons.
 function accuse() {
-  const keys = Object.keys(SUSPECTS);
-  game.state = "accuse";
-  game.banner = "Qui accusez-vous ? (◀ ▶ + Fouiller)";
-  if (keys[game.accuseIndex] === CULPRIT) {
+  if (game.accuseIndex === ANSWER) {
     game.state = "win";
-    game.banner = "L'affaire est résolue !";
+    game.banner = "Vous avez trouvé les poissons !";
   } else {
     game.state = "lose";
-    game.banner = "Fausse accusation... le vrai coupable s'est enfui.";
+    game.banner = "Ce n'est pas là... les poissons frissonnent encore quelque part.";
   }
 }
 
@@ -953,7 +1541,7 @@ function wrap(text, width) {
   return lines;
 }
 
-// ---------------------------------------------------------------- entrées
+// ------------------------------------------------------------- entrées
 
 const pressed = new Set();
 const touchHeld = new Set();
@@ -977,7 +1565,7 @@ function handleKey(code) {
     else if (code === "KeyJ") game.state = "journal";
     else if (code === "KeyA") {
       game.state = "accuse";
-      game.banner = "Qui accusez-vous ? (◀ ▶ + Fouiller)";
+      game.banner = "Où sont les poissons ? (◀ ▶ + Fouiller)";
     }
   } else if (game.state === "dialog") {
     if (code === "KeyE" || code === "Enter" || code === "Space") {
@@ -987,9 +1575,8 @@ function handleKey(code) {
   } else if (game.state === "journal") {
     if (code === "KeyJ") game.state = "play";
   } else if (game.state === "accuse") {
-    const keys = Object.keys(SUSPECTS);
-    if (code === "ArrowLeft") game.accuseIndex = (game.accuseIndex - 1 + keys.length) % keys.length;
-    else if (code === "ArrowRight") game.accuseIndex = (game.accuseIndex + 1) % keys.length;
+    if (code === "ArrowLeft") game.accuseIndex = (game.accuseIndex - 1 + LOCATIONS.length) % LOCATIONS.length;
+    else if (code === "ArrowRight") game.accuseIndex = (game.accuseIndex + 1) % LOCATIONS.length;
     else if (code === "KeyE" || code === "Enter") accuse();
     else if (code === "KeyA") {
       game.state = "play";
@@ -1025,10 +1612,11 @@ document.querySelectorAll("[data-key]").forEach((btn) => {
   btn.addEventListener("pointercancel", up);
 });
 
-// ---------------------------------------------------------------- boucle
+// ------------------------------------------------------------- boucle
 
 function drawSuspects() {
   for (const data of Object.values(SUSPECTS)) {
+    if (data.floor !== game.floor) continue;
     const cx = data.pos[0] * TILE + 16, cy = data.pos[1] * TILE + 16;
     drawCharacter(ctx, cx, cy, data.look, 0);
     ctx.font = "12px ui-monospace, Menlo, monospace";
@@ -1055,7 +1643,7 @@ function drawHud() {
   ctx.font = "14px ui-monospace, Menlo, monospace";
   ctx.textAlign = "left";
   ctx.fillStyle = "#d8c9a0";
-  ctx.fillText(`Lieu : ${zoneAt()}`, 10, y0 + 24);
+  ctx.fillText(`${FLOOR_NAMES[game.floor]} · ${zoneAt()}`, 10, y0 + 24);
   ctx.fillStyle = COLORS.YELLOW;
   ctx.textAlign = "right";
   ctx.fillText(
@@ -1064,7 +1652,7 @@ function drawHud() {
   );
   ctx.textAlign = "left";
   ctx.fillStyle = "#9a94a8";
-  ctx.fillText("E fouiller/parler   J journal   A accuser", 10, y0 + 50);
+  ctx.fillText("E fouiller/parler   J journal   A déduire", 10, y0 + 50);
   if (game.banner && (game.state === "play" || game.state === "accuse")) {
     ctx.fillStyle = COLORS.GREEN;
     ctx.textAlign = "center";
@@ -1103,14 +1691,19 @@ function drawPanel(title, lines, color) {
 function draw() {
   const t = Date.now();
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
-  ctx.drawImage(bgCanvas, 0, 0);
+  ctx.drawImage(bgCanvases[game.floor], 0, 0);
+
+  drawGarlands(ctx, t);
+  drawFireAnim(ctx, t);
+  drawSnow(ctx, t);
+  drawFish(ctx, t);
 
   for (const key of game.cluesLeft) drawClue(ctx, key, t);
 
   drawSuspects();
   drawPlayer(ctx, game.player, game.facing);
 
-  drawLighting(t, game.player.x + 10, game.player.y + 10);
+  drawLighting(game.floor, t, game.player.x + 10, game.player.y + 10);
   drawVignette();
   drawHud();
 
@@ -1122,17 +1715,17 @@ function draw() {
     lines.push(...game.journal, "", "(J pour fermer)");
     drawPanel("Journal d'enquête", lines, COLORS.GOLD);
   } else if (game.state === "accuse") {
-    const lines = ["", "Choisissez un suspect :"];
-    Object.values(SUSPECTS).forEach((s, i) => {
-      lines.push(`${i === game.accuseIndex ? ">" : " "} ${s.name}`);
+    const lines = ["", "Alors, où sont passés les six petits poissons ?"];
+    LOCATIONS.forEach((loc, i) => {
+      lines.push(`${i === game.accuseIndex ? ">" : " "} ${loc}`);
     });
-    lines.push("", "(Fouiller = accuser, A pour revenir)");
-    drawPanel("Accusation", lines, COLORS.RED);
+    lines.push("", "(Fouiller = valider, A pour revenir)");
+    drawPanel("Où sont les poissons ?", lines, COLORS.RED);
   } else if (game.state === "win" || game.state === "lose") {
-    const title = game.state === "win" ? "BRAVO, l'affaire est résolue !" : "Raté...";
+    const title = game.state === "win" ? "BRAVO, les poissons sont retrouvés !" : "Raté...";
     const lines = [
       "",
-      game.state === "win" ? SOLUTION : "Le coupable était Madame Iris.",
+      game.state === "win" ? SOLUTION : "Ce n'est pas ici... cherchez encore !",
       "",
       `Indices trouvés : ${game.journal.length}/${Object.keys(CLUES).length}`,
       "",
@@ -1146,6 +1739,18 @@ function loop() {
   if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);
+    checkStairs();
+    // astuce près de l'escalier
+    const [tx, ty] = playerTile();
+    const onStair = (tx === STAIR_UP[0] && ty === STAIR_UP[1]) || (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1]);
+    const nearStair =
+      (Math.abs(tx - STAIR_UP[0]) <= 1 && Math.abs(ty - STAIR_UP[1]) <= 1) ||
+      (Math.abs(tx - STAIR_DOWN[0]) <= 1 && Math.abs(ty - STAIR_DOWN[1]) <= 1);
+    if (nearStair && !onStair && game.floor < 2) {
+      game.banner = "Marchez sur l'escalier pour changer d'étage.";
+    } else if (game.banner === "Marchez sur l'escalier pour changer d'étage.") {
+      game.banner = "";
+    }
   }
   draw();
   requestAnimationFrame(loop);

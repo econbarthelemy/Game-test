@@ -1,7 +1,10 @@
-"""L'Affaire du Manoir Noir — jeu d'enquête 2D.
+"""Le Mystère de la Nuit de Noël — 3, rue Coli — jeu d'enquête 2D.
 
-Déplacement : ZQSD / WASD / flèches
-Interagir : E    Journal : J    Accuser : A    Quitter : ÉCHAP
+Où sont passés les six petits poissons ? Maison de 3 étages, cour côté rue,
+petit jardin de l'autre côté, décoration de Noël, 6 personnes à interroger.
+
+Déplacement : ZQSD / WASD / flèches — marchez sur l'escalier pour changer d'étage.
+Interagir : E    Journal : J    Déduire : A    Quitter : ÉCHAP
 """
 import math
 import random
@@ -16,130 +19,220 @@ WORLD_H = MAP_H * TILE
 HUD_H = 64
 FPS = 60
 
+TITLE = "Le Mystère de la Nuit de Noël — 3, rue Coli"
+FLOOR_NAMES = ["Rez-de-chaussée", "1er étage", "2e étage"]
+STAIR_UP = (16, 8)    # marcher dessus -> étage au-dessus
+STAIR_DOWN = (16, 9)  # marcher dessus -> étage en dessous
+START = (15, 17)      # dans la cour, devant la porte
+
 WHITE = (240, 240, 240)
 YELLOW = (250, 210, 80)
 GREEN = (120, 220, 120)
 RED = (230, 90, 90)
 GOLD = (232, 213, 160)
 DARK = (16, 15, 22)
+BULB_COLORS = [(230, 90, 90), (250, 210, 80), (120, 220, 120), (110, 160, 250)]
 
-ZONES = [
-    ((0, 0, 30, 2), "Jardin"),
-    ((0, 2, 8, 18), "Jardin"),
-    ((8, 2, 14, 4), "Allée"),
-    ((0, 18, 30, 2), "Jardin"),
-    ((22, 2, 8, 18), "Jardin"),
-    ((8, 2, 14, 18), "Manoir"),
-    ((8, 6, 6, 6), "Grand salon"),
-    ((8, 12, 6, 8), "Cuisine"),
-    ((14, 6, 8, 5), "Bibliothèque"),
-    ((14, 11, 8, 9), "Couloir / chambres"),
-    ((19, 14, 3, 3), "Chambre d'Iris"),
+# ------------------------------------------------------------------ carte (3 étages)
+# Rects de tuiles (x, y, w, h) par étage.
+FLOOR_WALLS = [
+    [  # RDC : haies + maison + cloisons
+        (0, 0, 30, 1), (0, 19, 30, 1), (0, 0, 1, 20), (29, 0, 1, 20),
+        (6, 5, 18, 1), (6, 14, 18, 1), (6, 6, 1, 8), (23, 6, 1, 8),
+        (13, 6, 1, 8), (17, 6, 1, 8), (18, 9, 5, 1),
+    ],
+    [  # 1er : toit + enveloppe + palier + chambres
+        (0, 0, 30, 5), (0, 15, 30, 5), (0, 5, 6, 10), (24, 5, 6, 10),
+        (6, 5, 18, 1), (6, 14, 18, 1), (6, 6, 1, 8), (23, 6, 1, 8),
+        (13, 6, 1, 4), (13, 12, 1, 2), (17, 6, 1, 4), (17, 12, 1, 2),
+        (7, 9, 7, 1), (18, 9, 5, 1), (7, 12, 7, 1), (18, 12, 5, 1),
+    ],
+    [  # 2e : toit + enveloppe + palier
+        (0, 0, 30, 5), (0, 15, 30, 5), (0, 5, 6, 10), (24, 5, 6, 10),
+        (6, 5, 18, 1), (6, 14, 18, 1), (6, 6, 1, 8), (23, 6, 1, 8),
+        (13, 6, 1, 8), (17, 6, 1, 8),
+    ],
 ]
 
-WALLS = [
-    (8, 5, 14, 1), (13, 6, 1, 6), (13, 12, 1, 8), (14, 11, 8, 1),
-    (18, 6, 1, 5), (18, 12, 1, 8), (14, 14, 3, 1), (17, 16, 1, 2),
-    (22, 6, 1, 5), (22, 12, 1, 8),
+FLOOR_DOORS = [
+    {("14", "5"), ("15", "14"), ("13", "9"), ("17", "7"), ("17", "12"), ("20", "9")},
+    {("10", "9"), ("20", "9"), ("10", "12"), ("20", "12")},
+    {("13", "9"), ("17", "9")},
 ]
 
-DOORS = [(11, 5), (20, 5), (10, 11), (14, 14), (16, 14), (18, 11), (21, 11), (17, 16), (21, 16)]
+FLOOR_ZONES = [
+    [((7, 6, 6, 8), "Salon"), ((14, 6, 3, 8), "Hall"),
+     ((18, 6, 5, 3), "Salle à manger"), ((18, 10, 5, 4), "Cuisine"),
+     ((0, 15, 30, 5), "Cour"), ((0, 0, 30, 5), "Jardin"),
+     ((0, 5, 6, 10), "Jardin"), ((24, 5, 6, 10), "Jardin")],
+    [((7, 6, 6, 3), "Chambre de Léon"), ((7, 12, 6, 2), "Salle de bain"),
+     ((18, 6, 5, 3), "Bureau"), ((18, 12, 5, 2), "Chambre d'invités"),
+     ((7, 10, 16, 2), "Couloir"), ((14, 6, 3, 8), "Palier"), ((14, 13, 3, 1), "Palier"),
+     ((0, 0, 30, 5), "Toit"), ((0, 15, 30, 5), "Toit"),
+     ((0, 5, 6, 10), "Toit"), ((24, 5, 6, 10), "Toit")],
+    [((7, 6, 6, 8), "Salle de jeux"), ((18, 6, 5, 8), "Grenier"), ((14, 6, 3, 8), "Palier"),
+     ((0, 0, 30, 5), "Toit"), ((0, 15, 30, 5), "Toit"),
+     ((0, 5, 6, 10), "Toit"), ((24, 5, 6, 10), "Toit")],
+]
 
 SUSPECTS = {
-    "iris": {
-        "name": "Madame Iris",
-        "pos": (20, 15),
-        "look": {"body": (122, 58, 138), "hair": (36, 26, 32), "skin": (232, 185, 138)},
-        "testimony": (
-            "Madame Iris : « J'ai passé toute la soirée dans ma chambre, "
-            "à lire près de la bougie. Je n'ai rien entendu. »"
-        ),
+    "suzette": {
+        "name": "Tatie Suzette", "floor": 0, "pos": (19, 11),
+        "look": {"body": (138, 58, 90), "hair": (207, 198, 186), "skin": (232, 185, 138)},
+        "testimony": ("Tatie Suzette : « Ma marmite mijote pour le réveillon, mais il n'y a "
+                      "que des choux et des marrons dedans ! Par contre, j'ai vu Léon passer "
+                      "tout fiévreux avec un grand seau... »"),
     },
-    "marcel": {
-        "name": "Marcel le cuisinier",
-        "pos": (10, 15),
-        "look": {"body": (216, 210, 200), "hair": (90, 58, 30), "skin": (223, 168, 120), "hat": (240, 237, 230)},
-        "testimony": (
-            "Marcel : « J'étais en cuisine. Vers minuit, j'ai vu une silhouette "
-            "violette traverser le couloir... et une odeur de cire chaude. »"
-        ),
+    "marius": {
+        "name": "Oncle Marius", "floor": 0, "pos": (9, 11),
+        "look": {"body": (46, 74, 114), "hair": (138, 131, 120), "skin": (216, 168, 120), "hat": (34, 54, 78)},
+        "testimony": ("Oncle Marius : « Je réchauffais mes pieds devant la cheminée. Par la "
+                      "fenêtre, j'ai vu des petites traces de pas dans la neige... elles "
+                      "allaient vers l'étang gelé du jardin. »"),
     },
-    "gardien": {
-        "name": "Le gardien",
-        "pos": (11, 3),
-        "look": {"body": (46, 74, 114), "hair": (58, 42, 26), "skin": (216, 168, 120), "hat": (34, 54, 78)},
-        "testimony": (
-            "Le gardien : « Il pleuvait hier. Seule Madame Iris est sortie "
-            "au jardin ce matin-là, ses chaussures étaient propres pourtant... »"
-        ),
+    "eglantine": {
+        "name": "Tante Églantine", "floor": 0, "pos": (20, 7),
+        "look": {"body": (122, 58, 138), "hair": (90, 58, 30), "skin": (232, 185, 138)},
+        "testimony": ("Tante Églantine : « J'ai dressé la table toute la soirée. J'ai entendu "
+                      "un bruit de seau dans le couloir, et j'ai trouvé des paillettes dorées "
+                      "qui brillaient sur les marches de l'escalier. »"),
+    },
+    "leon": {
+        "name": "Léon le neveu", "floor": 1, "pos": (9, 7),
+        "look": {"body": (58, 106, 58), "hair": (200, 122, 42), "skin": (232, 185, 138)},
+        "testimony": ("Léon : « Moi ? Rien du tout ! J'ai lu dans ma chambre toute la soirée ! "
+                      "... Bon, d'accord, j'ai un livre sur les poissons sur mon bureau. "
+                      "Mais c'est un livre de la bibliothèque, c'est pas moi ! »"),
+    },
+    "gaspard": {
+        "name": "Gaspard le cousin", "floor": 1, "pos": (20, 7),
+        "look": {"body": (160, 106, 42), "hair": (36, 26, 32), "skin": (223, 168, 120)},
+        "testimony": ("Gaspard : « J'écrivais mes vœux au bureau. Léon est entré trempé, tout "
+                      "excité, et il a murmuré : \"ils auront plus chaud là-haut\"... "
+                      "Il n'y a que le grenier là-haut ! »"),
+    },
+    "coline": {
+        "name": "Mémé Coline", "floor": 2, "pos": (20, 7),
+        "look": {"body": (110, 42, 48), "hair": (232, 226, 210), "skin": (232, 201, 160)},
+        "testimony": ("Mémé Coline : « Je tricotais au grenier près de la fenêtre. Ce matin, "
+                      "glou-glou... glou-glou... Et dans le vieil aquarium de Léon, six "
+                      "petites bouilles rouges nageaient ! Chut... ne le grondez pas. »"),
     },
 }
 
 CLUES = {
-    "carnet": {
-        "name": "Carnet intime",
-        "pos": (20, 16),
-        "text": "Un carnet : « Rendez-vous à minuit, signé I. » La page est arrachée d'urgence.",
+    "etang": {
+        "name": "Étang gelé", "floor": 0, "pos": (10, 3), "decor": True,
+        "text": ("L'étang du jardin est gelé... mais la glace est brisée en un endroit, "
+                 "comme si quelqu'un avait creusé pour sortir quelque chose de l'eau !"),
     },
-    "tissu": {
-        "name": "Tissu violet",
-        "pos": (9, 17),
-        "text": "Un morceau de tissu violet accroché à la porte de la cuisine.",
+    "seau": {
+        "name": "Seau mouillé", "floor": 0, "pos": (18, 13),
+        "text": "Un grand seau traîne près de la cuisinière. Il est encore mouillé... et ça sent furieusement l'étang.",
     },
-    "bougie": {
-        "name": "Bougie tiède",
-        "pos": (16, 8),
-        "text": "Dans la bibliothèque, une bougie éteinte... encore tiède à 6h du matin.",
+    "traces": {
+        "name": "Traces mouillées", "floor": 1, "pos": (14, 11),
+        "text": "De petites traces de pas mouillées traversent le couloir... elles montent vers l'escalier du 2e étage.",
     },
-    "chaussures": {
-        "name": "Chaussures boueuses",
-        "pos": (3, 9),
-        "text": "Au jardin, des chaussures boueuses cachées sous un buisson. Taille fine, femme.",
+    "livre": {
+        "name": "Livre de Léon", "floor": 1, "pos": (21, 8),
+        "text": "Sur le bureau : « Les poissons d'eau froide et l'hiver ». Le marque-page est à la page « Comment garder l'eau tiède ».",
+    },
+    "paillettes": {
+        "name": "Paillettes dorées", "floor": 1, "pos": (11, 8),
+        "text": "Des paillettes de nourriture pour poissons scintillent sur le tapis de la chambre de Léon.",
+    },
+    "aquarium": {
+        "name": "Boîte d'aquarium", "floor": 2, "pos": (10, 9),
+        "text": ("Dans la salle de jeux : la boîte cadeau de Léon est vide, c'était un "
+                 "aquarium... Des gouttes d'eau forment une petite traînée vers le grenier !"),
     },
 }
 
-CULPRIT = "iris"
-SOLUTION = (
-    "Le carnet (« signé I. »), le tissu violet, la bougie tiède contredisant son alibi "
-    "et les chaussures boueuses cachées accablent Madame Iris."
-)
+# Fin de partie : choisir un LIEU (et non une personne).
+LOCATIONS = [
+    "Sous la glace de l'étang",
+    "Dans la marmite de Tatie Suzette",
+    "Dans la baignoire de la salle de bain",
+    "Dans l'aquarium du grenier",
+]
+ANSWER = 3
+SOLUTION = ("Les six petits poissons nagent dans l'aquarium du grenier ! Léon les a sortis "
+            "de l'étang gelé avec son seau pour les sauver du froid... et il a oublié de le "
+            "dire à tout le monde.")
 
-LIGHTS = [
-    {"pos": (11 * TILE, 6.4 * TILE), "r": 110, "warm": 0.5, "phase": 0.0},
-    {"pos": (10.5 * TILE + 16, 8.6 * TILE + 16), "r": 55, "warm": 0.6, "phase": 1.3},
-    {"pos": (16.5 * TILE + 16, 8.8 * TILE + 16), "r": 55, "warm": 0.6, "phase": 2.1},
-    {"pos": (21.5 * TILE + 13, 14.3 * TILE - 6), "r": 60, "warm": 0.6, "phase": 0.7},
-    {"pos": (16.5 * TILE, 11.6 * TILE), "r": 50, "warm": 0.5, "phase": 3.0},
-    {"pos": (10.5 * TILE, 4.2 * TILE), "r": 70, "warm": 0.4, "phase": 2.6},
-    {"pos": (19.5 * TILE, 4.2 * TILE), "r": 70, "warm": 0.4, "phase": 4.2},
+LIGHTS_F = [
+    [
+        {"pos": (int(9.6 * TILE), int(6.6 * TILE)), "r": 120, "warm": 0.9, "phase": 0.0},
+        {"pos": (int(11.6 * TILE), 8 * TILE), "r": 95, "warm": 0.7, "phase": 1.3},
+        {"pos": (int(20.5 * TILE), 7 * TILE), "r": 75, "warm": 0.6, "phase": 2.1},
+        {"pos": (int(15.5 * TILE), 9 * TILE), "r": 65, "warm": 0.5, "phase": 0.7},
+        {"pos": (int(20.5 * TILE), int(11.5 * TILE)), "r": 65, "warm": 0.5, "phase": 3.0},
+        {"pos": (4 * TILE, int(16.5 * TILE)), "r": 85, "warm": 0.35, "phase": 2.6},
+        {"pos": (26 * TILE, int(3.5 * TILE)), "r": 85, "warm": 0.35, "phase": 4.2},
+    ],
+    [
+        {"pos": (10 * TILE, int(10.5 * TILE)), "r": 75, "warm": 0.5, "phase": 0.0},
+        {"pos": (20 * TILE, int(10.5 * TILE)), "r": 75, "warm": 0.5, "phase": 1.1},
+        {"pos": (9 * TILE, 7 * TILE), "r": 65, "warm": 0.6, "phase": 2.3},
+        {"pos": (int(20.5 * TILE), 7 * TILE), "r": 65, "warm": 0.6, "phase": 3.2},
+        {"pos": (9 * TILE, int(12.5 * TILE)), "r": 55, "warm": 0.5, "phase": 0.5},
+        {"pos": (int(20.5 * TILE), int(12.5 * TILE)), "r": 55, "warm": 0.5, "phase": 1.9},
+        {"pos": (int(15.5 * TILE), 8 * TILE), "r": 60, "warm": 0.5, "phase": 2.8},
+    ],
+    [
+        {"pos": (9 * TILE, 8 * TILE), "r": 80, "warm": 0.6, "phase": 0.0},
+        {"pos": (int(20.5 * TILE), int(9.8 * TILE)), "r": 90, "warm": 0.2, "phase": 1.4},
+        {"pos": (int(20.5 * TILE), int(11.5 * TILE)), "r": 65, "warm": 0.6, "phase": 2.6},
+        {"pos": (int(15.5 * TILE), 9 * TILE), "r": 60, "warm": 0.5, "phase": 0.9},
+    ],
 ]
 
-WINDOWS = [
-    (9, 5), (15, 5), (17, 5),
-    (13, 7), (13, 9), (18, 7), (18, 9),
-    (22, 7), (22, 9), (16, 11), (20, 11),
-    (15, 14), (13, 14), (13, 17), (18, 15),
+WINDOW_POS = [
+    (0, 8, 5), (0, 10, 5), (0, 19, 5), (0, 21, 5),
+    (0, 8, 14), (0, 10, 14), (0, 19, 14), (0, 21, 14),
+    (0, 6, 7), (0, 6, 11), (0, 23, 7), (0, 23, 11),
+    (1, 8, 5), (1, 10, 5), (1, 19, 5), (1, 21, 5),
+    (1, 8, 14), (1, 10, 14), (1, 19, 14), (1, 21, 14),
+    (1, 6, 7), (1, 6, 11), (1, 23, 7), (1, 23, 11),
+    (2, 8, 5), (2, 10, 5), (2, 19, 5), (2, 21, 5),
+    (2, 6, 7), (2, 6, 11), (2, 23, 7), (2, 23, 11),
 ]
-LIT_WINDOWS = {(9, 5), (17, 5), (22, 7), (16, 11)}
+LIT_WINDOWS = [
+    {("8", "5"), ("19", "5"), ("23", "7"), ("10", "14")},
+    {("10", "5"), ("21", "5"), ("6", "11"), ("19", "14")},
+    {("8", "5"), ("21", "5"), ("23", "11"), ("10", "5")},
+]
+
+GARLANDS = [
+    (0, [(14, 6), (15, 6), (16, 6)]),
+    (0, [(18, 6), (19, 6), (20, 6), (21, 6), (22, 6)]),
+    (0, [(7, 6), (8, 6), (9, 6), (10, 6), (11, 6), (12, 6)]),
+    (1, [(8, 10), (10, 10), (12, 10), (14, 10), (16, 10), (18, 10), (20, 10), (22, 10)]),
+    (1, [(14, 6), (15, 6), (16, 6)]),
+    (2, [(14, 6), (15, 6), (16, 6)]),
+    (2, [(18, 6), (19, 6), (20, 6), (21, 6), (22, 6)]),
+    (2, [(7, 6), (8, 6), (9, 6), (10, 6), (11, 6), (12, 6)]),
+]
+
+OUTSIDE = {"Jardin", "Cour"}
 
 _MASK_CACHE = {}
 
 
-def zone_name_at(tx, ty):
-    for (x, y, w, h), name in ZONES:
+def zone_name_at(floor, tx, ty):
+    for (x, y, w, h), name in FLOOR_ZONES[floor]:
         if x <= tx < x + w and y <= ty < y + h:
             return name
-    return "Manoir"
+    return FLOOR_NAMES[floor]
 
 
-def is_wall_tile(tx, ty):
-    if tx in (0, MAP_W - 1) or ty in (0, MAP_H - 1):
-        return True
-    return any(x <= tx < x + w and y <= ty < y + h for (x, y, w, h) in WALLS)
+def is_wall_tile(floor, tx, ty):
+    return any(x <= tx < x + w and y <= ty < y + h for (x, y, w, h) in FLOOR_WALLS[floor])
 
 
-def is_door_tile(tx, ty):
-    return (tx, ty) in DOORS
+def is_door_tile(floor, tx, ty):
+    return (str(tx), str(ty)) in FLOOR_DOORS[floor]
 
 
 def shade(color, f):
@@ -148,19 +241,33 @@ def shade(color, f):
 
 # ------------------------------------------------------------------ textures
 
-def grass_tile(surf, x, y, rng):
-    surf.fill(shade((47, 90, 52), 0.92 + rng.random() * 0.16), (x, y, TILE, TILE))
-    for _ in range(7):
-        hx, hy = x + rng.random() * (TILE - 2), y + rng.random() * (TILE - 4)
-        color = (120, 190, 120) if rng.random() > 0.5 else (20, 50, 25)
-        pygame.draw.line(surf, color, (hx, hy + 3), (hx + (rng.random() - 0.5) * 3, hy))
+def snow_tile(surf, x, y, rng):
+    surf.fill(shade((223, 230, 239), 0.96 + rng.random() * 0.08), (x, y, TILE, TILE))
+    for _ in range(6):
+        color = (255, 255, 255) if rng.random() > 0.5 else (180, 195, 215)
+        pygame.draw.circle(surf, color, (int(x + rng.random() * TILE), int(y + rng.random() * TILE)), rng.randint(1, 2))
+
+
+def court_tile(surf, x, y, rng):
+    surf.fill(shade((141, 134, 122), 0.94 + rng.random() * 0.12), (x, y, TILE, TILE))
+    surf.fill((235, 240, 248), (x, y, TILE, 5))
+    for _ in range(6):
+        color = (160, 152, 140) if rng.random() > 0.5 else (110, 104, 94)
+        pygame.draw.circle(surf, color, (int(x + rng.random() * TILE), int(y + 6 + rng.random() * (TILE - 8))), rng.randint(1, 2))
 
 
 def path_tile(surf, x, y, rng):
-    surf.fill(shade((125, 116, 102), 0.95 + rng.random() * 0.1), (x, y, TILE, TILE))
-    for _ in range(9):
-        color = (150, 140, 125) if rng.random() > 0.5 else (95, 88, 78)
+    surf.fill(shade((154, 144, 128), 0.95 + rng.random() * 0.1), (x, y, TILE, TILE))
+    for _ in range(8):
+        color = (210, 215, 225) if rng.random() > 0.5 else (120, 112, 100)
         pygame.draw.circle(surf, color, (int(x + 3 + rng.random() * (TILE - 6)), int(y + 3 + rng.random() * (TILE - 6))), rng.randint(1, 2))
+
+
+def roof_tile(surf, x, y, ty, rng):
+    surf.fill(shade((58, 54, 68), 0.92 + rng.random() * 0.16), (x, y, TILE, TILE))
+    pygame.draw.line(surf, (20, 18, 28), (x, y + 16), (x + TILE, y + 16))
+    off = (ty % 2) * 16
+    pygame.draw.line(surf, (20, 18, 28), (x + off, y), (x + off, y + 16))
 
 
 def wood_tile(surf, x, y, rng, base):
@@ -173,8 +280,7 @@ def wood_tile(surf, x, y, rng, base):
         pygame.draw.circle(surf, (40, 22, 8), (int(x + 6 + rng.random() * 20), int(y + 6 + rng.random() * 20)), 2)
 
 
-def checker_tile(surf, x, y, tx, ty):
-    light, dark = (138, 131, 120), (110, 104, 94)
+def checker_tile(surf, x, y, tx, ty, light, dark):
     for i in range(2):
         for j in range(2):
             color = light if (tx + ty + i + j) % 2 == 0 else dark
@@ -189,7 +295,6 @@ def stone_tile(surf, x, y, ty, rng):
     off = (ty % 2) * 16
     pygame.draw.line(surf, (40, 38, 48), (x + (off + 16) % 32, y), (x + (off + 16) % 32, y + 16))
     pygame.draw.line(surf, (40, 38, 48), (x, y + 16), (x + TILE, y + 16))
-    surf.fill((250, 250, 255), (x, y, TILE, 1))
 
 
 def wall_tile(surf, x, y, ty, rng):
@@ -197,26 +302,38 @@ def wall_tile(surf, x, y, ty, rng):
     off = ((ty * 2) % 2) * 16
     pygame.draw.line(surf, (30, 28, 38), (x, y + 16), (x + TILE, y + 16))
     pygame.draw.line(surf, (30, 28, 38), (x + (off + 16) % 32, y), (x + (off + 16) % 32, y + 16))
-    surf.fill((255, 255, 255), (x, y, TILE, 2))
-    surf.fill((0, 0, 0), (x, y + TILE - 2, TILE, 2))
 
 
 def hedge_tile(surf, x, y, rng):
-    surf.fill(shade((36, 66, 42), 0.9 + rng.random() * 0.2), (x, y, TILE, TILE))
+    surf.fill(shade((43, 74, 48), 0.9 + rng.random() * 0.2), (x, y, TILE, TILE))
+    surf.fill((235, 240, 248), (x, y, TILE, 7))
     for _ in range(10):
-        color = (80, 140, 80) if rng.random() > 0.5 else (10, 30, 15)
-        pygame.draw.circle(surf, color, (int(x + rng.random() * TILE), int(y + rng.random() * TILE)), rng.randint(2, 4))
+        color = (90, 150, 90) if rng.random() > 0.5 else (12, 32, 18)
+        pygame.draw.circle(surf, color, (int(x + rng.random() * TILE), int(y + 6 + rng.random() * (TILE - 6))), rng.randint(2, 4))
 
 
-def door_tile(surf, x, y):
+def door_tile(surf, x, y, wreath=False):
     surf.fill((93, 67, 38), (x, y, TILE, TILE))
     for i in range(6, TILE, 8):
         pygame.draw.line(surf, (25, 14, 4), (x + i, y), (x + i, y + TILE))
     surf.fill((58, 42, 20), (x, y, 3, TILE))
     surf.fill((58, 42, 20), (x + TILE - 3, y, 3, TILE))
+    if wreath:
+        pygame.draw.circle(surf, (46, 106, 52), (x + 16, y + 14), 7, 5)
+        pygame.draw.rect(surf, (194, 42, 42), (x + 12, y + 20, 8, 4))
+        pygame.draw.rect(surf, (250, 210, 80), (x + 14, y + 12, 4, 4))
 
 
-# ------------------------------------------------------------------ mobilier
+def stair_tile(surf, x, y, up):
+    surf.fill((78, 58, 36), (x, y, TILE, TILE))
+    for i in range(4):
+        surf.fill(shade((138, 106, 68), 1 + i * 0.09), (x + 2, y + 4 + i * 7, TILE - 4, 6))
+    tri = [(x + 16, y + 7), (x + 10, y + 15), (x + 22, y + 15)] if up else \
+          [(x + 16, y + 25), (x + 10, y + 17), (x + 22, y + 17)]
+    pygame.draw.polygon(surf, (232, 213, 160), tri)
+
+
+# ------------------------------------------------------------------ mobilier de Noël
 
 def draw_window(surf, tx, ty, lit):
     x, y = tx * TILE + 5, ty * TILE + 6
@@ -226,156 +343,70 @@ def draw_window(surf, tx, ty, lit):
     pygame.draw.line(surf, (58, 50, 48), (x + w // 2, y), (x + w // 2, y + h), 2)
     pygame.draw.line(surf, (58, 50, 48), (x, y + h // 2), (x + w, y + h // 2), 2)
     if not lit:
-        pygame.draw.line(surf, (160, 190, 230), (x + 2, y + h - 2), (x + w - 8, y + 2))
+        pygame.draw.line(surf, (200, 220, 245), (x + 2, y + h - 2), (x + w - 6, y + 2))
+
+
+def draw_rug(surf, tx, ty, tw, th, color, border):
+    rx, ry = tx * TILE + 6, ty * TILE + 6
+    rw, rh = tw * TILE - 12, th * TILE - 12
+    surf.fill(color, (rx, ry, rw, rh))
+    pygame.draw.rect(surf, border, (rx + 4, ry + 4, rw - 8, rh - 8), 2)
 
 
 def draw_fireplace(surf):
-    x, y, w, h = int(9.6 * TILE), int(5.9 * TILE), 3 * TILE - 6, 34
+    x, y, w, h = int(8.2 * TILE), int(5.9 * TILE), 2 * TILE + 8, 36
     pygame.draw.rect(surf, (110, 106, 118), (x, y, w, h))
     pygame.draw.rect(surf, (30, 28, 38), (x, y, w, h), 1)
     pygame.draw.rect(surf, (138, 109, 59), (x - 3, y - 4, w + 6, 6))
     pygame.draw.rect(surf, (20, 16, 12), (x + 10, y + 8, w - 20, h - 12))
+    pygame.draw.rect(surf, (194, 42, 42), (x + w - 22, y + 10, 10, 12))   # chaussette
+    pygame.draw.rect(surf, (240, 237, 230), (x + w - 23, y + 8, 12, 4))
 
 
-def draw_table(surf, cx, cy, r):
-    pygame.draw.ellipse(surf, (0, 0, 0), (cx - r + 3, cy - int(r * 0.7) + 5, 2 * r, int(1.4 * r)))
-    pygame.draw.circle(surf, (122, 82, 48), (cx, cy), r)
-    pygame.draw.circle(surf, (143, 100, 64), (cx, cy - 2), r - 4)
+def draw_sapin(surf, cx, base_y, h):
+    pygame.draw.ellipse(surf, (0, 0, 0), (cx - int(h * 0.3), base_y, int(h * 0.64), 10))
+    pygame.draw.rect(surf, (93, 67, 38), (cx - 4, base_y - 10, 8, 12))
+    for w, ty in ((h * 0.62, base_y - 10), (h * 0.5, base_y - 10 - h * 0.3), (h * 0.36, base_y - 10 - h * 0.58)):
+        pygame.draw.polygon(surf, (30, 90, 48), [
+            (cx - w / 2, ty), (cx + w / 2, ty), (cx, ty - h * 0.36)])
+    top = base_y - 10 - h * 0.9
+    pygame.draw.polygon(surf, (250, 210, 80), [
+        (cx, top - 8), (cx + 3, top - 2), (cx + 8, top), (cx + 2, top + 3),
+        (cx + 4, top + 9), (cx, top + 5), (cx - 4, top + 9), (cx - 2, top + 3),
+        (cx - 8, top), (cx - 3, top - 2)])
+    for color, dx, dy in (((230, 90, 90), -10, -16), ((110, 160, 250), 9, -22),
+                          ((250, 210, 80), -5, -30), ((190, 120, 230), 6, -38),
+                          ((230, 90, 90), -2, -46)):
+        pygame.draw.circle(surf, color, (int(cx + dx * h / 90), int(base_y - 12 + dy * h / 90)), 3)
 
 
-def draw_chair(surf, cx, cy):
-    pygame.draw.rect(surf, (0, 0, 0), (cx - 6, cy - 4, 14, 14))
-    pygame.draw.rect(surf, (93, 67, 38), (cx - 7, cy - 6, 14, 14))
-    pygame.draw.rect(surf, (110, 82, 48), (cx - 5, cy - 4, 10, 10))
+def draw_gift(surf, x, y, w, h, color, ribbon):
+    pygame.draw.rect(surf, (0, 0, 0), (x + 2, y + 3, w, h))
+    pygame.draw.rect(surf, color, (x, y, w, h))
+    pygame.draw.rect(surf, ribbon, (x + w // 2 - 1, y, 3, h))
+    pygame.draw.rect(surf, ribbon, (x, y + h // 2 - 1, w, 3))
 
 
-def draw_couch(surf):
-    x, y, w, h = int(8.2 * TILE), 7 * TILE, 26, 84
-    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, w, h))
-    pygame.draw.rect(surf, (122, 42, 46), (x, y, w, h))
-    pygame.draw.rect(surf, (143, 58, 62), (x + 4, y + 6, w - 8, 34))
-    pygame.draw.rect(surf, (143, 58, 62), (x + 4, y + 44, w - 8, 34))
-    pygame.draw.rect(surf, (94, 30, 34), (x, y, 6, h))
-    pygame.draw.rect(surf, (94, 30, 34), (x, y, w, 6))
-    pygame.draw.rect(surf, (94, 30, 34), (x, y + h - 6, w, 6))
+def draw_snowman(surf, cx, cy):
+    pygame.draw.ellipse(surf, (0, 0, 0), (cx - 13, cy + 10, 32, 10))
+    pygame.draw.circle(surf, (238, 242, 248), (cx, cy + 5), 11)
+    pygame.draw.circle(surf, (238, 242, 248), (cx, cy - 8), 8)
+    pygame.draw.circle(surf, (42, 42, 48), (cx - 2, cy - 10), 1)
+    pygame.draw.circle(surf, (42, 42, 48), (cx + 2, cy - 10), 1)
+    pygame.draw.polygon(surf, (224, 138, 42), [(cx, cy - 8), (cx + 7, cy - 6), (cx, cy - 5)])
+    pygame.draw.rect(surf, (138, 48, 48), (cx - 7, cy - 2, 14, 3))
+    pygame.draw.rect(surf, (42, 42, 48), (cx - 9, cy - 17, 18, 3))
+    pygame.draw.rect(surf, (42, 42, 48), (cx - 6, cy - 24, 12, 8))
 
 
-def draw_shelf(surf, x, y, w, h, seed):
-    rng = random.Random(seed)
-    pygame.draw.rect(surf, (62, 44, 24), (x, y, w, h))
-    spine_colors = [(138, 48, 48), (58, 90, 138), (58, 106, 58), (138, 109, 59), (106, 58, 106), (160, 106, 42)]
-    if w >= h:
-        for row in range(2):
-            bx = x + 3
-            while bx < x + w - 8:
-                bw = int(4 + rng.random() * 4)
-                pygame.draw.rect(surf, spine_colors[rng.randrange(len(spine_colors))], (bx, int(y + 4 + row * (h / 2)), bw, int(h / 2 - 8)))
-                bx += bw + 2
-            pygame.draw.rect(surf, (0, 0, 0), (x, int(y + h / 2 - 1), w, 2))
-    else:
-        for col in range(2):
-            by = y + 3
-            while by < y + h - 8:
-                bh = int(4 + rng.random() * 4)
-                pygame.draw.rect(surf, spine_colors[rng.randrange(len(spine_colors))], (int(x + 4 + col * (w / 2)), by, int(w / 2 - 8), bh))
-                by += bh + 2
-            pygame.draw.rect(surf, (0, 0, 0), (int(x + w / 2 - 1), y, 2, h))
-    pygame.draw.rect(surf, (42, 28, 14), (x, y, w, h), 2)
-
-
-def draw_stove(surf):
-    x, y, w, h = int(8.2 * TILE), int(12.2 * TILE), 58, 86
-    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, w, h))
-    pygame.draw.rect(surf, (69, 69, 78), (x, y, w, h))
-    pygame.draw.rect(surf, (46, 46, 54), (x + 6, y + 8, w - 12, h - 16))
-    for i in range(4):
-        cx = x + 16 + (i % 2) * 26
-        cy = y + 20 + (i // 2) * 26
-        pygame.draw.circle(surf, (26, 26, 32), (cx, cy), 9)
-        pygame.draw.circle(surf, (200, 200, 210), (cx, cy), 9, 1)
-    pygame.draw.rect(surf, (138, 48, 48), (x + 8, y + h - 14, w - 16, 6))
-
-
-def draw_bed(surf):
-    x, y, w, h = int(19.4 * TILE), int(14.2 * TILE), 76, 56
-    pygame.draw.rect(surf, (0, 0, 0), (x + 5, y + 7, w, h))
-    pygame.draw.rect(surf, (93, 67, 38), (x, y, w, h))
-    pygame.draw.rect(surf, (216, 210, 200), (x + 4, y + 4, w - 8, h - 8))
-    pygame.draw.rect(surf, (122, 58, 138), (x + 4, y + 22, w - 8, h - 26))
-    pygame.draw.rect(surf, (143, 74, 160), (x + 4, y + 22, w - 8, 6))
-    pygame.draw.rect(surf, (239, 233, 223), (x + 8, y + 7, 24, 12))
-    pygame.draw.rect(surf, (93, 67, 38), (x, y, w, 5))
-
-
-def draw_nightstand(surf):
-    x, y = int(21.2 * TILE), int(14.3 * TILE)
-    pygame.draw.rect(surf, (0, 0, 0), (x + 3, y + 5, 26, 26))
-    pygame.draw.rect(surf, (110, 82, 48), (x, y, 26, 26))
-    pygame.draw.rect(surf, (93, 67, 38), (x, y + 12, 26, 2))
-    pygame.draw.rect(surf, (202, 160, 74), (x + 11, y + 5, 4, 2))
-    pygame.draw.rect(surf, (232, 226, 210), (x + 10, y - 10, 7, 12))
-
-
-def draw_desk(surf):
-    x, y, w, h = int(15.7 * TILE), int(8.3 * TILE), 64, 42
-    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, w, h))
-    pygame.draw.rect(surf, (93, 67, 38), (x, y, w, h))
-    pygame.draw.rect(surf, (110, 82, 48), (x + 3, y + 3, w - 6, h - 6))
-    pygame.draw.rect(surf, (232, 226, 210), (x + 12, y + 12, 40, 18))
-    pygame.draw.line(surf, (60, 50, 30), (x + 32, y + 12), (x + 32, y + 30))
-
-
-def draw_counter(surf):
-    x, y, w, h = int(8.2 * TILE), int(13.6 * TILE), 26, 96
-    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, w, h))
-    pygame.draw.rect(surf, (107, 74, 47), (x, y, w, h))
-    pygame.draw.rect(surf, (138, 131, 120), (x, y, w, 8))
-    pygame.draw.circle(surf, (85, 85, 94), (x + 13, y + 30), 9)
-    pygame.draw.circle(surf, (119, 119, 127), (x + 13, y + 30), 6)
-
-
-def draw_kitchen_table(surf):
-    x, y, w, h = int(10.2 * TILE), int(15.3 * TILE), 92, 50
-    pygame.draw.rect(surf, (0, 0, 0), (x + 5, y + 7, w, h))
-    pygame.draw.rect(surf, (122, 82, 48), (x, y, w, h))
-    pygame.draw.rect(surf, (143, 100, 64), (x + 4, y + 4, w - 8, h - 8))
-    pygame.draw.rect(surf, (200, 168, 106), (x + 12, y + 14, 26, 18))
-    pygame.draw.rect(surf, (90, 60, 20), (x + 12, y + 14, 26, 18), 1)
-
-
-def draw_painting(surf, tx, ty, seed):
-    rng = random.Random(seed)
-    x, y, w, h = tx * TILE + 5, ty * TILE + 8, 22, 16
-    pygame.draw.rect(surf, (202, 160, 74), (x - 2, y - 2, w + 4, h + 4))
-    pygame.draw.rect(surf, (42, 36, 24), (x, y, w, h))
-    pygame.draw.rect(surf, (58, 90, 106) if rng.random() > 0.5 else (90, 58, 42), (x + 2, y + 2, w - 4, h - 6))
-
-
-def draw_side_table(surf):
-    x, y, w, h = int(14.3 * TILE), int(15.4 * TILE), 30, 40
-    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, w, h))
-    pygame.draw.rect(surf, (93, 67, 38), (x, y, w, h))
-    pygame.draw.rect(surf, (110, 82, 48), (x + 3, y + 3, w - 6, h - 6))
-    pygame.draw.circle(surf, (58, 106, 138), (x + 15, y - 2), 6)
-    pygame.draw.rect(surf, (216, 210, 200), (x + 12, y - 10, 6, 9))
-
-
-def draw_bush(surf, tx, ty, seed):
-    rng = random.Random(seed)
-    cx, cy = tx * TILE + 16, ty * TILE + 16
-    pygame.draw.ellipse(surf, (0, 0, 0), (cx - 13, cy, 32, 16))
-    for dx, dy, r in ((-8, 0, 10), (6, -3, 11), (-1, 4, 9)):
-        pygame.draw.circle(surf, shade((46, 90, 52), 0.85 + rng.random() * 0.3), (cx + dx, cy + dy), r)
-    pygame.draw.circle(surf, (120, 190, 120), (cx - 4, cy - 6), 4)
-
-
-def draw_fountain(surf):
-    cx, cy = 5 * TILE + 16, 13 * TILE + 16
-    pygame.draw.ellipse(surf, (0, 0, 0), (cx - 17, cy - 10, 40, 30))
-    pygame.draw.circle(surf, (138, 138, 146), (cx, cy), 19)
-    pygame.draw.circle(surf, (58, 106, 138), (cx, cy), 14)
-    pygame.draw.circle(surf, (90, 138, 170), (cx, cy), 8)
-    pygame.draw.circle(surf, (138, 138, 146), (cx, cy), 4)
+def draw_pond(surf, cx, cy):
+    pygame.draw.ellipse(surf, (0, 0, 0), (cx - 49, cy - 26, 106, 62))
+    pygame.draw.ellipse(surf, (188, 210, 226), (cx - 50, cy - 28, 100, 56))
+    pygame.draw.ellipse(surf, (157, 189, 212), (cx - 46, cy - 24, 80, 42))
+    pygame.draw.lines(surf, (70, 100, 130), False,
+                      [(cx - 30, cy + 6), (cx - 12, cy - 4), (cx + 2, cy + 6), (cx + 20, cy - 8)])
+    pygame.draw.ellipse(surf, (58, 106, 138), (cx + 12, cy + 2, 20, 12))   # trou dans la glace
+    pygame.draw.ellipse(surf, (232, 242, 250), (cx + 12, cy + 2, 20, 12), 2)
 
 
 def draw_lantern_post(surf, tx, ty):
@@ -387,78 +418,288 @@ def draw_lantern_post(surf, tx, ty):
     pygame.draw.rect(surf, (42, 42, 48), (cx - 7, cy - 36, 14, 3))
 
 
-def build_background():
+def draw_table_fete(surf, cx, cy):
+    pygame.draw.rect(surf, (0, 0, 0), (cx - 40, cy - 6, 88, 30))
+    pygame.draw.rect(surf, (122, 82, 48), (cx - 46, cy - 16, 92, 30))
+    pygame.draw.rect(surf, (194, 42, 42), (cx - 42, cy - 12, 84, 22))
+    pygame.draw.rect(surf, (240, 237, 230), (cx - 42, cy - 12, 84, 4))
+    pygame.draw.ellipse(surf, (200, 138, 58), (cx - 14, cy - 13, 28, 18))
+    pygame.draw.ellipse(surf, (232, 178, 90), (cx - 11, cy - 12, 22, 12))
+    for dx in (-32, 32):
+        pygame.draw.rect(surf, (232, 226, 210), (cx + dx - 2, cy - 12, 4, 10))
+        pygame.draw.rect(surf, (240, 160, 70), (cx + dx - 1, cy - 16, 2, 4))
+    for dx in (-60, 60):
+        pygame.draw.rect(surf, (93, 67, 38), (cx + dx - 6, cy - 8, 12, 20))
+
+
+def draw_stove(surf, x, y):
+    w, h = 54, 46
+    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, w, h))
+    pygame.draw.rect(surf, (69, 69, 78), (x, y, w, h))
+    pygame.draw.rect(surf, (46, 46, 54), (x + 6, y + 8, w - 12, h - 16))
+    pygame.draw.circle(surf, (26, 26, 32), (x + 18, y + 16), 9)
+    pygame.draw.circle(surf, (26, 26, 32), (x + 38, y + 16), 9)
+    pygame.draw.rect(surf, (58, 58, 68), (x + 10, y - 12, 24, 14))   # marmite
+    pygame.draw.rect(surf, (85, 85, 94), (x + 8, y - 14, 28, 4))
+    pygame.draw.rect(surf, (200, 200, 208), (x + 30, y - 8, 10, 3))
+
+
+def draw_counter(surf, x, y, w, h):
+    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, w, h))
+    pygame.draw.rect(surf, (107, 74, 47), (x, y, w, h))
+    pygame.draw.rect(surf, (138, 131, 120), (x, y, w, 8))
+
+
+def draw_bathtub(surf, x, y):
+    w, h = 74, 40
+    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, w, h))
+    pygame.draw.rect(surf, (232, 236, 240), (x, y, w, h))
+    pygame.draw.rect(surf, (157, 189, 212), (x + 6, y + 6, w - 12, h - 14))
+    pygame.draw.rect(surf, (255, 255, 255), (x + 10, y + 8, w - 20, 4))
+
+
+def draw_bed(surf, x, y, w, h, blanket):
+    pygame.draw.rect(surf, (0, 0, 0), (x + 5, y + 7, w, h))
+    pygame.draw.rect(surf, (93, 67, 38), (x, y, w, h))
+    pygame.draw.rect(surf, (216, 210, 200), (x + 4, y + 4, w - 8, h - 8))
+    pygame.draw.rect(surf, blanket, (x + 4, y + int(h * 0.4), w - 8, h - int(h * 0.4) - 4))
+    pygame.draw.rect(surf, (239, 233, 223), (x + 7, y + 7, 22, 11))
+    pygame.draw.rect(surf, (93, 67, 38), (x, y, w, 5))
+
+
+def draw_nightstand(surf, x, y):
+    pygame.draw.rect(surf, (0, 0, 0), (x + 3, y + 5, 24, 24))
+    pygame.draw.rect(surf, (110, 82, 48), (x, y, 24, 24))
+    pygame.draw.rect(surf, (93, 67, 38), (x, y + 11, 24, 2))
+    pygame.draw.rect(surf, (202, 160, 74), (x + 10, y + 5, 4, 2))
+
+
+def draw_shelf(surf, x, y, w, h, seed):
+    rng = random.Random(seed)
+    pygame.draw.rect(surf, (62, 44, 24), (x, y, w, h))
+    spine_colors = [(138, 48, 48), (58, 90, 138), (58, 106, 58), (138, 109, 59), (106, 58, 106)]
+    if w >= h:
+        for row in range(2):
+            bx = x + 3
+            while bx < x + w - 8:
+                bw = int(4 + rng.random() * 4)
+                pygame.draw.rect(surf, spine_colors[rng.randrange(5)], (bx, int(y + 4 + row * (h / 2)), bw, int(h / 2 - 8)))
+                bx += bw + 2
+    else:
+        for col in range(2):
+            by = y + 3
+            while by < y + h - 8:
+                bh = int(4 + rng.random() * 4)
+                pygame.draw.rect(surf, spine_colors[rng.randrange(5)], (int(x + 4 + col * (w / 2)), by, int(w / 2 - 8), bh))
+                by += bh + 2
+    pygame.draw.rect(surf, (42, 28, 14), (x, y, w, h), 2)
+
+
+def draw_desk(surf, x, y, w, h):
+    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, w, h))
+    pygame.draw.rect(surf, (93, 67, 38), (x, y, w, h))
+    pygame.draw.rect(surf, (110, 82, 48), (x + 3, y + 3, w - 6, h - 6))
+    pygame.draw.rect(surf, (232, 226, 210), (x + 10, y + 9, w - 26, h - 16))
+
+
+def draw_armchair(surf, x, y):
+    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, 30, 30))
+    pygame.draw.rect(surf, (110, 42, 48), (x, y, 30, 30))
+    pygame.draw.rect(surf, (143, 58, 62), (x + 4, y + 6, 22, 20))
+
+
+def draw_couch(surf, x, y):
+    pygame.draw.rect(surf, (0, 0, 0), (x + 4, y + 6, 26, 80))
+    pygame.draw.rect(surf, (122, 42, 46), (x, y, 26, 80))
+    pygame.draw.rect(surf, (143, 58, 62), (x + 4, y + 6, 18, 32))
+    pygame.draw.rect(surf, (143, 58, 62), (x + 4, y + 42, 18, 32))
+    pygame.draw.rect(surf, (46, 90, 52), (x + 2, y + 16, 22, 8))
+
+
+def draw_boxes(surf, tx, ty, seed):
+    rng = random.Random(seed)
+    x, y, dy = tx * TILE + 3, ty * TILE + 6, 0
+    for w, h in ((24, 18), (18, 14), (14, 12)):
+        pygame.draw.rect(surf, shade((160, 128, 80), 0.9 + rng.random() * 0.2), (x, y + dy, w, h))
+        pygame.draw.line(surf, (180, 160, 120), (x, y + dy + h // 2), (x + w, y + dy + h // 2))
+        dy += h + 2
+
+
+def draw_toys(surf, tx, ty, seed):
+    rng = random.Random(seed)
+    cols = [(230, 90, 90), (110, 160, 250), (250, 210, 80), (120, 220, 120), (190, 120, 230)]
+    for i in range(5):
+        x, y = tx * TILE + 6 + (i % 3) * 9, ty * TILE + 8 + (i // 3) * 10
+        if rng.random() > 0.5:
+            pygame.draw.circle(surf, cols[i], (x + 4, y + 4), 4)
+        else:
+            pygame.draw.rect(surf, cols[i], (x, y, 8, 8))
+
+
+def draw_aquarium_empty(surf, cx, cy):
+    pygame.draw.rect(surf, (93, 67, 38), (cx - 24, cy + 8, 48, 8))
+    pygame.draw.rect(surf, (190, 225, 240), (cx - 22, cy - 16, 44, 24), 2)
+    pygame.draw.line(surf, (138, 176, 192), (cx, cy - 16), (cx, cy + 8))
+
+
+def draw_aquarium_big(surf, cx, cy):
+    pygame.draw.rect(surf, (93, 67, 38), (cx - 30, cy + 16, 60, 8))
+    pygame.draw.rect(surf, (150, 200, 220), (cx - 28, cy - 20, 56, 36))
+    pygame.draw.rect(surf, (190, 225, 240), (cx - 28, cy - 20, 56, 10))
+    pygame.draw.rect(surf, (160, 138, 90), (cx - 28, cy + 8, 56, 8))   # gravier
+    pygame.draw.rect(surf, (46, 106, 52), (cx - 20, cy - 6, 4, 14))    # algues
+    pygame.draw.rect(surf, (46, 106, 52), (cx + 14, cy - 10, 4, 18))
+    pygame.draw.rect(surf, (188, 216, 232), (cx - 28, cy - 20, 56, 36), 2)
+
+
+def draw_painting(surf, tx, ty, seed):
+    rng = random.Random(seed)
+    x, y = tx * TILE + 5, ty * TILE + 8
+    pygame.draw.rect(surf, (202, 160, 74), (x - 2, y - 2, 26, 20))
+    pygame.draw.rect(surf, (42, 36, 24), (x, y, 22, 16))
+    pygame.draw.rect(surf, (58, 90, 106) if rng.random() > 0.5 else (90, 58, 42), (x + 2, y + 2, 18, 10))
+
+
+def draw_wreath(surf, tx, ty):
+    cx, cy = tx * TILE + 16, ty * TILE + 14
+    pygame.draw.circle(surf, (46, 106, 52), (cx, cy), 9, 6)
+    pygame.draw.rect(surf, (194, 42, 42), (cx - 5, cy + 6, 10, 5))
+    for dx, dy in ((-6, -4), (5, -5), (0, -9), (-7, 3), (7, 3)):
+        pygame.draw.circle(surf, (230, 90, 90), (cx + dx, cy + dy), 2)
+
+
+def draw_roof_beams(surf):
+    for ty in (5.5, 14.4):
+        pygame.draw.line(surf, (40, 30, 20), (6 * TILE, int(ty * TILE)), (24 * TILE, int(ty * TILE)), 5)
+    for tx in (9.5, 15.5, 21.5):
+        pygame.draw.line(surf, (40, 30, 20), (int(tx * TILE), int(5.6 * TILE)), (int(tx * TILE) + 20, int(14.3 * TILE)), 3)
+
+
+def draw_garland_static(surf, pts):
+    for i in range(len(pts) - 1):
+        (x1, y1), (x2, y2) = pts[i], pts[i + 1]
+        ax, ay = x1 * TILE + 16, y1 * TILE + 10
+        bx, by = x2 * TILE + 16, y2 * TILE + 10
+        mx, my = (ax + bx) // 2, (ay + by) // 2 + 6
+        pygame.draw.line(surf, (60, 50, 30), (ax, ay), (mx, my))
+        pygame.draw.line(surf, (60, 50, 30), (mx, my), (bx, by))
+        pygame.draw.circle(surf, BULB_COLORS[i % 4], (mx, my), 3)
+    lx, ly = pts[-1]
+    pygame.draw.circle(surf, BULB_COLORS[len(pts) % 4], (lx * TILE + 16, ly * TILE + 10), 3)
+
+
+# ------------------------------------------------------------------ fond pré-rendu
+
+def floor_tile(surf, f, tx, ty, rng):
+    x, y = tx * TILE, ty * TILE
+    border = f == 0 and (tx in (0, MAP_W - 1) or ty in (0, MAP_H - 1))
+    if is_wall_tile(f, tx, ty):
+        hedge_tile(surf, x, y, rng) if border else wall_tile(surf, x, y, ty, rng)
+    elif is_door_tile(f, tx, ty):
+        door_tile(surf, x, y, wreath=(f == 0 and (tx, ty) == (15, 14)))
+    elif (tx, ty) == STAIR_UP:
+        stair_tile(surf, x, y, True)
+    elif (tx, ty) == STAIR_DOWN:
+        stair_tile(surf, x, y, False)
+    else:
+        name = zone_name_at(f, tx, ty)
+        if name == "Jardin":
+            snow_tile(surf, x, y, rng)
+        elif name == "Cour":
+            court_tile(surf, x, y, rng)
+        elif name == "Toit":
+            roof_tile(surf, x, y, ty, rng)
+        elif name == "Cuisine":
+            checker_tile(surf, x, y, tx, ty, (138, 131, 120), (110, 104, 94))
+        elif name == "Salle de bain":
+            checker_tile(surf, x, y, tx, ty, (207, 216, 221), (174, 188, 196))
+        elif name in ("Couloir", "Palier"):
+            stone_tile(surf, x, y, ty, rng)
+        elif name == "Salon":
+            wood_tile(surf, x, y, rng, (78, 58, 36))
+        elif name in ("Grenier", "Salle de jeux"):
+            wood_tile(surf, x, y, rng, (90, 68, 40))
+        else:
+            wood_tile(surf, x, y, rng, (107, 74, 47))
+
+
+def build_background(f):
     bg = pygame.Surface((WIDTH, WORLD_H))
-    rng = random.Random(20240601)
+    rng = random.Random(20241201 + f * 77)
     for ty in range(MAP_H):
         for tx in range(MAP_W):
-            x, y = tx * TILE, ty * TILE
-            if is_wall_tile(tx, ty):
-                if tx in (0, MAP_W - 1) or ty in (0, MAP_H - 1):
-                    hedge_tile(bg, x, y, rng)
-                else:
-                    wall_tile(bg, x, y, ty, rng)
-            elif is_door_tile(tx, ty):
-                door_tile(bg, x, y)
-            else:
-                name = zone_name_at(tx, ty)
-                if name == "Jardin":
-                    grass_tile(bg, x, y, rng)
-                elif name == "Allée":
-                    path_tile(bg, x, y, rng)
-                elif name == "Cuisine":
-                    checker_tile(bg, x, y, tx, ty)
-                elif name == "Couloir / chambres":
-                    stone_tile(bg, x, y, ty, rng)
-                elif name == "Bibliothèque":
-                    wood_tile(bg, x, y, rng, (78, 58, 36))
-                else:
-                    wood_tile(bg, x, y, rng, (107, 74, 47))
+            floor_tile(bg, f, tx, ty, rng)
 
-    zx, zy, zw, zh = ZONES[6][0]
-    rx, ry, rw, rh = zx * TILE + 12, zy * TILE + 12, zw * TILE - 24, zh * TILE - 24
-    bg.fill((110, 42, 48), (rx, ry, rw, rh))
-    pygame.draw.rect(bg, (202, 160, 74), (rx + 4, ry + 4, rw - 8, rh - 8), 2)
-    for i in range(-rh, rw, 20):
-        pygame.draw.line(bg, (202, 160, 74), (max(rx, rx + i), ry), (min(rx + rw, rx + i + rh), ry + rh))
+    for wf, tx, ty in WINDOW_POS:
+        if wf == f:
+            draw_window(bg, tx, ty, (str(tx), str(ty)) in LIT_WINDOWS[f])
 
-    pygame.draw.circle(bg, (74, 42, 90), (20 * TILE + 16, 15 * TILE + 48), 26)
-    pygame.draw.circle(bg, (202, 160, 74), (20 * TILE + 16, 15 * TILE + 48), 26, 2)
+    for gf, pts in GARLANDS:
+        if gf == f:
+            draw_garland_static(bg, pts)
 
-    for tx, ty in WINDOWS:
-        draw_window(bg, tx, ty, (tx, ty) in LIT_WINDOWS)
-
-    draw_fireplace(bg)
-    draw_table(bg, int(10.5 * TILE), int(8.6 * TILE), 22)
-    draw_chair(bg, int(9.7 * TILE), int(8.6 * TILE))
-    draw_chair(bg, int(11.3 * TILE), int(8.6 * TILE))
-    draw_couch(bg)
-    draw_stove(bg)
-    draw_counter(bg)
-    draw_kitchen_table(bg)
-    draw_shelf(bg, int(14.3 * TILE), int(6.2 * TILE), 150, 26, 11)
-    draw_shelf(bg, int(18.4 * TILE), int(6.2 * TILE), 100, 26, 22)
-    draw_shelf(bg, int(21.5 * TILE), int(6.8 * TILE), 24, 86, 33)
-    draw_desk(bg)
-    draw_bed(bg)
-    draw_nightstand(bg)
-    draw_side_table(bg)
-    draw_painting(bg, 15, 11, 7)
-    draw_painting(bg, 19, 11, 13)
-    draw_painting(bg, 17, 5, 5)
-
-    for i, (tx, ty) in enumerate([(3, 6), (5, 11), (25, 8), (27, 13), (2, 15), (26, 3), (26, 17)]):
-        draw_bush(bg, tx, ty, 101 + i)
-    draw_fountain(bg)
-    draw_lantern_post(bg, 10, 4)
-    draw_lantern_post(bg, 19, 4)
-
-    for _ in range(26):
-        tx, ty = rng.randrange(MAP_W), rng.randrange(MAP_H)
-        if zone_name_at(tx, ty) != "Jardin" or is_wall_tile(tx, ty):
-            continue
-        color = (216, 216, 160) if rng.random() > 0.5 else (200, 106, 138)
-        pygame.draw.circle(bg, color, (int(tx * TILE + 4 + rng.random() * 24), int(ty * TILE + 4 + rng.random() * 24)), 2)
+    if f == 0:
+        for tx, ty in ((15, 16), (15, 15), (14, 4), (14, 3), (14, 2), (14, 1)):
+            path_tile(bg, tx * TILE, ty * TILE, rng)
+        draw_pond(bg, 10 * TILE + 16, 3 * TILE + 16)
+        draw_sapin(bg, 3 * TILE + 16, 3 * TILE, 84)
+        draw_sapin(bg, 26 * TILE + 16, 2 * TILE + 24, 70)
+        draw_sapin(bg, 2 * TILE + 16, 12 * TILE, 60)
+        draw_sapin(bg, 27 * TILE + 16, 12 * TILE, 66)
+        draw_snowman(bg, 26 * TILE + 16, 6 * TILE)
+        draw_lantern_post(bg, 4, 16)
+        draw_lantern_post(bg, 26, 3)
+        draw_lantern_post(bg, 27, 17)
+        draw_gift(bg, 3 * TILE, 17 * TILE, 20, 14, (58, 90, 138), (250, 210, 80))
+        draw_gift(bg, 25 * TILE, 17 * TILE, 16, 12, (138, 48, 48), (232, 226, 210))
+        draw_fireplace(bg)
+        draw_couch(bg, int(7.15 * TILE), 7 * TILE)
+        draw_armchair(bg, int(11.2 * TILE), int(12.2 * TILE))
+        draw_sapin(bg, int(11.6 * TILE), int(8.6 * TILE), 92)
+        draw_gift(bg, int(10.4 * TILE), int(8.4 * TILE), 16, 12, (190, 120, 230), (250, 210, 80))
+        draw_gift(bg, int(12.4 * TILE), int(8.6 * TILE), 14, 10, (58, 90, 138), (230, 90, 90))
+        draw_rug(bg, 8, 9, 4, 3, (110, 42, 48), (202, 160, 74))
+        pygame.draw.rect(bg, (122, 82, 48), (int(9.2 * TILE), int(10.4 * TILE), 40, 20))
+        draw_rug(bg, 14, 8, 3, 5, (138, 48, 48), (232, 213, 160))
+        pygame.draw.rect(bg, (93, 67, 38), (int(14.15 * TILE), int(6.2 * TILE), 24, 12))
+        draw_wreath(bg, 15, 14)
+        draw_painting(bg, 14, 8, 41)
+        draw_painting(bg, 16, 8, 43)
+        draw_table_fete(bg, int(20.5 * TILE), int(6.8 * TILE))
+        draw_stove(bg, int(18.2 * TILE), int(10.2 * TILE))
+        draw_counter(bg, int(21.2 * TILE), int(10.2 * TILE), 52, 20)
+        pygame.draw.rect(bg, (122, 82, 48), (int(20.4 * TILE), int(12.6 * TILE), 44, 22))
+    elif f == 1:
+        draw_bed(bg, int(7.3 * TILE), int(6.2 * TILE), 82, 46, (58, 106, 58))
+        draw_desk(bg, int(10.8 * TILE), int(6.2 * TILE), 60, 36)
+        draw_toys(bg, 7, 8, 91)
+        draw_rug(bg, 8, 7, 3, 2, (58, 90, 58), (202, 160, 74))
+        draw_bathtub(bg, int(7.3 * TILE), int(12.2 * TILE))
+        pygame.draw.rect(bg, (232, 236, 240), (int(11.4 * TILE), int(12.2 * TILE), 22, 18))
+        draw_desk(bg, int(18.3 * TILE), int(6.2 * TILE), 62, 36)
+        draw_shelf(bg, int(22.2 * TILE), int(6.2 * TILE), 22, 82, 33)
+        draw_armchair(bg, int(18.3 * TILE), 8 * TILE)
+        pygame.draw.circle(bg, (58, 90, 138), (int(21.4 * TILE), int(7.2 * TILE)), 7)
+        draw_bed(bg, int(20.2 * TILE), int(12.2 * TILE), 80, 42, (122, 58, 138))
+        draw_nightstand(bg, int(18.4 * TILE), int(12.4 * TILE))
+        draw_rug(bg, 8, 10, 15, 2, (74, 42, 90), (202, 160, 74))
+        draw_painting(bg, 13, 10, 51)
+        draw_painting(bg, 17, 10, 53)
+        pygame.draw.rect(bg, (93, 67, 38), (int(14.15 * TILE), int(13.2 * TILE), 26, 12))
+    else:
+        draw_roof_beams(bg)
+        draw_toys(bg, 7, 6, 61)
+        pygame.draw.rect(bg, (138, 106, 68), (int(7.2 * TILE), int(11.6 * TILE), 40, 26))
+        pygame.draw.rect(bg, (93, 67, 38), (int(7.2 * TILE), int(11.6 * TILE), 40, 5))
+        draw_rug(bg, 8, 7, 5, 4, (42, 74, 106), (110, 160, 250))
+        pygame.draw.rect(bg, (122, 82, 48), (int(9.4 * TILE), int(9.2 * TILE), 52, 20))
+        draw_aquarium_empty(bg, int(10.5 * TILE) + 16, int(9.2 * TILE) + 16)
+        draw_boxes(bg, 18, 6, 71)
+        draw_boxes(bg, 21, 6, 72)
+        draw_boxes(bg, 18, 12, 73)
+        draw_armchair(bg, int(19.6 * TILE), int(11.2 * TILE))
+        pygame.draw.rect(bg, (110, 82, 48), (22 * TILE, int(11.4 * TILE), 18, 22))
+        draw_aquarium_big(bg, int(20.5 * TILE), int(9.6 * TILE))
     return bg
 
 
@@ -510,28 +751,30 @@ def draw_character(surf, cx, cy, look, facing=0):
     if look.get("hat"):
         pygame.draw.ellipse(surf, look["hat"], (cx - 10, cy - 21, 20, 7))
         pygame.draw.circle(surf, look["hat"], (cx, cy - 21), 6)
-        pygame.draw.rect(surf, look["hat"], (cx - 6, cy - 21, 12, 4))
     eo = int(facing * 1.5)
     pygame.draw.circle(surf, (26, 26, 26), (cx - 3 + eo, cy - 14), 1)
     pygame.draw.circle(surf, (26, 26, 26), (cx + 3 + eo, cy - 14), 1)
 
 
 def draw_clue_object(surf, key, cx, cy):
-    if key == "carnet":
-        pygame.draw.rect(surf, (58, 58, 82), (cx - 7, cy - 5, 14, 10))
-        pygame.draw.rect(surf, (232, 226, 210), (cx - 5, cy - 4, 11, 8))
-        pygame.draw.line(surf, (40, 40, 60), (cx, cy - 4), (cx, cy + 4))
-    elif key == "tissu":
-        pygame.draw.polygon(surf, (190, 120, 230), [(cx - 8, cy + 4), (cx - 2, cy - 6), (cx + 2, cy + 2), (cx + 8, cy - 4), (cx + 6, cy + 5)])
-    elif key == "bougie":
-        pygame.draw.rect(surf, (232, 226, 210), (cx - 3, cy - 6, 6, 12))
-        pygame.draw.rect(surf, (202, 160, 74), (cx - 5, cy + 5, 10, 3))
-        pygame.draw.rect(surf, (240, 160, 70), (cx - 1, cy - 11, 2, 5))
-    elif key == "chaussures":
-        pygame.draw.rect(surf, (93, 67, 38), (cx - 8, cy - 4, 6, 8))
-        pygame.draw.rect(surf, (93, 67, 38), (cx + 1, cy - 4, 6, 8))
-        pygame.draw.rect(surf, (58, 42, 20), (cx - 8, cy + 2, 6, 2))
-        pygame.draw.rect(surf, (58, 42, 20), (cx + 1, cy + 2, 6, 2))
+    if key == "seau":
+        pygame.draw.rect(surf, (85, 85, 94), (cx - 7, cy - 4, 14, 10))
+        pygame.draw.rect(surf, (110, 160, 250), (cx - 5, cy - 3, 10, 3))
+        pygame.draw.arc(surf, (119, 119, 127), (cx - 7, cy - 11, 14, 14), 0, math.pi)
+    elif key == "traces":
+        for dx, dy in ((-6, -4), (4, -1), (-5, 3), (5, 5)):
+            pygame.draw.ellipse(surf, (150, 190, 220), (cx + dx - 3, cy + dy - 2, 6, 4))
+    elif key == "livre":
+        pygame.draw.rect(surf, (58, 90, 138), (cx - 8, cy - 5, 16, 11))
+        pygame.draw.rect(surf, (232, 226, 210), (cx - 6, cy - 3, 12, 7))
+        pygame.draw.rect(surf, (250, 210, 80), (cx + 2, cy - 3, 3, 7))
+    elif key == "paillettes":
+        for dx, dy in ((-5, -3), (3, -5), (6, 2), (-2, 5), (1, 0)):
+            pygame.draw.circle(surf, (250, 210, 80), (cx + dx, cy + dy), 2)
+    elif key == "aquarium":
+        pygame.draw.rect(surf, (200, 168, 106), (cx - 10, cy - 6, 20, 13))
+        pygame.draw.rect(surf, (232, 226, 210), (cx - 8, cy - 4, 16, 9))
+        pygame.draw.rect(surf, (110, 160, 250), (cx - 8, cy - 4, 16, 3))
 
 
 def wrap(text, width):
@@ -547,247 +790,310 @@ def wrap(text, width):
     return lines
 
 
+
+# ---------------------------------------------------------------------------
+# Partie 4 : sprites dynamiques, joueur, boucle de jeu
+# ---------------------------------------------------------------------------
+
+SNOW_SPRITE = None  # créé à la demande (lazy)
+
+
+def get_snow_sprite():
+    global SNOW_SPRITE
+    if SNOW_SPRITE is None:
+        SNOW_SPRITE = pygame.Surface((4, 4), pygame.SRCALPHA)
+        pygame.draw.circle(SNOW_SPRITE, (255, 255, 255, 210), (2, 2), 2)
+    return SNOW_SPRITE
+
+
+def draw_fire_anim(surf, cx, cy, t):
+    """Flammes animées dans l'âtre de la cheminée (salon, RDC)."""
+    for k in range(5):
+        fx = cx + math.sin(t * 7 + k * 2.1) * 8 + (k - 2) * 6
+        h = 10 + 7 * math.sin(t * 9 + k * 1.7)
+        color = (250, 210, 80) if k % 2 else (230, 120, 40)
+        pygame.draw.polygon(surf, color, [
+            (fx - 5, cy + 8), (fx + 5, cy + 8), (fx, cy + 8 - h)])
+    pygame.draw.circle(surf, (255, 240, 190),
+                       (int(cx + math.sin(t * 5) * 4), int(cy)), 3)
+
+
+def draw_fish(surf, x, y, k):
+    """Un des six petits poissons rouges (aquarium du grenier)."""
+    d = 1 if math.cos(k * 1.3) > 0 else -1
+    pygame.draw.ellipse(surf, (230, 90, 60), (x - 5, y - 3, 10, 6))
+    tail = [(x - 5 * d, y), (x - 9 * d, y - 3), (x - 9 * d, y + 3)]
+    pygame.draw.polygon(surf, (188, 60, 40), tail)
+    pygame.draw.circle(surf, (20, 20, 20), (int(x + 3 * d), int(y - 1)), 1)
+
+
+def draw_player(surf, player):
+    look = {"body": (138, 48, 48), "hair": (46, 90, 52),
+            "skin": (232, 185, 138), "hat": (46, 90, 52)}
+    facing = {"left": -1, "right": 1}.get(player.facing, 0)
+    cx = player.rect.centerx
+    cy = player.rect.centery + 4
+    draw_character(surf, cx, cy, look, facing)
+
+
 class Player:
+    """Enquêteur : rectangle de collision + déplacement fluide."""
+
     def __init__(self):
-        self.rect = pygame.Rect(11 * TILE + 6, 3 * TILE + 6, 20, 20)
-        self.speed = 3
-        self.facing = 1
+        self.rect = pygame.Rect(START[0] * TILE + 6, START[1] * TILE + 6, 20, 20)
+        self.facing = "down"
 
     def move(self, dx, dy, solids):
-        if dx:
-            self.facing = dx
-        self.rect.x += dx * self.speed
-        for solid in solids:
-            if self.rect.colliderect(solid):
-                self.rect.x -= dx * self.speed
-                break
-        self.rect.y += dy * self.speed
-        for solid in solids:
-            if self.rect.colliderect(solid):
-                self.rect.y -= dy * self.speed
-                break
+        if dx and dy:
+            f = 0.7071
+            dx, dy = dx * f, dy * f
+        for axis in (0, 1):
+            step = dx if axis == 0 else dy
+            if not step:
+                continue
+            nx = self.rect.move(step, 0) if axis == 0 else self.rect.move(0, step)
+            if nx.collidelist(solids) == -1:
+                self.rect = nx
+        if dx or dy:
+            if abs(dx) > abs(dy):
+                self.facing = "right" if dx > 0 else "left"
+            else:
+                self.facing = "down" if dy > 0 else "up"
 
 
 class Game:
     def __init__(self):
         pygame.init()
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
-        pygame.display.set_caption("L'Affaire du Manoir Noir")
-        self.clock = pygame.time.Clock()
-        self.font = pygame.font.SysFont("consolas,dejavusansmono,monospace", 16)
-        self.big = pygame.font.SysFont("georgia,dejavuserif,serif", 30, bold=True)
-        self.small = pygame.font.SysFont("consolas,dejavusansmono,monospace", 14)
-
-        self.solids = []
-        for (x, y, w, h) in WALLS:
-            for tx in range(x, x + w):
-                for ty in range(y, y + h):
-                    if not is_door_tile(tx, ty):
-                        self.solids.append(pygame.Rect(tx * TILE, ty * TILE, TILE, TILE))
-        for tx in range(MAP_W):
-            self.solids.append(pygame.Rect(tx * TILE, 0, TILE, TILE))
-            self.solids.append(pygame.Rect(tx * TILE, (MAP_H - 1) * TILE, TILE, TILE))
-        for ty in range(MAP_H):
-            self.solids.append(pygame.Rect(0, ty * TILE, TILE, TILE))
-            self.solids.append(pygame.Rect((MAP_W - 1) * TILE, ty * TILE, TILE, TILE))
-
-        self.bg = build_background()
-        self.darkness = pygame.Surface((WIDTH, WORLD_H), pygame.SRCALPHA)
-        self.darkness.fill((6, 8, 24, 140))
-        self.warm_glows = {L["r"]: make_warm_glow(L["r"]) for L in LIGHTS}
+        pygame.display.set_caption(TITLE)
+        self.font = pygame.font.SysFont("monospace", 16)
+        self.font_big = pygame.font.SysFont("georgia", 30, bold=True)
+        self.font_small = pygame.font.SysFont("monospace", 14)
+        # collisions : tuiles des rects FLOOR_WALLS moins les tuiles de portes
+        self.solids_f = []
+        for f in (0, 1, 2):
+            doors = FLOOR_DOORS[f]
+            coords = set()
+            for (rx, ry, rw, rh) in FLOOR_WALLS[f]:
+                for x in range(rx, rx + rw):
+                    for y in range(ry, ry + rh):
+                        if (str(x), str(y)) in doors:
+                            continue
+                        coords.add((x * TILE, y * TILE))
+            tiles = [pygame.Rect(x, y, TILE, TILE) for (x, y) in coords]
+            self.solids_f.append(sorted(tiles, key=lambda r: (r.y, r.x)))
+        self.bgs = [build_background(f) for f in (0, 1, 2)]
+        # obscurité pré-trouée par les lumières + halo chaud additif
+        self.darkness = {}
+        self.glows = {}
+        for f in (0, 1, 2):
+            dark = pygame.Surface((WIDTH, WORLD_H), pygame.SRCALPHA)
+            dark.fill((6, 6, 18, 205))
+            glow = pygame.Surface((WIDTH, WORLD_H), pygame.SRCALPHA)
+            for L in LIGHTS_F[f]:
+                (lx, ly), r = L["pos"], L["r"]
+                dark.blit(make_light_mask(r), (lx - r, ly - r),
+                          special_flags=pygame.BLEND_RGBA_SUB)
+                glow.blit(make_warm_glow(r), (lx - r, ly - r),
+                          special_flags=pygame.BLEND_RGBA_ADD)
+            self.darkness[f] = dark
+            self.glows[f] = glow
         self.vignette = make_vignette()
-
+        self.flakes = [[random.random() * WIDTH, random.random() * WORLD_H,
+                        random.random() * 40 + 18] for _ in range(110)]
         self.reset()
+
+    # -- état ---------------------------------------------------------------
 
     def reset(self):
         self.player = Player()
+        self.floor = 0
+        self.stair_lock = False
         self.clues_left = set(CLUES)
         self.journal = []
         self.heard = set()
-        self.state = "play"
-        self.banner = "Fouillez le manoir (E), interrogez les suspects, puis accusez (A)."
+        self.state = "play"          # play/dialog/journal/accuse/win/lose
+        self.banner = ("Retrouvez les six petits poissons disparus ! "
+                       "Fouillez (E), interrogez, puis déduisez (A).")
         self.dialog = None
         self.accuse_index = 0
 
-    def near(self, pos):
-        sense = pygame.Rect(0, 0, 56, 56)
-        sense.center = self.player.rect.center
-        return sense.colliderect(pygame.Rect(pos[0] * TILE, pos[1] * TILE, TILE, TILE))
+    # -- logique ------------------------------------------------------------
+
+    def zone_at(self):
+        return zone_name_at(self.floor,
+                            self.player.rect.centerx // TILE,
+                            self.player.rect.centery // TILE)
+
+    def near(self, pos, floor=None):
+        px, py = self.player.rect.center
+        tx, ty = pos[0] * TILE + TILE // 2, pos[1] * TILE + TILE // 2
+        close = abs(px - tx) < 56 and abs(py - ty) < 56
+        return close if floor is None else (close and floor == self.floor)
 
     def interact(self):
-        for key in list(self.clues_left):
-            data = CLUES[key]
-            if self.near(data["pos"]):
+        if self.state != "play":
+            return
+        for key, c in CLUES.items():
+            if key in self.clues_left and self.near(c["pos"], c["floor"]):
                 self.clues_left.discard(key)
-                self.journal.append(f"[INDICE] {data['name']} — {data['text']}")
-                self.dialog = data["text"]
+                self.journal.append("Indice — " + c["name"] + " : " + c["text"])
+                self.dialog = ("Indice — " + c["name"], c["text"])
                 self.state = "dialog"
+                self.banner = "Indice noté dans le journal (J)."
                 return
-        for key, data in SUSPECTS.items():
-            if self.near(data["pos"]):
+        for key, s in SUSPECTS.items():
+            if key not in self.heard and self.near(s["pos"], s["floor"]):
                 self.heard.add(key)
-                self.dialog = data["testimony"]
+                self.journal.append(s["testimony"])
+                self.dialog = (s["name"], s["testimony"])
                 self.state = "dialog"
+                self.banner = "Témoignage noté dans le journal (J)."
                 return
         self.banner = "Rien à fouiller ici."
 
+    def check_stairs(self):
+        tx = self.player.rect.centerx // TILE
+        ty = self.player.rect.centery // TILE
+        if (tx, ty) == STAIR_UP and self.floor < 2 and not self.stair_lock:
+            self.floor += 1
+            self.stair_lock = True
+            self.banner = "Vous montez… " + FLOOR_NAMES[self.floor]
+        elif (tx, ty) == STAIR_DOWN and self.floor > 0 and not self.stair_lock:
+            self.floor -= 1
+            self.stair_lock = True
+            self.banner = "Vous descendez… " + FLOOR_NAMES[self.floor]
+        elif (tx, ty) not in (STAIR_UP, STAIR_DOWN):
+            self.stair_lock = False
+
     def accuse(self):
-        keys = list(SUSPECTS)
-        self.state = "accuse"
-        self.banner = "Qui accusez-vous ? (gauche/droite + E)"
-        if keys[self.accuse_index] == CULPRIT:
+        if self.accuse_index == ANSWER:
             self.state = "win"
-            self.banner = "L'affaire est résolue !"
         else:
             self.state = "lose"
-            self.banner = "Fausse accusation... le vrai coupable s'est enfui."
 
-    def zone_at(self):
-        cx, cy = self.player.rect.centerx // TILE, self.player.rect.centery // TILE
-        return zone_name_at(cx, cy)
+    # -- rendu --------------------------------------------------------------
 
-    def draw_lighting(self, t):
-        overlay = self.darkness.copy()
-        px, py = self.player.rect.center
-        flick = 1 + 0.07 * math.sin(t / 100)
-        for L in LIGHTS:
-            r = int(L["r"] * flick)
-            mask = make_light_mask(r)
-            overlay.blit(mask, (L["pos"][0] - r, L["pos"][1] - r), special_flags=pygame.BLEND_RGBA_SUB)
-        for radius in (150, 260):
-            mask = make_light_mask(radius)
-            overlay.blit(mask, (px - radius, py - radius), special_flags=pygame.BLEND_RGBA_SUB)
-        self.screen.blit(overlay, (0, 0))
+    def draw_panel(self, title, lines, color):
+        box = pygame.Rect(120, 150, WIDTH - 240, 360)
+        pygame.draw.rect(self.screen, (28, 24, 38), box, border_radius=10)
+        pygame.draw.rect(self.screen, color, box, 3, border_radius=10)
+        self.screen.blit(self.font_big.render(title, True, (255, 230, 170)),
+                         (box.x + 16, box.y + 12))
+        y = box.y + 58
+        for ln in lines:
+            self.screen.blit(self.font.render(ln, True, (225, 220, 210)),
+                             (box.x + 16, y))
+            y += 22
 
-        for L in LIGHTS:
-            r = int(L["r"] * flick)
-            glow = self.warm_glows[L["r"]]
-            glow.set_alpha(int(255 * min(1.0, L["warm"])))
-            self.screen.blit(glow, (L["pos"][0] - r, L["pos"][1] - r), special_flags=pygame.BLEND_RGB_ADD)
+    def draw(self, t=0.0):
+        surf = self.screen
+        surf.blit(self.bgs[self.floor], (0, 0))
 
-    def draw_fire(self, t):
-        x, y = int(11 * TILE), int(6.4 * TILE)
-        for i, (dx, h, color) in enumerate([(-6, 10, (240, 120, 40)), (0, 14, (250, 180, 60)), (6, 9, (240, 120, 40))]):
-            sway = int(2 * math.sin(t / 90 + i * 2))
-            pygame.draw.polygon(self.screen, color, [
-                (x + dx - 4 + sway, y + 6),
-                (x + dx + 4 + sway, y + 6),
-                (x + dx + sway, y + 6 - h),
-            ])
+        # feu animé (cheminée du salon, RDC)
+        if self.floor == 0:
+            draw_fire_anim(surf, 9.3 * TILE, 6.4 * TILE, t)
+            # neige uniquement sur les zones extérieures (Jardin/Cour)
+            spr = get_snow_sprite()
+            for fl in self.flakes:
+                fl[1] = (fl[1] + fl[2] * 0.016) % WORLD_H
+                fl[0] += math.sin(t * 1.5 + fl[2]) * 0.3
+                if fl[0] < 0:
+                    fl[0] += WIDTH
+                tx, ty = int(fl[0]) // TILE, int(fl[1]) // TILE
+                if zone_name_at(0, tx, ty) in OUTSIDE:
+                    surf.blit(spr, (fl[0], fl[1]))
 
-    def draw_clues(self, t):
-        for key in self.clues_left:
-            tx, ty = CLUES[key]["pos"]
-            cx, cy = tx * TILE + 16, ty * TILE + 16
-            pulse = 0.5 + 0.5 * math.sin(t / 300)
-            glow = pygame.Surface((64, 64), pygame.SRCALPHA)
-            pygame.draw.circle(glow, (250, 210, 80, int(30 + 25 * pulse)), (32, 32), int(22 + 4 * pulse))
-            self.screen.blit(glow, (cx - 32, cy - 32), special_flags=pygame.BLEND_RGB_ADD)
-            draw_clue_object(self.screen, key, cx, cy)
+        # les six poissons nagent dans le grand aquarium (grenier)
+        if self.floor == 2:
+            cx, cy = 20.5 * TILE, 9.6 * TILE - 2
+            for k in range(6):
+                fx = cx + math.cos(t * 1.3 + k * 1.1) * 22
+                fy = cy + math.sin(t * 1.7 + k * 2.0) * 10
+                draw_fish(surf, fx, fy, k)
 
-    def draw_hud(self):
-        y0 = WORLD_H
-        for i in range(HUD_H):
-            f = i / HUD_H
-            color = shade((20, 18, 26), 1 - f * 0.4)
-            pygame.draw.line(self.screen, color, (0, y0 + i), (WIDTH, y0 + i))
-        pygame.draw.rect(self.screen, (138, 109, 59), (0, y0, WIDTH, 2))
-        zone = self.small.render(f"Lieu : {self.zone_at()}", True, GOLD)
-        goal = self.small.render(
-            f"Indices : {len(self.journal)}/{len(CLUES)}   Temoignages : {len(self.heard)}/{len(SUSPECTS)}",
-            True, YELLOW,
-        )
-        help_txt = self.small.render("E fouiller/parler   J journal   A accuser   ECHAP quitter", True, (154, 148, 168))
-        self.screen.blit(zone, (10, y0 + 10))
-        self.screen.blit(goal, (WIDTH - goal.get_width() - 10, y0 + 10))
-        self.screen.blit(help_txt, (10, y0 + 38))
-        if self.banner and self.state in ("play", "accuse"):
-            tip = self.small.render(self.banner, True, GREEN)
-            self.screen.blit(tip, (WIDTH // 2 - tip.get_width() // 2, y0 + 24))
+        # indices non trouvés (l'étang fait partie du décor)
+        for key, c in CLUES.items():
+            if key in self.clues_left and not c.get("decor") \
+                    and c["floor"] == self.floor:
+                draw_clue_object(surf, key,
+                                 c["pos"][0] * TILE + TILE // 2,
+                                 c["pos"][1] * TILE + TILE // 2)
 
-    def draw_panel(self, lines, color=GOLD):
-        overlay = pygame.Surface((WIDTH, WORLD_H), pygame.SRCALPHA)
-        overlay.fill((8, 7, 12, 224))
-        self.screen.blit(overlay, (0, 0))
-        bx, by, bw, bh = 30, 24, WIDTH - 60, WORLD_H - 48
-        pygame.draw.rect(self.screen, (23, 19, 16), (bx, by, bw, bh))
-        pygame.draw.rect(self.screen, (138, 109, 59), (bx, by, bw, bh), 3)
-        pygame.draw.rect(self.screen, (106, 84, 48), (bx + 7, by + 7, bw - 14, bh - 14), 1)
-        y = 60
-        for i, line in enumerate(lines):
-            surf = self.big.render(line, True, color) if i == 0 else self.font.render(line, True, WHITE)
-            self.screen.blit(surf, (56, y))
-            y += 38 if i == 0 else 24
+        # suspects + étiquette quand on approche
+        for s in SUSPECTS.values():
+            if s["floor"] != self.floor:
+                continue
+            cx, cy = s["pos"][0] * TILE + TILE // 2, s["pos"][1] * TILE + TILE // 2
+            draw_character(surf, cx, cy, s["look"],
+                           1 if self.player.rect.centerx > cx else -1)
+            if self.near(s["pos"]):
+                lbl = self.font_small.render(s["name"] + " (E)", True, (255, 240, 200))
+                rect = lbl.get_rect(center=(cx, cy - 34))
+                bg = rect.inflate(10, 6)
+                pygame.draw.rect(surf, (20, 18, 26), bg, border_radius=5)
+                surf.blit(lbl, rect)
 
-    def draw(self):
-        t = pygame.time.get_ticks()
-        self.screen.fill(DARK)
-        self.screen.blit(self.bg, (0, 0))
+        # enquêteur
+        draw_player(surf, self.player)
 
-        self.draw_clues(t)
-        for data in SUSPECTS.values():
-            cx, cy = data["pos"][0] * TILE + 16, data["pos"][1] * TILE + 16
-            draw_character(self.screen, cx, cy, data["look"])
-            label = self.small.render(data["name"].split()[0], True, (0, 0, 0))
-            self.screen.blit(label, (cx - label.get_width() // 2 + 1, cy + 13))
-            label = self.small.render(data["name"].split()[0], True, WHITE)
-            self.screen.blit(label, (cx - label.get_width() // 2, cy + 12))
+        # éclairage nocturne
+        surf.blit(self.glows[self.floor], (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+        surf.blit(self.darkness[self.floor], (0, 0))
+        surf.blit(self.vignette, (0, 0))
 
-        p = self.player.rect
-        draw_character(self.screen, p.centerx, p.centery, {"body": (46, 58, 46), "hair": (58, 42, 26), "skin": (232, 185, 138), "hat": (74, 58, 38)}, self.player.facing)
-        pygame.draw.rect(self.screen, (202, 160, 74), (p.x + 2, p.y + 2, 4, 3))
-        pygame.draw.rect(self.screen, (202, 160, 74), (p.x + 14, p.y + 2, 4, 3))
+        # HUD
+        pygame.draw.rect(surf, (16, 14, 22), (0, WORLD_H, WIDTH, HUD_H))
+        pygame.draw.line(surf, (90, 70, 50), (0, WORLD_H), (WIDTH, WORLD_H), 2)
+        surf.blit(self.font.render(
+            f"{FLOOR_NAMES[self.floor]} · {self.zone_at()}", True,
+            (240, 225, 190)), (12, WORLD_H + 8))
+        surf.blit(self.font_small.render(
+            "E fouiller/parler   J journal   A déduire   ZQSD/flèches", True,
+            (170, 160, 150)), (12, WORLD_H + 34))
+        surf.blit(self.font_small.render(
+            f"Indices {len(CLUES) - len(self.clues_left)}/{len(CLUES)}"
+            f"   Témoins {len(self.heard)}/{len(SUSPECTS)}", True,
+            (200, 180, 140)), (WIDTH - 300, WORLD_H + 22))
+        if self.banner:
+            b = self.font.render(self.banner, True, (255, 240, 200))
+            rect = b.get_rect(center=(WIDTH // 2, 22))
+            bg = rect.inflate(20, 10)
+            pygame.draw.rect(surf, (20, 18, 26), bg, border_radius=6)
+            surf.blit(b, rect)
 
-        self.draw_fire(t)
-        self.draw_lighting(t)
-        self.screen.blit(self.vignette, (0, 0))
-        self.draw_hud()
-
-        if self.state == "dialog":
-            self.draw_panel(["Témoignage / Découverte", "", *wrap(self.dialog, 64), "", "(E pour continuer)"])
+        # panneaux
+        if self.dialog:
+            self.draw_panel(self.dialog[0],
+                            wrap(self.dialog[1], 52) + ["", "(E pour continuer)"],
+                            (120, 160, 220))
         elif self.state == "journal":
-            lines = ["Journal d'enquête"]
-            if not self.journal:
-                lines += ["", "Aucun indice pour l'instant."]
-            lines += ["", *self.journal, "", "(J pour fermer)"]
-            self.draw_panel(lines)
+            lines = self.journal[-13:] or ["Journal vide."]
+            self.draw_panel("Journal d'enquête", lines + ["", "(J pour fermer)"],
+                            (150, 150, 170))
         elif self.state == "accuse":
-            lines = ["Accusation", "", "Choisissez un suspect :"]
-            for i, data in enumerate(SUSPECTS.values()):
+            lines = ["Où sont les six petits poissons ?", ""]
+            for i, loc in enumerate(LOCATIONS):
                 mark = ">" if i == self.accuse_index else " "
-                lines.append(f"  {mark} {data['name']}")
-            lines += ["", "(E pour accuser, A pour revenir)"]
-            self.draw_panel(lines, RED)
-        elif self.state in ("win", "lose"):
-            title = "BRAVO, l'affaire est résolue !" if self.state == "win" else "Raté..."
-            lines = [title, "", SOLUTION if self.state == "win" else "Le coupable était Madame Iris.",
-                     "", f"Indices trouvés : {len(self.journal)}/{len(CLUES)}", "", "(R pour rejouer, ECHAP pour quitter)"]
-            self.draw_panel(lines, GREEN if self.state == "win" else RED)
+                lines.append(f"  {mark} {loc}")
+            lines += ["", "Gauche/Droite : choisir   E : valider   A : revenir"]
+            self.draw_panel("Déduire", lines, (220, 170, 90))
+        elif self.state == "win":
+            self.draw_panel("Joyeux Noël !",
+                            wrap(SOLUTION, 52) + ["", "R pour rejouer."],
+                            (110, 200, 120))
+        elif self.state == "lose":
+            self.draw_panel("Raté…",
+                            ["Ce n'est pas là. Reprenez l'enquête !", "",
+                             "R pour rejouer."], (220, 110, 100))
+
         pygame.display.flip()
 
-    def run(self):
-        while True:
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT or (
-                    event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
-                ):
-                    pygame.quit()
-                    sys.exit()
-                if event.type == pygame.KEYDOWN:
-                    self.handle_key(event)
-
-            if self.state == "play":
-                keys = pygame.key.get_pressed()
-                dx = (keys[pygame.K_RIGHT] + keys[pygame.K_d]) - (keys[pygame.K_LEFT] + keys[pygame.K_q])
-                dy = (keys[pygame.K_DOWN] + keys[pygame.K_s]) - (keys[pygame.K_UP] + keys[pygame.K_z] + keys[pygame.K_w])
-                dx = max(-1, min(1, dx))
-                dy = max(-1, min(1, dy))
-                self.player.move(dx, dy, self.solids)
-
-            self.clock.tick(FPS)
-            self.draw()
+    # -- entrées ------------------------------------------------------------
 
     def handle_key(self, event):
+        if event.type != pygame.KEYDOWN:
+            return
         k = event.key
         if self.state == "play":
             if k in (pygame.K_e, pygame.K_RETURN):
@@ -796,28 +1102,61 @@ class Game:
                 self.state = "journal"
             elif k == pygame.K_a:
                 self.state = "accuse"
-                self.banner = "Qui accusez-vous ? (gauche/droite + E)"
+                self.banner = "Où sont les poissons ? (gauche/droite + E)"
         elif self.state == "dialog":
             if k in (pygame.K_e, pygame.K_RETURN, pygame.K_SPACE):
+                self.dialog = None
                 self.state = "play"
-                self.banner = ""
         elif self.state == "journal":
-            if k == pygame.K_j:
+            if k in (pygame.K_j, pygame.K_e, pygame.K_ESCAPE):
                 self.state = "play"
         elif self.state == "accuse":
-            keys = list(SUSPECTS)
             if k == pygame.K_LEFT:
-                self.accuse_index = (self.accuse_index - 1) % len(keys)
+                self.accuse_index = (self.accuse_index - 1) % len(LOCATIONS)
             elif k == pygame.K_RIGHT:
-                self.accuse_index = (self.accuse_index + 1) % len(keys)
+                self.accuse_index = (self.accuse_index + 1) % len(LOCATIONS)
             elif k in (pygame.K_e, pygame.K_RETURN):
                 self.accuse()
             elif k == pygame.K_a:
                 self.state = "play"
-                self.banner = ""
         elif self.state in ("win", "lose"):
             if k == pygame.K_r:
                 self.reset()
+
+    def run(self):
+        clock = pygame.time.Clock()
+        t = 0.0
+        running = True
+        while running:
+            dt = clock.tick(FPS) / 1000.0
+            t += dt
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    running = False
+                else:
+                    self.handle_key(event)
+            dx = dy = 0
+            if self.state == "play":
+                keys = pygame.key.get_pressed()
+                if keys[pygame.K_z] or keys[pygame.K_UP] or keys[pygame.K_w]:
+                    dy -= 1
+                if keys[pygame.K_s] or keys[pygame.K_DOWN]:
+                    dy += 1
+                if keys[pygame.K_q] or keys[pygame.K_LEFT]:
+                    dx -= 1
+                if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
+                    dx += 1
+            if dx or dy:
+                self.player.move(dx * 3, dy * 3, self.solids_f[self.floor])
+                self.check_stairs()
+                tx = self.player.rect.centerx // TILE
+                ty = self.player.rect.centery // TILE
+                if (tx, ty) in (STAIR_UP, STAIR_DOWN) and not self.stair_lock:
+                    self.banner = "Marchez sur l'escalier pour changer d'étage."
+            self.draw(t)
+        pygame.quit()
 
 
 if __name__ == "__main__":
