@@ -17,6 +17,9 @@ MAP_W, MAP_H = 30, 20
 WIDTH, HEIGHT = MAP_W * TILE, MAP_H * TILE + 64
 WORLD_H = MAP_H * TILE
 HUD_H = 64
+SIDE_W = 176          # panneau latéral (mini-carte)
+VIEW_W = WIDTH - SIDE_W  # 784 : zone d'affichage de la pièce
+VIEW_H = WORLD_H
 FPS = 60
 
 TITLE = "Le Mystère de la Nuit de Noël — 3, rue Coli"
@@ -233,6 +236,16 @@ def is_wall_tile(floor, tx, ty):
 
 def is_door_tile(floor, tx, ty):
     return (str(tx), str(ty)) in FLOOR_DOORS[floor]
+
+
+def room_at(floor, tx, ty):
+    """Pièce (rect, nom) contenant la tuile — une pièce à la fois."""
+    for (x, y, w, h), name in FLOOR_ZONES[floor]:
+        if name == "Toit":
+            continue
+        if x <= tx < x + w and y <= ty < y + h:
+            return (x, y, w, h), name
+    return None
 
 
 def shade(color, f):
@@ -983,12 +996,15 @@ class Game:
             self.darkness[f] = dark
             self.glows[f] = glow
         self.vignette = make_vignette()
-        # caméra immersive : vue zoomée x3 + monde hors écran + mini-carte
-        self.zoom = 3
-        self.view_w = math.ceil(WIDTH / self.zoom)
-        self.view_h = math.ceil(WORLD_H / self.zoom)
+        # monde hors écran (rendu complet) + mini-carte + une pièce à la fois
         self.world = pygame.Surface((WIDTH, WORLD_H))
         self.mini = [build_minimap(f) for f in (0, 1, 2)]
+        self.room = None
+        self.room_name = ""
+        self.room_floor = 0
+        self.room_switch = -10000
+        self.fade = pygame.Surface((VIEW_W, VIEW_H))
+        self.fade.fill((5, 4, 10))
         self.flakes = [[random.random() * WIDTH, random.random() * WORLD_H,
                         random.random() * 40 + 18] for _ in range(110)]
         self.reset()
@@ -1007,8 +1023,24 @@ class Game:
                        "Fouillez (E), interrogez, puis déduisez (A).")
         self.dialog = None
         self.accuse_index = 0
+        self.room = None
+        self.room_name = ""
+        self.room_floor = 0
+        self.room_switch = -10000
+        self.update_room()
 
     # -- logique ------------------------------------------------------------
+
+    def update_room(self):
+        """Change de pièce quand l'enquêteur franchit une porte."""
+        tx = self.player.rect.centerx // TILE
+        ty = self.player.rect.centery // TILE
+        r = room_at(self.floor, tx, ty)
+        if r and (self.room is None or self.room_floor != self.floor
+                  or r[0] != self.room):
+            self.room, self.room_name = r
+            self.room_floor = self.floor
+            self.room_switch = pygame.time.get_ticks()
 
     def zone_at(self):
         return zone_name_at(self.floor,
@@ -1064,25 +1096,40 @@ class Game:
 
     # -- rendu --------------------------------------------------------------
 
-    def draw_minimap(self, t):
-        """Mini-carte de l'étage en haut à droite + positions animées."""
+    def draw_sidebar(self, t):
+        """Panneau latéral : mini-carte de l'étage + état de l'enquête."""
         surf = self.screen
-        mw, mh = MAP_W * MINI_S, MAP_H * MINI_S   # 120x80
-        pad = 8
-        mx, my = WIDTH - mw - pad, pad + 14
-        lab = self.font_small.render(FLOOR_NAMES[self.floor], True, (240, 232, 216))
-        surf.blit(lab, (WIDTH - pad - lab.get_width(), pad))
-        pygame.draw.rect(surf, (10, 9, 16), (mx - 3, my - 3, mw + 6, mh + 6))
-        surf.blit(self.mini[self.floor], (mx, my))
-        # bordure guirlande tricolore animée
+        x0, w = VIEW_W, SIDE_W
+        pygame.draw.rect(surf, (34, 18, 26), (x0, 0, w, HEIGHT))
+        pygame.draw.rect(surf, (16, 10, 16), (x0 + w // 2, 0, w // 2, HEIGHT))
+        # guirlande tricolore sur le bord gauche du panneau
         fest = [(230, 90, 90), (58, 160, 80), (250, 210, 80)]
-        x = mx - 3
+        y = 0
         i = int(t * 1.6)
-        while x < mx + mw + 3:
-            pygame.draw.rect(surf, fest[i % 3], (x, my - 3, 6, 2))
-            pygame.draw.rect(surf, fest[i % 3], (x, my + mh + 1, 6, 2))
-            x += 6
+        while y < HEIGHT:
+            pygame.draw.rect(surf, fest[i % 3], (x0, y, 3, 10))
+            y += 10
             i += 1
+        pygame.draw.line(surf, (138, 109, 59), (x0 + 4, 0), (x0 + 4, HEIGHT), 2)
+
+        t1 = self.font.render("3, rue Coli", True, (250, 210, 80))
+        surf.blit(t1, (x0 + (w - t1.get_width()) // 2, 10))
+        t2 = self.font_small.render(FLOOR_NAMES[self.floor], True, (240, 232, 216))
+        surf.blit(t2, (x0 + (w - t2.get_width()) // 2, 32))
+
+        # mini-carte (120x80) centrée, pièce actuelle surlignée
+        mw, mh = MAP_W * MINI_S, MAP_H * MINI_S
+        mx, my = x0 + (w - mw) // 2, 56
+        pygame.draw.rect(surf, (8, 7, 12), (mx - 4, my - 4, mw + 8, mh + 8))
+        surf.blit(self.mini[self.floor], (mx, my))
+        if self.room:
+            rx, ry, rw, rh = self.room
+            hl = pygame.Surface((rw * MINI_S, rh * MINI_S), pygame.SRCALPHA)
+            hl.fill((250, 210, 80, 60))
+            surf.blit(hl, (mx + rx * MINI_S, my + ry * MINI_S))
+            pygame.draw.rect(surf, (250, 210, 80),
+                             (mx + rx * MINI_S, my + ry * MINI_S,
+                              rw * MINI_S, rh * MINI_S), 1)
         # indices restants (carrés or)
         for key, c in CLUES.items():
             if key in self.clues_left and not c.get("decor"):
@@ -1102,8 +1149,24 @@ class Game:
         pygame.draw.circle(surf, (255, 255, 255), (int(px), int(py)), pr)
         pygame.draw.circle(surf, (230, 90, 90), (int(px), int(py)), pr + 3, 1)
 
+        # pièce actuelle + état de l'enquête
+        t3 = self.font_small.render(self.room_name or "", True, (120, 220, 120))
+        surf.blit(t3, (x0 + (w - t3.get_width()) // 2, my + mh + 14))
+        t4 = self.font_small.render(
+            f"Indices {len(CLUES) - len(self.clues_left)}/{len(CLUES)}",
+            True, (216, 201, 160))
+        surf.blit(t4, (x0 + (w - t4.get_width()) // 2, my + mh + 36))
+        t5 = self.font_small.render(
+            f"Témoins {len(self.heard)}/{len(SUSPECTS)}",
+            True, (216, 201, 160))
+        surf.blit(t5, (x0 + (w - t5.get_width()) // 2, my + mh + 52))
+        t6 = self.font_small.render("E fouiller · J journal", True, (154, 148, 168))
+        surf.blit(t6, (x0 + (w - t6.get_width()) // 2, my + mh + 76))
+        t7 = self.font_small.render("A déduire", True, (154, 148, 168))
+        surf.blit(t7, (x0 + (w - t7.get_width()) // 2, my + mh + 92))
+
     def draw_panel(self, title, lines, color):
-        box = pygame.Rect(120, 150, WIDTH - 240, 360)
+        box = pygame.Rect(100, 150, VIEW_W - 200, 360)
         pygame.draw.rect(self.screen, (28, 24, 38), box, border_radius=10)
         pygame.draw.rect(self.screen, color, box, 3, border_radius=10)
         self.screen.blit(self.font_big.render(title, True, (255, 230, 170)),
@@ -1115,7 +1178,9 @@ class Game:
             y += 22
 
     def draw(self, t=0.0):
-        # le monde est rendu hors écran puis zoomé : vue immersive d'une salle
+        # le monde est rendu hors écran, puis SEULE LA PIÈCE COURANTE est
+        # affichée, agrandie pour remplir la zone de vue (une pièce = un écran)
+        self.update_room()
         surf = self.world
         surf.blit(self.bgs[self.floor], (0, 0))
 
@@ -1172,36 +1237,67 @@ class Game:
                   special_flags=pygame.BLEND_RGBA_SUB)
         surf.blit(dark, (0, 0))
 
-        # caméra : on découpe la zone autour de l'enquêteur et on zoome x3
-        cam_x = int(max(0, min(WIDTH - self.view_w, px - self.view_w / 2)))
-        cam_y = int(max(0, min(WORLD_H - self.view_h, py - self.view_h / 2)))
-        region = surf.subsurface((cam_x, cam_y, self.view_w, self.view_h))
-        scaled = pygame.transform.smoothscale(region, (WIDTH, WORLD_H))
-        self.screen.blit(scaled, (0, 0))
-        self.screen.blit(self.vignette, (0, 0))
+        # ---- une pièce à la fois : cadrage de la pièce courante
+        if self.room is None:
+            self.room = (0, 0, MAP_W, MAP_H)
+            self.room_name = FLOOR_NAMES[self.floor]
+            self.room_floor = self.floor
+        rx, ry, rw, rh = self.room
+        rwpx, rhpx = rw * TILE, rh * TILE
+        s = min(VIEW_W / rwpx, VIEW_H / rhpx)
+        if s < 1:
+            s = 1  # jamais dézoomer sous l'échelle native
 
-        # étiquettes des suspects proches (espace écran, sinon zoomées)
-        for s in SUSPECTS.values():
-            if s["floor"] != self.floor or not self.near(s["pos"]):
+        def axis(room0, room_px, view_px, p):
+            """Retourne (début crop, taille crop, offset écran) pour un axe."""
+            if room_px * s <= view_px:
+                return room0, room_px, (view_px - room_px * s) / 2
+            crop_sz = view_px / s
+            crop0 = min(max(p - crop_sz / 2, room0), room0 + room_px - crop_sz)
+            return crop0, crop_sz, 0
+
+        cx0, cw, ox = axis(rx * TILE, rwpx, VIEW_W, px)
+        cy0, ch, oy = axis(ry * TILE, rhpx, VIEW_H, py)
+        # bandes noires autour de la pièce
+        self.screen.fill((11, 9, 18), (0, 0, VIEW_W, HEIGHT))
+        region = surf.subsurface((int(cx0), int(cy0),
+                                  max(1, int(round(cw))), max(1, int(round(ch)))))
+        scaled = pygame.transform.smoothscale(
+            region, (max(1, int(round(cw * s))), max(1, int(round(ch * s)))))
+        self.screen.blit(scaled, (int(ox), int(oy)))
+        self.screen.blit(self.vignette, (0, 0), (0, 0, VIEW_W, WORLD_H))
+
+        # transition douce lors d'un changement de pièce
+        dt = (pygame.time.get_ticks() - self.room_switch) / 1000.0
+        if 0 <= dt < 0.26:
+            self.fade.set_alpha(int(255 * (1 - dt / 0.26)))
+            self.screen.blit(self.fade, (0, 0))
+
+        # étiquettes des suspects présents dans la pièce (espace écran)
+        for s_ in SUSPECTS.values():
+            if s_["floor"] != self.floor or not self.near(s_["pos"]):
                 continue
-            sx = (s["pos"][0] * TILE + TILE // 2 - cam_x) * self.zoom
-            sy = (s["pos"][1] * TILE - cam_y) * self.zoom - 26
-            lbl = self.font_small.render(s["name"] + " (E)", True, (255, 240, 200))
-            rect = lbl.get_rect(center=(sx, sy))
+            tx_, ty_ = s_["pos"]
+            if not (rx <= tx_ < rx + rw and ry <= ty_ < ry + rh):
+                continue
+            sx = ox + (tx_ * TILE + TILE // 2 - cx0) * s
+            sy = oy + (ty_ * TILE - cy0) * s - 26
+            lbl = self.font_small.render(s_["name"] + " (E)", True, (255, 240, 200))
+            rect = lbl.get_rect(center=(int(sx), int(sy)))
             bg = rect.inflate(10, 6)
             pygame.draw.rect(self.screen, (20, 18, 26), bg, border_radius=5)
             self.screen.blit(lbl, rect)
 
-        self.draw_minimap(t)
+        self.draw_sidebar(t)
 
         # HUD
         surf = self.screen
-        pygame.draw.rect(surf, (16, 14, 22), (0, WORLD_H, WIDTH, HUD_H))
+        pygame.draw.rect(surf, (16, 14, 22), (0, WORLD_H, VIEW_W, HUD_H))
         # liseré guirlande tricolore (esprit Noël)
         fest = [(230, 90, 90), (58, 160, 80), (250, 210, 80)]
         x = 0
         i = int(t * 2)
-        while x < WIDTH:
+        while x < VIEW_W:
             pygame.draw.rect(surf, fest[i % 3], (x, WORLD_H, 24, 2))
             x += 24
             i += 1
@@ -1211,13 +1307,9 @@ class Game:
         surf.blit(self.font_small.render(
             "E fouiller/parler   J journal   A déduire   ZQSD/flèches", True,
             (170, 160, 150)), (12, WORLD_H + 34))
-        surf.blit(self.font_small.render(
-            f"Indices {len(CLUES) - len(self.clues_left)}/{len(CLUES)}"
-            f"   Témoins {len(self.heard)}/{len(SUSPECTS)}", True,
-            (200, 180, 140)), (WIDTH - 300, WORLD_H + 22))
         if self.banner:
             b = self.font.render(self.banner, True, (255, 240, 200))
-            rect = b.get_rect(center=(WIDTH // 2, 22))
+            rect = b.get_rect(center=(VIEW_W // 2, 22))
             bg = rect.inflate(20, 10)
             pygame.draw.rect(surf, (20, 18, 26), bg, border_radius=6)
             surf.blit(b, rect)
@@ -1311,6 +1403,7 @@ class Game:
             if dx or dy:
                 self.player.move(dx * 3, dy * 3, self.solids_f[self.floor])
                 self.check_stairs()
+                self.update_room()
                 tx = self.player.rect.centerx // TILE
                 ty = self.player.rect.centery // TILE
                 if (tx, ty) in (STAIR_UP, STAIR_DOWN) and not self.stair_lock:

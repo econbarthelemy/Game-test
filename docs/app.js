@@ -1120,16 +1120,52 @@ buildBackground(2);
 
 // --------------------------------------------- caméra immersive & mini-carte
 
-const ZOOM = 3;
-const VIEW_W = Math.ceil(WIDTH / ZOOM);              // 320 px monde visibles
-const VIEW_H = Math.ceil((HEIGHT - HUD_H) / ZOOM);   // ~214 px
+const SIDE_W = 176;                 // panneau latéral (mini-carte)
+const VIEW_W = WIDTH - SIDE_W;      // 784 : zone d'affichage de la pièce
+const VIEW_H = HEIGHT - HUD_H;      // 640
 
-function camPos() {
-  const px = game.player.x + game.player.w / 2;
-  const py = game.player.y + game.player.h / 2;
-  const cx = Math.max(0, Math.min(WIDTH - VIEW_W, px - VIEW_W / 2));
-  const cy = Math.max(0, Math.min(HEIGHT - HUD_H - VIEW_H, py - VIEW_H / 2));
-  return [Math.round(cx), Math.round(cy)];
+// ---- une pièce à la fois : la vue montre uniquement la pièce courante
+function roomAt(f, tx, ty) {
+  for (const z of FLOOR_ZONES[f]) {
+    if (z.name === "Toit") continue;
+    const [x, y, w, h] = z.r;
+    if (tx >= x && tx < x + w && ty >= y && ty < y + h) return { r: z.r, name: z.name };
+  }
+  return null;
+}
+
+function updateRoom() {
+  const [tx, ty] = playerTile();
+  const room = roomAt(game.floor, tx, ty);
+  if (room && (!game.room || game.roomFloor !== game.floor ||
+               room.r.join(",") !== game.room.r.join(","))) {
+    game.room = room;
+    game.roomFloor = game.floor;
+    game.roomSwitch = Date.now();
+  }
+}
+
+function roomView() {
+  // calcule zoom + décalage pour cadrer la pièce dans la zone de vue
+  const [rx, ry, rw, rh] = game.room.r;
+  const rwpx = rw * TILE, rhpx = rh * TILE;
+  let s = Math.min(VIEW_W / rwpx, VIEW_H / rhpx);
+  if (s < 1) s = 1; // jamais dézoomer sous l'échelle native
+  const px = game.player.x + 10, py = game.player.y + 10;
+  let ox, oy;
+  if (rwpx * s <= VIEW_W) {
+    ox = (VIEW_W - rwpx * s) / 2 - rx * TILE * s;
+  } else {
+    ox = Math.min(VIEW_W / 2 - px * s, VIEW_W - (rx + rw) * TILE * s);
+    ox = Math.max(ox, -rx * TILE * s);
+  }
+  if (rhpx * s <= VIEW_H) {
+    oy = (VIEW_H - rhpx * s) / 2 - ry * TILE * s;
+  } else {
+    oy = Math.min(VIEW_H / 2 - py * s, VIEW_H - (ry + rh) * TILE * s);
+    oy = Math.max(oy, -ry * TILE * s);
+  }
+  return { s, ox, oy };
 }
 
 function hexA(hex, a) {
@@ -1171,24 +1207,50 @@ function buildMinimap(f) {
 
 const miniMaps = [buildMinimap(0), buildMinimap(1), buildMinimap(2)];
 
-function drawMinimap(t) {
-  const mw = MAP_W * MINI_S, mh = MAP_H * MINI_S; // 120x80
-  const pad = 8;
-  const mx = WIDTH - mw - pad, my = pad + 14;
-  ctx.font = "bold 11px ui-monospace, Menlo, monospace";
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#f0e8d8";
-  ctx.fillText(FLOOR_NAMES[game.floor], WIDTH - pad, pad + 10);
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(10,9,16,0.75)";
-  ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
-  ctx.drawImage(miniMaps[game.floor], mx, my);
-  // bordure guirlande tricolore animée
+function drawSidebar(t) {
+  // panneau latéral : mini-carte de l'étage + état de l'enquête
+  const x0 = VIEW_W, w = SIDE_W;
+  const grad = ctx.createLinearGradient(x0, 0, WIDTH, 0);
+  grad.addColorStop(0, "#26121a");
+  grad.addColorStop(1, "#100a10");
+  ctx.fillStyle = grad;
+  ctx.fillRect(x0, 0, w, HEIGHT);
+  // guirlande tricolore sur le bord gauche du panneau
   const fest = ["#e65a5a", "#3aa050", "#fad250"];
-  for (let x = mx - 3, i = Math.floor(t / 600); x < mx + mw + 3; x += 6, i++) {
+  for (let y = 0, i = Math.floor(t / 600); y < HEIGHT; y += 10, i++) {
     ctx.fillStyle = fest[((i % 3) + 3) % 3];
-    ctx.fillRect(x, my - 3, 6, 2);
-    ctx.fillRect(x, my + mh + 1, 6, 2);
+    ctx.fillRect(x0, y, 3, 10);
+  }
+  ctx.strokeStyle = "#8a6d3b";
+  ctx.beginPath();
+  ctx.moveTo(x0 + 4.5, 0);
+  ctx.lineTo(x0 + 4.5, HEIGHT);
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.font = "bold 14px Georgia, 'Times New Roman', serif";
+  ctx.fillStyle = "#fad250";
+  ctx.fillText("3, rue Coli", x0 + w / 2, 24);
+  ctx.font = "11px ui-monospace, Menlo, monospace";
+  ctx.fillStyle = "#f0e8d8";
+  ctx.fillText(FLOOR_NAMES[game.floor], x0 + w / 2, 42);
+
+  // mini-carte (120x80) centrée, pièce actuelle surlignée
+  const mw = MAP_W * MINI_S, mh = MAP_H * MINI_S;
+  const mx = x0 + (w - mw) / 2, my = 56;
+  ctx.fillStyle = "rgba(8,7,12,0.85)";
+  ctx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
+  ctx.drawImage(miniMaps[game.floor], mx, my);
+  const room = game.room;
+  if (room) {
+    const [rx, ry, rw2, rh2] = room.r;
+    ctx.fillStyle = "rgba(250,210,80,0.25)";
+    ctx.fillRect(mx + rx * MINI_S, my + ry * MINI_S, rw2 * MINI_S, rh2 * MINI_S);
+    ctx.strokeStyle = "#fad250";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(mx + rx * MINI_S + 0.5, my + ry * MINI_S + 0.5,
+                   rw2 * MINI_S - 1, rh2 * MINI_S - 1);
+    ctx.lineWidth = 1;
   }
   // indices restants (or clignotant)
   const blink = 0.5 + 0.5 * Math.sin(t / 200);
@@ -1217,6 +1279,21 @@ function drawMinimap(t) {
   ctx.arc(px, py, pr + 2.5 + Math.sin(t / 300), 0, Math.PI * 2);
   ctx.stroke();
   ctx.lineWidth = 1;
+
+  // pièce actuelle + état de l'enquête
+  ctx.font = "bold 12px ui-monospace, Menlo, monospace";
+  ctx.fillStyle = "#78dc78";
+  ctx.fillText(room ? room.name : "", x0 + w / 2, my + mh + 22);
+  ctx.font = "11px ui-monospace, Menlo, monospace";
+  ctx.fillStyle = "#d8c9a0";
+  ctx.fillText(`Indices : ${game.journal.length}/${Object.keys(CLUES).length}`,
+               x0 + w / 2, my + mh + 44);
+  ctx.fillText(`Témoins : ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
+               x0 + w / 2, my + mh + 60);
+  ctx.fillStyle = "#9a94a8";
+  ctx.fillText("E fouiller · J journal", x0 + w / 2, my + mh + 82);
+  ctx.fillText("A déduire", x0 + w / 2, my + mh + 96);
+  ctx.textAlign = "left";
 }
 
 function drawStarGlow(g, cx, cy, t, r) {
@@ -1312,11 +1389,11 @@ function drawLighting(f, t, px, py) {
 }
 
 function drawVignette() {
-  const grad = ctx.createRadialGradient(WIDTH / 2, (HEIGHT - HUD_H) / 2, HEIGHT * 0.3, WIDTH / 2, (HEIGHT - HUD_H) / 2, HEIGHT * 0.75);
+  const grad = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.3, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.75);
   grad.addColorStop(0, "rgba(5,5,15,0)");
   grad.addColorStop(1, "rgba(5,5,15,0.45)");
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT - HUD_H);
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 }
 
 // ------------------------------------------------------------- personnages & animations
@@ -1558,6 +1635,10 @@ const game = {
   dialog: null,
   accuseIndex: 0,
   facing: 1,
+  room: null,
+  roomFloor: 0,
+  roomSwitch: 0,
+  view: null,
 };
 
 function reset() {
@@ -1573,6 +1654,10 @@ function reset() {
   game.dialog = null;
   game.accuseIndex = 0;
   game.facing = 1;
+  game.room = null;
+  game.roomFloor = 0;
+  game.roomSwitch = 0;
+  updateRoom();
 }
 
 function playerRect() {
@@ -1766,15 +1851,19 @@ function drawSuspects() {
   }
 }
 
-function drawLabels(camX, camY) {
-  // étiquettes en espace écran (sinon agrandies par le zoom)
+function drawLabels() {
+  // étiquettes des suspects présents DANS la pièce affichée (espace écran)
+  if (!game.view || !game.room) return;
+  const { s, ox, oy } = game.view;
+  const [rx, ry, rw, rh] = game.room.r;
   ctx.font = "12px ui-monospace, Menlo, monospace";
   ctx.textAlign = "center";
   for (const data of Object.values(SUSPECTS)) {
     if (data.floor !== game.floor) continue;
-    const cx = (data.pos[0] * TILE + 16 - camX) * ZOOM;
-    const cy = (data.pos[1] * TILE + 16 + 30 - camY) * ZOOM;
-    if (cx < -40 || cx > WIDTH + 40 || cy < 0 || cy > HEIGHT - HUD_H) continue;
+    const tx = data.pos[0], ty = data.pos[1];
+    if (tx < rx || tx >= rx + rw || ty < ry || ty >= ry + rh) continue;
+    const cx = ox + (tx * TILE + 16) * s;
+    const cy = oy + (ty * TILE + 34) * s;
     const label = data.name.split(" ")[0];
     ctx.fillStyle = "rgba(0,0,0,0.6)";
     ctx.fillText(label, cx + 1, cy + 1);
@@ -1790,10 +1879,10 @@ function drawHud() {
   grad.addColorStop(0, "#14121a");
   grad.addColorStop(1, "#0c0b12");
   ctx.fillStyle = grad;
-  ctx.fillRect(0, y0, WIDTH, HUD_H);
+  ctx.fillRect(0, y0, VIEW_W, HUD_H);
   // liseré guirlande tricolore (esprit Noël)
   const fest = ["#e65a5a", "#3aa050", "#fad250"];
-  for (let x = 0, i = 0; x < WIDTH; x += 24, i++) {
+  for (let x = 0, i = 0; x < VIEW_W; x += 24, i++) {
     ctx.fillStyle = fest[i % 3];
     ctx.fillRect(x, y0, 24, 2);
   }
@@ -1802,19 +1891,13 @@ function drawHud() {
   ctx.textAlign = "left";
   ctx.fillStyle = "#d8c9a0";
   ctx.fillText(`${FLOOR_NAMES[game.floor]} · ${zoneAt()}`, 10, y0 + 24);
-  ctx.fillStyle = COLORS.YELLOW;
-  ctx.textAlign = "right";
-  ctx.fillText(
-    `Indices : ${game.journal.length}/${Object.keys(CLUES).length}   Témoignages : ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
-    WIDTH - 10, y0 + 24
-  );
   ctx.textAlign = "left";
   ctx.fillStyle = "#9a94a8";
   ctx.fillText("E fouiller/parler   J journal   A déduire", 10, y0 + 50);
   if (game.banner && (game.state === "play" || game.state === "accuse")) {
     ctx.fillStyle = COLORS.GREEN;
     ctx.textAlign = "center";
-    ctx.fillText(game.banner, WIDTH / 2, y0 + 38);
+    ctx.fillText(game.banner, VIEW_W / 2, y0 + 38);
     ctx.textAlign = "left";
   }
 }
@@ -1823,7 +1906,7 @@ function drawPanel(title, lines, color) {
   ctx.fillStyle = "rgba(8,7,12,0.88)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT - HUD_H);
 
-  const bx = 30, by = 24, bw = WIDTH - 60, bh = HEIGHT - HUD_H - 48;
+  const bx = 30, by = 24, bw = VIEW_W - 60, bh = HEIGHT - HUD_H - 48;
   ctx.fillStyle = "#171310";
   ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = "#8a6d3b";
@@ -1849,11 +1932,25 @@ function drawPanel(title, lines, color) {
 function draw() {
   const t = Date.now();
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
-  const [camX, camY] = camPos();
+  updateRoom();
+  if (!game.room) {
+    game.room = { r: [0, 0, MAP_W, MAP_H], name: FLOOR_NAMES[game.floor] };
+    game.roomFloor = game.floor;
+  }
+  const view = roomView();
+  game.view = view;
+  const [rx, ry, rw, rh] = game.room.r;
 
-  // ---- monde (zoomé x3, caméra centrée sur l'enquêteur)
+  // fond des bandes noires autour de la pièce
+  ctx.fillStyle = "#0b0912";
+  ctx.fillRect(0, 0, VIEW_W, HEIGHT);
+
+  // ---- monde : uniquement la pièce courante (clip + zoom)
   ctx.save();
-  ctx.setTransform(ZOOM, 0, 0, ZOOM, -camX * ZOOM, -camY * ZOOM);
+  ctx.setTransform(view.s, 0, 0, view.s, view.ox, view.oy);
+  ctx.beginPath();
+  ctx.rect(rx * TILE, ry * TILE, rw * TILE, rh * TILE);
+  ctx.clip();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(bgCanvases[game.floor], 0, 0);
 
@@ -1871,10 +1968,17 @@ function draw() {
   drawLighting(game.floor, t, game.player.x + 10, game.player.y + 10);
   ctx.restore();
 
+  // transition douce lors d'un changement de pièce
+  const dt = t - (game.roomSwitch || 0);
+  if (dt < 260) {
+    ctx.fillStyle = `rgba(5,4,10,${Math.max(0, 1 - dt / 260)})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+
   // ---- interface (espace écran)
-  drawLabels(camX, camY);
+  drawLabels();
   drawVignette();
-  drawMinimap(t);
+  drawSidebar(t);
   drawHud();
 
   if (game.state === "dialog") {
@@ -1910,6 +2014,7 @@ function loop() {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);
     checkStairs();
+    updateRoom();
     // astuce près de l'escalier
     const [tx, ty] = playerTile();
     const onStair = (tx === STAIR_UP[0] && ty === STAIR_UP[1]) || (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1]);
