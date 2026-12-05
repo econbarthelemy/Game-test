@@ -721,12 +721,15 @@ def make_light_mask(r):
 
 
 def make_warm_glow(r):
-    glow = pygame.Surface((2 * r, 2 * r), pygame.SRCALPHA)
+    """Halo chaud pour blit additif : RGB pré-multiplié (l'alpha est ignoré
+    par BLEND_RGB_ADD), surface opaque."""
+    glow = pygame.Surface((2 * r, 2 * r))
     steps = 14
     for i in range(steps, 0, -1):
         frac = i / steps
-        alpha = int(40 * (1 - frac))
-        pygame.draw.circle(glow, (255, 170, 70, alpha), (r, r), max(1, int(r * frac)))
+        a = 40 * (1 - frac) / 255
+        col = (int(255 * a), int(170 * a), int(70 * a))
+        pygame.draw.circle(glow, col, (r, r), max(1, int(r * frac)))
     return glow
 
 
@@ -788,6 +791,87 @@ def wrap(text, width):
     if cur:
         lines.append(cur)
     return lines
+
+
+# ------------------------------------------------------------------ mini-carte & scintillements
+
+MINI_S = 4  # 4 px par tuile -> mini-carte 120x80
+
+
+def mini_tile_color(f, tx, ty):
+    if is_door_tile(f, tx, ty):
+        return (138, 109, 59)
+    if (tx, ty) in (STAIR_UP, STAIR_DOWN):
+        return (250, 210, 80)
+    if is_wall_tile(f, tx, ty):
+        border = f == 0 and (tx in (0, MAP_W - 1) or ty in (0, MAP_H - 1))
+        return (43, 90, 52) if border else (56, 51, 63)
+    name = zone_name_at(f, tx, ty)
+    if name == "Jardin":
+        return (223, 231, 240)
+    if name == "Cour":
+        return (141, 134, 122)
+    if name == "Toit":
+        return (38, 34, 48)
+    if name == "Salle de bain":
+        return (194, 206, 214)
+    if name in ("Couloir", "Palier"):
+        return (95, 92, 106)
+    if name in ("Cuisine", "Salle à manger"):
+        return (160, 132, 100)
+    if name in ("Grenier", "Salle de jeux"):
+        return (110, 82, 48)
+    return (122, 92, 58)
+
+
+def build_minimap(f):
+    m = pygame.Surface((MAP_W * MINI_S, MAP_H * MINI_S))
+    for ty in range(MAP_H):
+        for tx in range(MAP_W):
+            m.fill(mini_tile_color(f, tx, ty),
+                   (tx * MINI_S, ty * MINI_S, MINI_S, MINI_S))
+    return m
+
+
+_GLOW_CACHE = {}
+
+
+def color_glow(color, r):
+    """Petit halo additif réutilisable (ampoules, étoiles) : RGB pré-multiplié."""
+    key = (color, r)
+    if key in _GLOW_CACHE:
+        return _GLOW_CACHE[key]
+    s = pygame.Surface((2 * r, 2 * r))
+    for i in range(8, 0, -1):
+        frac = i / 8
+        a = 70 * (1 - frac) / 255
+        pygame.draw.circle(s, tuple(int(c * a) for c in color),
+                           (r, r), max(1, int(r * frac)))
+    _GLOW_CACHE[key] = s
+    return s
+
+
+def draw_twinkles(surf, floor, t):
+    """Esprit Noël : étoiles des sapins + ampoules des guirlandes qui scintillent."""
+    if floor == 0:
+        stars = [
+            (11.6 * TILE, 8.6 * TILE - 10 - 92 * 0.9, 16),
+            (3 * TILE + 16, 3 * TILE - 10 - 84 * 0.9, 14),
+            (26 * TILE + 16, 2 * TILE + 24 - 10 - 70 * 0.9, 12),
+            (2 * TILE + 16, 12 * TILE - 10 - 60 * 0.9, 12),
+            (27 * TILE + 16, 12 * TILE - 10 - 66 * 0.9, 12),
+        ]
+        for cx, cy, r in stars:
+            surf.blit(color_glow((255, 225, 130), int(r)),
+                      (cx - r, cy - r), special_flags=pygame.BLEND_RGB_ADD)
+    for gf, pts in GARLANDS:
+        if gf != floor:
+            continue
+        for i, (tx, ty) in enumerate(pts):
+            col = BULB_COLORS[(i + int(t * 2.2)) % len(BULB_COLORS)]
+            surf.blit(color_glow(col, 8),
+                      (tx * TILE + 16 - 8, ty * TILE + 10 - 8),
+                      special_flags=pygame.BLEND_RGB_ADD)
 
 
 
@@ -889,7 +973,7 @@ class Game:
         for f in (0, 1, 2):
             dark = pygame.Surface((WIDTH, WORLD_H), pygame.SRCALPHA)
             dark.fill((6, 6, 18, 205))
-            glow = pygame.Surface((WIDTH, WORLD_H), pygame.SRCALPHA)
+            glow = pygame.Surface((WIDTH, WORLD_H))
             for L in LIGHTS_F[f]:
                 (lx, ly), r = L["pos"], L["r"]
                 dark.blit(make_light_mask(r), (lx - r, ly - r),
@@ -899,6 +983,12 @@ class Game:
             self.darkness[f] = dark
             self.glows[f] = glow
         self.vignette = make_vignette()
+        # caméra immersive : vue zoomée x3 + monde hors écran + mini-carte
+        self.zoom = 3
+        self.view_w = math.ceil(WIDTH / self.zoom)
+        self.view_h = math.ceil(WORLD_H / self.zoom)
+        self.world = pygame.Surface((WIDTH, WORLD_H))
+        self.mini = [build_minimap(f) for f in (0, 1, 2)]
         self.flakes = [[random.random() * WIDTH, random.random() * WORLD_H,
                         random.random() * 40 + 18] for _ in range(110)]
         self.reset()
@@ -974,6 +1064,44 @@ class Game:
 
     # -- rendu --------------------------------------------------------------
 
+    def draw_minimap(self, t):
+        """Mini-carte de l'étage en haut à droite + positions animées."""
+        surf = self.screen
+        mw, mh = MAP_W * MINI_S, MAP_H * MINI_S   # 120x80
+        pad = 8
+        mx, my = WIDTH - mw - pad, pad + 14
+        lab = self.font_small.render(FLOOR_NAMES[self.floor], True, (240, 232, 216))
+        surf.blit(lab, (WIDTH - pad - lab.get_width(), pad))
+        pygame.draw.rect(surf, (10, 9, 16), (mx - 3, my - 3, mw + 6, mh + 6))
+        surf.blit(self.mini[self.floor], (mx, my))
+        # bordure guirlande tricolore animée
+        fest = [(230, 90, 90), (58, 160, 80), (250, 210, 80)]
+        x = mx - 3
+        i = int(t * 1.6)
+        while x < mx + mw + 3:
+            pygame.draw.rect(surf, fest[i % 3], (x, my - 3, 6, 2))
+            pygame.draw.rect(surf, fest[i % 3], (x, my + mh + 1, 6, 2))
+            x += 6
+            i += 1
+        # indices restants (carrés or)
+        for key, c in CLUES.items():
+            if key in self.clues_left and not c.get("decor"):
+                pygame.draw.rect(surf, (250, 210, 80),
+                                 (mx + c["pos"][0] * MINI_S - 1,
+                                  my + c["pos"][1] * MINI_S - 1, 6, 6))
+        # suspects (couleur de leurs habits)
+        for s in SUSPECTS.values():
+            if s["floor"] == self.floor:
+                pygame.draw.circle(surf, s["look"]["body"],
+                                   (mx + s["pos"][0] * MINI_S + 2,
+                                    my + s["pos"][1] * MINI_S + 2), 3)
+        # enquêteur : point blanc pulsant + anneau rouge
+        px = mx + self.player.rect.centerx / TILE * MINI_S
+        py = my + self.player.rect.centery / TILE * MINI_S
+        pr = max(2, int(2.6 + math.sin(t * 6)))
+        pygame.draw.circle(surf, (255, 255, 255), (int(px), int(py)), pr)
+        pygame.draw.circle(surf, (230, 90, 90), (int(px), int(py)), pr + 3, 1)
+
     def draw_panel(self, title, lines, color):
         box = pygame.Rect(120, 150, WIDTH - 240, 360)
         pygame.draw.rect(self.screen, (28, 24, 38), box, border_radius=10)
@@ -987,7 +1115,8 @@ class Game:
             y += 22
 
     def draw(self, t=0.0):
-        surf = self.screen
+        # le monde est rendu hors écran puis zoomé : vue immersive d'une salle
+        surf = self.world
         surf.blit(self.bgs[self.floor], (0, 0))
 
         # feu animé (cheminée du salon, RDC)
@@ -1020,31 +1149,62 @@ class Game:
                                  c["pos"][0] * TILE + TILE // 2,
                                  c["pos"][1] * TILE + TILE // 2)
 
-        # suspects + étiquette quand on approche
+        # suspects
         for s in SUSPECTS.values():
             if s["floor"] != self.floor:
                 continue
             cx, cy = s["pos"][0] * TILE + TILE // 2, s["pos"][1] * TILE + TILE // 2
             draw_character(surf, cx, cy, s["look"],
                            1 if self.player.rect.centerx > cx else -1)
-            if self.near(s["pos"]):
-                lbl = self.font_small.render(s["name"] + " (E)", True, (255, 240, 200))
-                rect = lbl.get_rect(center=(cx, cy - 34))
-                bg = rect.inflate(10, 6)
-                pygame.draw.rect(surf, (20, 18, 26), bg, border_radius=5)
-                surf.blit(lbl, rect)
 
         # enquêteur
         draw_player(surf, self.player)
 
-        # éclairage nocturne
+        # esprit Noël : étoiles + guirlandes scintillantes
+        draw_twinkles(surf, self.floor, t)
+
+        # éclairage nocturne (+ torche autour de l'enquêteur)
         surf.blit(self.glows[self.floor], (0, 0), special_flags=pygame.BLEND_RGB_ADD)
-        surf.blit(self.darkness[self.floor], (0, 0))
-        surf.blit(self.vignette, (0, 0))
+        px, py = self.player.rect.center
+        dark = self.darkness[self.floor].copy()
+        torch = 140
+        dark.blit(make_light_mask(torch), (px - torch, py - torch),
+                  special_flags=pygame.BLEND_RGBA_SUB)
+        surf.blit(dark, (0, 0))
+
+        # caméra : on découpe la zone autour de l'enquêteur et on zoome x3
+        cam_x = int(max(0, min(WIDTH - self.view_w, px - self.view_w / 2)))
+        cam_y = int(max(0, min(WORLD_H - self.view_h, py - self.view_h / 2)))
+        region = surf.subsurface((cam_x, cam_y, self.view_w, self.view_h))
+        scaled = pygame.transform.smoothscale(region, (WIDTH, WORLD_H))
+        self.screen.blit(scaled, (0, 0))
+        self.screen.blit(self.vignette, (0, 0))
+
+        # étiquettes des suspects proches (espace écran, sinon zoomées)
+        for s in SUSPECTS.values():
+            if s["floor"] != self.floor or not self.near(s["pos"]):
+                continue
+            sx = (s["pos"][0] * TILE + TILE // 2 - cam_x) * self.zoom
+            sy = (s["pos"][1] * TILE - cam_y) * self.zoom - 26
+            lbl = self.font_small.render(s["name"] + " (E)", True, (255, 240, 200))
+            rect = lbl.get_rect(center=(sx, sy))
+            bg = rect.inflate(10, 6)
+            pygame.draw.rect(self.screen, (20, 18, 26), bg, border_radius=5)
+            self.screen.blit(lbl, rect)
+
+        self.draw_minimap(t)
 
         # HUD
+        surf = self.screen
         pygame.draw.rect(surf, (16, 14, 22), (0, WORLD_H, WIDTH, HUD_H))
-        pygame.draw.line(surf, (90, 70, 50), (0, WORLD_H), (WIDTH, WORLD_H), 2)
+        # liseré guirlande tricolore (esprit Noël)
+        fest = [(230, 90, 90), (58, 160, 80), (250, 210, 80)]
+        x = 0
+        i = int(t * 2)
+        while x < WIDTH:
+            pygame.draw.rect(surf, fest[i % 3], (x, WORLD_H, 24, 2))
+            x += 24
+            i += 1
         surf.blit(self.font.render(
             f"{FLOOR_NAMES[self.floor]} · {self.zone_at()}", True,
             (240, 225, 190)), (12, WORLD_H + 8))

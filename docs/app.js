@@ -1118,6 +1118,151 @@ buildBackground(0);
 buildBackground(1);
 buildBackground(2);
 
+// --------------------------------------------- caméra immersive & mini-carte
+
+const ZOOM = 3;
+const VIEW_W = Math.ceil(WIDTH / ZOOM);              // 320 px monde visibles
+const VIEW_H = Math.ceil((HEIGHT - HUD_H) / ZOOM);   // ~214 px
+
+function camPos() {
+  const px = game.player.x + game.player.w / 2;
+  const py = game.player.y + game.player.h / 2;
+  const cx = Math.max(0, Math.min(WIDTH - VIEW_W, px - VIEW_W / 2));
+  const cy = Math.max(0, Math.min(HEIGHT - HUD_H - VIEW_H, py - VIEW_H / 2));
+  return [Math.round(cx), Math.round(cy)];
+}
+
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+const MINI_S = 4; // 4 px par tuile -> mini-carte 120x80
+
+function miniTileColor(f, tx, ty) {
+  if (isDoorTileF(f, tx, ty)) return "#8a6d3b";
+  if ((tx === STAIR_UP[0] && ty === STAIR_UP[1]) ||
+      (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1])) return "#fad250";
+  if (isWallTileF(f, tx, ty)) return isBorderHedge(f, tx, ty) ? "#2b5a34" : "#38333f";
+  const zn = zoneNameAt(f, tx, ty);
+  if (zn === "Jardin") return "#dfe7f0";
+  if (zn === "Cour") return "#8d867a";
+  if (zn === "Toit") return "#262230";
+  if (zn === "Salle de bain") return "#c2ced6";
+  if (zn === "Couloir" || zn === "Palier") return "#5f5c6a";
+  if (zn === "Cuisine" || zn === "Salle à manger") return "#a08464";
+  if (zn === "Grenier" || zn === "Salle de jeux") return "#6e5230";
+  return "#7a5c3a";
+}
+
+function buildMinimap(f) {
+  const c = document.createElement("canvas");
+  c.width = MAP_W * MINI_S;
+  c.height = MAP_H * MINI_S;
+  const g = c.getContext("2d");
+  for (let ty = 0; ty < MAP_H; ty++) {
+    for (let tx = 0; tx < MAP_W; tx++) {
+      g.fillStyle = miniTileColor(f, tx, ty);
+      g.fillRect(tx * MINI_S, ty * MINI_S, MINI_S, MINI_S);
+    }
+  }
+  return c;
+}
+
+const miniMaps = [buildMinimap(0), buildMinimap(1), buildMinimap(2)];
+
+function drawMinimap(t) {
+  const mw = MAP_W * MINI_S, mh = MAP_H * MINI_S; // 120x80
+  const pad = 8;
+  const mx = WIDTH - mw - pad, my = pad + 14;
+  ctx.font = "bold 11px ui-monospace, Menlo, monospace";
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#f0e8d8";
+  ctx.fillText(FLOOR_NAMES[game.floor], WIDTH - pad, pad + 10);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(10,9,16,0.75)";
+  ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
+  ctx.drawImage(miniMaps[game.floor], mx, my);
+  // bordure guirlande tricolore animée
+  const fest = ["#e65a5a", "#3aa050", "#fad250"];
+  for (let x = mx - 3, i = Math.floor(t / 600); x < mx + mw + 3; x += 6, i++) {
+    ctx.fillStyle = fest[((i % 3) + 3) % 3];
+    ctx.fillRect(x, my - 3, 6, 2);
+    ctx.fillRect(x, my + mh + 1, 6, 2);
+  }
+  // indices restants (or clignotant)
+  const blink = 0.5 + 0.5 * Math.sin(t / 200);
+  for (const [key, c] of Object.entries(CLUES)) {
+    if (!game.cluesLeft.has(key) || c.decor) continue;
+    ctx.fillStyle = hexA("#fad250", 0.4 + 0.6 * blink);
+    ctx.fillRect(mx + c.pos[0] * MINI_S - 1, my + c.pos[1] * MINI_S - 1, 6, 6);
+  }
+  // suspects (couleur de leurs habits)
+  for (const s of Object.values(SUSPECTS)) {
+    if (s.floor !== game.floor) continue;
+    ctx.fillStyle = s.look.body;
+    ctx.beginPath();
+    ctx.arc(mx + s.pos[0] * MINI_S + 2, my + s.pos[1] * MINI_S + 2, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // enquêteur : point blanc pulsant + anneau rouge
+  const px = mx + ((game.player.x + 10) / TILE) * MINI_S;
+  const py = my + ((game.player.y + 10) / TILE) * MINI_S;
+  const pr = 2.6 + Math.sin(t / 150);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#e65a5a";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(px, py, pr + 2.5 + Math.sin(t / 300), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+}
+
+function drawStarGlow(g, cx, cy, t, r) {
+  const pulse = 0.6 + 0.4 * Math.sin(t / 350);
+  const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+  grad.addColorStop(0, `rgba(255,225,130,${0.5 * pulse})`);
+  grad.addColorStop(1, "rgba(255,225,130,0)");
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = `rgba(255,240,180,${0.8 * pulse})`;
+  g.lineWidth = 1.2;
+  const l = 5 + 3 * pulse;
+  g.beginPath();
+  g.moveTo(cx - l, cy); g.lineTo(cx + l, cy);
+  g.moveTo(cx, cy - l); g.lineTo(cx, cy + l);
+  g.stroke();
+  g.lineWidth = 1;
+}
+
+function drawTwinkles(g, t) {
+  g.globalCompositeOperation = "lighter";
+  if (game.floor === 0) {
+    // étoiles scintillantes au sommet des sapins (salon + jardin)
+    drawStarGlow(g, 11.6 * TILE, 8.6 * TILE - 10 - 92 * 0.9, t, 16);
+    drawStarGlow(g, 3 * TILE + 16, 3 * TILE - 10 - 84 * 0.9, t, 14);
+    drawStarGlow(g, 26 * TILE + 16, 2 * TILE + 24 - 10 - 70 * 0.9, t, 12);
+    drawStarGlow(g, 2 * TILE + 16, 12 * TILE - 10 - 60 * 0.9, t, 12);
+    drawStarGlow(g, 27 * TILE + 16, 12 * TILE - 10 - 66 * 0.9, t, 12);
+  }
+  // halos colorés autour des ampoules des guirlandes
+  for (const gar of GARLANDS) {
+    if (gar.floor !== game.floor) continue;
+    gar.pts.forEach(([x, y], i) => {
+      const col = BULB_COLORS[(i + Math.floor(t / 450)) % BULB_COLORS.length];
+      const bx = x * TILE + 16, by = y * TILE + 10;
+      const r = 7 + 3 * Math.sin(t / 300 + i * 1.3);
+      const grad = g.createRadialGradient(bx, by, 0, bx, by, r);
+      grad.addColorStop(0, hexA(col, 0.4));
+      grad.addColorStop(1, hexA(col, 0));
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+    });
+  }
+  g.globalCompositeOperation = "source-over";
+}
+
 // ------------------------------------------------------------- éclairage
 
 const lightCanvas = document.createElement("canvas");
@@ -1617,17 +1762,26 @@ document.querySelectorAll("[data-key]").forEach((btn) => {
 function drawSuspects() {
   for (const data of Object.values(SUSPECTS)) {
     if (data.floor !== game.floor) continue;
-    const cx = data.pos[0] * TILE + 16, cy = data.pos[1] * TILE + 16;
-    drawCharacter(ctx, cx, cy, data.look, 0);
-    ctx.font = "12px ui-monospace, Menlo, monospace";
-    ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    const label = data.name.split(" ")[0];
-    ctx.fillText(label, cx + 1, cy + 24);
-    ctx.fillStyle = "#f0e8d8";
-    ctx.fillText(label, cx, cy + 23);
-    ctx.textAlign = "left";
+    drawCharacter(ctx, data.pos[0] * TILE + 16, data.pos[1] * TILE + 16, data.look, 0);
   }
+}
+
+function drawLabels(camX, camY) {
+  // étiquettes en espace écran (sinon agrandies par le zoom)
+  ctx.font = "12px ui-monospace, Menlo, monospace";
+  ctx.textAlign = "center";
+  for (const data of Object.values(SUSPECTS)) {
+    if (data.floor !== game.floor) continue;
+    const cx = (data.pos[0] * TILE + 16 - camX) * ZOOM;
+    const cy = (data.pos[1] * TILE + 16 + 30 - camY) * ZOOM;
+    if (cx < -40 || cx > WIDTH + 40 || cy < 0 || cy > HEIGHT - HUD_H) continue;
+    const label = data.name.split(" ")[0];
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillText(label, cx + 1, cy + 1);
+    ctx.fillStyle = "#f0e8d8";
+    ctx.fillText(label, cx, cy);
+  }
+  ctx.textAlign = "left";
 }
 
 function drawHud() {
@@ -1637,8 +1791,12 @@ function drawHud() {
   grad.addColorStop(1, "#0c0b12");
   ctx.fillStyle = grad;
   ctx.fillRect(0, y0, WIDTH, HUD_H);
-  ctx.fillStyle = "#8a6d3b";
-  ctx.fillRect(0, y0, WIDTH, 2);
+  // liseré guirlande tricolore (esprit Noël)
+  const fest = ["#e65a5a", "#3aa050", "#fad250"];
+  for (let x = 0, i = 0; x < WIDTH; x += 24, i++) {
+    ctx.fillStyle = fest[i % 3];
+    ctx.fillRect(x, y0, 24, 2);
+  }
 
   ctx.font = "14px ui-monospace, Menlo, monospace";
   ctx.textAlign = "left";
@@ -1691,9 +1849,16 @@ function drawPanel(title, lines, color) {
 function draw() {
   const t = Date.now();
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
+  const [camX, camY] = camPos();
+
+  // ---- monde (zoomé x3, caméra centrée sur l'enquêteur)
+  ctx.save();
+  ctx.setTransform(ZOOM, 0, 0, ZOOM, -camX * ZOOM, -camY * ZOOM);
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(bgCanvases[game.floor], 0, 0);
 
   drawGarlands(ctx, t);
+  drawTwinkles(ctx, t);
   drawFireAnim(ctx, t);
   drawSnow(ctx, t);
   drawFish(ctx, t);
@@ -1704,7 +1869,12 @@ function draw() {
   drawPlayer(ctx, game.player, game.facing);
 
   drawLighting(game.floor, t, game.player.x + 10, game.player.y + 10);
+  ctx.restore();
+
+  // ---- interface (espace écran)
+  drawLabels(camX, camY);
   drawVignette();
+  drawMinimap(t);
   drawHud();
 
   if (game.state === "dialog") {

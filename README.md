@@ -26,6 +26,16 @@ côté, guirlandes, sapin, cheminée, neige…
   **automatique**, montée et descente
 - **ÉCHAP** : quitter, **R** : rejouer
 
+### Vue immersive & mini-carte
+
+- L'écran principal montre une **vue zoomée ×3** qui suit l'enquêteur :
+  on découvre la pièce dans laquelle on marche, en gros plan.
+- Une **mini-carte de l'étage** (plan coloré) reste affichée en haut à droite :
+  point blanc pulsant = enquêteur, points de couleur = suspects, carrés or =
+  indices restants, bordure guirlande tricolore animée.
+- Esprit Noël : étoiles des sapins et ampoules des guirlandes qui
+  **scintillent**, liseré tricolore sous le HUD, torches et lampes chaudes.
+
 6 suspects, 6 indices, 3 étages (rez-de-chaussée, 1er étage, grenier).
 Recoupez les témoignages avec les indices, puis désignez le lieu où se
 cachent les poissons. Une mauvaise déduction termine la partie.
