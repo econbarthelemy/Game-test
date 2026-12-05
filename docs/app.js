@@ -1627,6 +1627,7 @@ const game = {
   player: { x: START[0] * TILE + 6, y: START[1] * TILE + 6, w: 20, h: 20, speed: 3 },
   floor: 0,
   stairLock: false,
+  lastDy: 0,
   cluesLeft: new Set(Object.keys(CLUES)),
   journal: [],
   heard: new Set(),
@@ -1646,6 +1647,7 @@ function reset() {
   game.player.y = START[1] * TILE + 6;
   game.floor = 0;
   game.stairLock = false;
+  game.lastDy = 0;
   game.cluesLeft = new Set(Object.keys(CLUES));
   game.journal = [];
   game.heard = new Set();
@@ -1672,6 +1674,7 @@ function movePlayer(dx, dy) {
   const solids = solidsF[game.floor];
   const p = game.player;
   if (dx !== 0) game.facing = dx;
+  game.lastDy = dy; // 0 quand on marche horizontalement : l'escalier ne se déclenche qu'à la verticale
   p.x += dx * p.speed;
   for (const s of solids) {
     if (intersects(playerRect(), { x: s[0], y: s[1], w: s[2], h: s[3] })) {
@@ -1692,22 +1695,25 @@ function playerTile() {
   return [Math.floor((game.player.x + 10) / TILE), Math.floor((game.player.y + 10) / TILE)];
 }
 
-// Escalier automatique : marcher sur les tuiles (16,8)/(16,9) change d'étage.
+// Escalier automatique directionnel : le volier est orienté nord-sud.
+// Marcher vers le NORD dans l'escalier = monter, vers le SUD = descendre.
+// Résout le « ping-pong » : depuis le palier du 1er, marcher vers le sud
+// descend bien au rez-de-chaussée au lieu de rebondir vers le 2e étage.
 function checkStairs() {
   const [tx, ty] = playerTile();
-  const onUp = tx === STAIR_UP[0] && ty === STAIR_UP[1];
-  const onDown = tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1];
-  if (!onUp && !onDown) {
+  const onStair = tx === STAIR_UP[0] && (ty === STAIR_UP[1] || ty === STAIR_DOWN[1]);
+  if (onStair && !game.stairLock) {
+    if (game.lastDy < 0 && game.floor < 2) {
+      game.floor += 1;
+      game.stairLock = true;
+      game.banner = "Vous montez… " + FLOOR_NAMES[game.floor];
+    } else if (game.lastDy > 0 && game.floor > 0) {
+      game.floor -= 1;
+      game.stairLock = true;
+      game.banner = "Vous descendez… " + FLOOR_NAMES[game.floor];
+    }
+  } else if (!onStair) {
     game.stairLock = false;
-    return;
-  }
-  if (game.stairLock) return;
-  if (onUp && game.floor < 2) {
-    game.floor += 1;
-    game.stairLock = true;
-  } else if (onDown && game.floor > 0) {
-    game.floor -= 1;
-    game.stairLock = true;
   }
 }
 

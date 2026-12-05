@@ -103,23 +103,34 @@ G.movePlayer(1, 0);
 assert(G.game.player.x > x0, "déplacement vers la droite");
 G.pressed.delete("ArrowRight");
 
-// escalier : montée automatique
+// escalier directionnel : marcher vers le NORD = monter, vers le SUD = descendre
 G.game.player.x = 16 * 32 + 6; G.game.player.y = 8 * 32 + 6;
+G.game.lastDy = -1;
 G.checkStairs();
-assert(G.game.floor === 1 && G.game.stairLock === true, "marcher sur l'escalier -> 1er étage (auto)");
+assert(G.game.floor === 1 && G.game.stairLock === true, "marcher vers le nord dans l'escalier -> 1er étage");
 G.game.player.x = 15 * 32 + 6; // on quitte la marche
 G.checkStairs();
 assert(G.game.stairLock === false, "verrou d'escalier relâché en quittant la marche");
-// escalier : descente
-G.game.player.x = 16 * 32 + 6; G.game.player.y = 9 * 32 + 6;
+// descente depuis le palier du 1er : on marche vers le sud (cas du ping-pong corrigé)
+G.game.player.x = 16 * 32 + 6; G.game.player.y = 8 * 32 + 6; // tuile STAIR_UP
+G.game.lastDy = 1;
 G.checkStairs();
-assert(G.game.floor === 0, "marche descendante -> retour au rez-de-chaussée");
+assert(G.game.floor === 0, "du 1er étage, marcher vers le sud -> retour au rez-de-chaussée (ping-pong corrigé)");
+// descente via la tuile STAIR_DOWN
+G.game.player.x = 15 * 32 + 6; // on quitte d'abord la marche (relâche le verrou)
+G.checkStairs();
+G.game.floor = 1;
+G.game.player.x = 16 * 32 + 6; G.game.player.y = 9 * 32 + 6; // tuile STAIR_DOWN
+G.game.lastDy = 1;
+G.checkStairs();
+assert(G.game.floor === 0, "marche vers le sud sur la tuile basse -> rez-de-chaussée");
 // pas de dépassement au 2e étage
 G.game.floor = 2;
 G.game.player.x = 16 * 32 + 6; G.game.player.y = 8 * 32 + 6;
+G.game.lastDy = -1;
 G.checkStairs();
-assert(G.game.floor === 2, "au 2e étage, la marche montante ne fait rien");
-G.checkStairs();
+assert(G.game.floor === 2, "au 2e étage, marcher vers le nord ne fait rien");
+G.game.lastDy = 0;
 G.game.floor = 0;
 
 // indice (seau, étage 0)

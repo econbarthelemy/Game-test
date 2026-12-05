@@ -22,8 +22,9 @@ côté, guirlandes, sapin, cheminée, neige…
 - **E** : fouiller les indices et interroger les 6 personnes
 - **J** : journal d'enquête
 - **A** : déduire — choisir un **lieu** parmi les cachettes possibles
-- **Marchez sur l'escalier** (au centre du palier) : changement d'étage
-  **automatique**, montée et descente
+- **Escalier directionnel** : marchez vers le **nord** dans l'escalier pour
+  **monter**, vers le **sud** pour **descendre** (traverser à l'horizontale ne
+  fait rien) — toutes les pièces des 3 étages restent accessibles
 - **ÉCHAP** : quitter, **R** : rejouer
 
 ### Une pièce à la fois & panneau latéral
@@ -83,7 +84,8 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 54 assertions (logique, escalier, reachabilité BFS)
+node test_web.js           # 55 assertions (logique, escalier directionnel, reachabilité BFS)
+node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py
 ```

@@ -939,8 +939,12 @@ class Player:
     def __init__(self):
         self.rect = pygame.Rect(START[0] * TILE + 6, START[1] * TILE + 6, 20, 20)
         self.facing = "down"
+        self.last_dy = 0
 
     def move(self, dx, dy, solids):
+        # last_dy : sens du déplacement en cours (0 = horizontal) —
+        # l'escalier ne se déclenche qu'à la verticale.
+        self.last_dy = -1 if dy < 0 else (1 if dy > 0 else 0)
         if dx and dy:
             f = 0.7071
             dx, dy = dx * f, dy * f
@@ -1075,17 +1079,20 @@ class Game:
         self.banner = "Rien à fouiller ici."
 
     def check_stairs(self):
+        """Escalier directionnel : marcher vers le nord = monter, vers le sud = descendre."""
         tx = self.player.rect.centerx // TILE
         ty = self.player.rect.centery // TILE
-        if (tx, ty) == STAIR_UP and self.floor < 2 and not self.stair_lock:
-            self.floor += 1
-            self.stair_lock = True
-            self.banner = "Vous montez… " + FLOOR_NAMES[self.floor]
-        elif (tx, ty) == STAIR_DOWN and self.floor > 0 and not self.stair_lock:
-            self.floor -= 1
-            self.stair_lock = True
-            self.banner = "Vous descendez… " + FLOOR_NAMES[self.floor]
-        elif (tx, ty) not in (STAIR_UP, STAIR_DOWN):
+        on_stair = (tx, ty) in (STAIR_UP, STAIR_DOWN)
+        if on_stair and not self.stair_lock:
+            if self.player.last_dy < 0 and self.floor < 2:
+                self.floor += 1
+                self.stair_lock = True
+                self.banner = "Vous montez… " + FLOOR_NAMES[self.floor]
+            elif self.player.last_dy > 0 and self.floor > 0:
+                self.floor -= 1
+                self.stair_lock = True
+                self.banner = "Vous descendez… " + FLOOR_NAMES[self.floor]
+        elif not on_stair:
             self.stair_lock = False
 
     def accuse(self):
@@ -1407,7 +1414,7 @@ class Game:
                 tx = self.player.rect.centerx // TILE
                 ty = self.player.rect.centery // TILE
                 if (tx, ty) in (STAIR_UP, STAIR_DOWN) and not self.stair_lock:
-                    self.banner = "Marchez sur l'escalier pour changer d'étage."
+                    self.banner = "Marchez vers le nord pour monter, vers le sud pour descendre."
             self.draw(t)
         pygame.quit()
 

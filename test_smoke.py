@@ -43,20 +43,29 @@ def main():
     assert game.player.rect.centery < start_y, "le joueur avance vers le nord"
     assert game.zone_at() in ("Cour", "Hall", "Salon", "Rez-de-chaussée")
 
-    # Escalier automatique : marche (16,8) -> monte ; (16,9) -> descend
+    # Escalier directionnel : marcher vers le nord = monter, vers le sud = descendre
     teleport(game, STAIR_UP, 0)
+    game.player.last_dy = -1
     game.check_stairs()
-    assert game.floor == 1 and game.stair_lock, "montée automatique"
+    assert game.floor == 1 and game.stair_lock, "montée automatique (direction nord)"
     game.player.rect.center = (10 * TILE + 16, 10 * TILE + 16)  # quitte les marches
     game.check_stairs()
     assert not game.stair_lock, "verrou relâché en quittant les marches"
-    teleport(game, STAIR_DOWN, 1)
-    game.check_stairs()
-    assert game.floor == 0, "descente automatique"
+    # ping-pong corrigé : depuis le palier du 1er, marcher vers le SUD descend
     teleport(game, STAIR_UP, 1)
+    game.player.last_dy = 1
     game.check_stairs()
-    assert game.floor == 2, "montée jusqu'au grenier"
+    assert game.floor == 0, "du 1er étage, marcher vers le sud -> rez-de-chaussée"
+    teleport(game, STAIR_DOWN, 1)
+    game.player.last_dy = 1
+    game.check_stairs()
+    assert game.floor == 0, "descente automatique (direction sud)"
+    teleport(game, STAIR_UP, 1)
+    game.player.last_dy = -1
+    game.check_stairs()
+    assert game.floor == 2, "montée jusqu'au grenier (direction nord)"
     game.floor = 0
+    game.player.last_dy = 0
 
     # Fouille : téléport sur chaque indice, tous trouvés
     for key_name, data in CLUES.items():
