@@ -1265,58 +1265,34 @@ class Game:
                   special_flags=pygame.BLEND_RGBA_SUB)
         surf.blit(dark, (0, 0))
 
-        # ---- une pièce à la fois : cadrage de la pièce courante
+        # ---- vue d'ensemble : TOUT l'étage est visible, la caméra suit l'enquêteur
         if self.room is None:
             self.room = (0, 0, MAP_W, MAP_H)
             self.room_name = FLOOR_NAMES[self.floor]
             self.room_floor = self.floor
-        rx, ry, rw, rh = self.room
-        rwpx, rhpx = rw * TILE, rh * TILE
-        # caméra immersive : elle suit l'enquêteur (zoom ~3x, fenêtre ~8x6,5 tuiles),
-        # bornée aux bords de la pièce ; une pièce plus petite est centrée.
-        s = min(VIEW_W / (8 * TILE), VIEW_H / (6.5 * TILE))
+        s = 1.0  # échelle native : on voit les pièces autour de soi
 
-        # lissage : la caméra rattrape le joueur en douceur (et se cale à chaque pièce)
-        room_key = (self.room_floor, self.room)
+        # lissage : la caméra suit l'enquêteur en douceur (et se cale à chaque étage)
         cam = getattr(self, "cam", None)
-        if cam is None or getattr(self, "cam_room", None) != room_key:
+        if cam is None or getattr(self, "cam_floor", None) != self.floor:
             cam = self.cam = [float(px), float(py)]
-            self.cam_room = room_key
+            self.cam_floor = self.floor
         cam[0] += (px - cam[0]) * 0.14
         cam[1] += (py - cam[1]) * 0.14
 
-        def axis(room0, room_px, view_px, p):
-            """Retourne (début crop, taille crop, offset écran) pour un axe."""
-            if room_px * s <= view_px:
-                return room0, room_px, (view_px - room_px * s) / 2
-            crop_sz = view_px / s
-            crop0 = min(max(p - crop_sz / 2, room0), room0 + room_px - crop_sz)
-            return crop0, crop_sz, 0
-
-        cx0, cw, ox = axis(rx * TILE, rwpx, VIEW_W, cam[0])
-        cy0, ch, oy = axis(ry * TILE, rhpx, VIEW_H, cam[1])
-        # bandes noires autour de la pièce
+        cx0 = min(max(cam[0] - VIEW_W / 2, 0), MAP_W * TILE - VIEW_W)
+        cy0 = min(max(cam[1] - VIEW_H / 2, 0), MAP_H * TILE - VIEW_H)
+        ox, oy = 0, 0
         self.screen.fill((11, 9, 18), (0, 0, VIEW_W, HEIGHT))
-        region = surf.subsurface((int(cx0), int(cy0),
-                                  max(1, int(round(cw))), max(1, int(round(ch)))))
-        scaled = pygame.transform.smoothscale(
-            region, (max(1, int(round(cw * s))), max(1, int(round(ch * s)))))
-        self.screen.blit(scaled, (int(ox), int(oy)))
+        region = surf.subsurface((int(cx0), int(cy0), VIEW_W, VIEW_H))
+        self.screen.blit(region, (0, 0))
         self.screen.blit(self.vignette, (0, 0), (0, 0, VIEW_W, WORLD_H))
-
-        # transition douce lors d'un changement de pièce
-        dt = (pygame.time.get_ticks() - self.room_switch) / 1000.0
-        if 0 <= dt < 0.26:
-            self.fade.set_alpha(int(255 * (1 - dt / 0.26)))
-            self.screen.blit(self.fade, (0, 0))
 
         # étiquettes des suspects présents dans la pièce (espace écran)
         for s_ in SUSPECTS.values():
             if s_["floor"] != self.floor or not self.near(s_["pos"]):
                 continue
             tx_, ty_ = s_["pos"]
-            if not (rx <= tx_ < rx + rw and ry <= ty_ < ry + rh):
-                continue
             sx = ox + (tx_ * TILE + TILE // 2 - cx0) * s
             sy = oy + (ty_ * TILE - cy0) * s - 26
             lbl = self.font_small.render(s_["name"] + " (E)", True, (255, 240, 200))

@@ -42,17 +42,15 @@ côté, guirlandes, sapin, cheminée, neige…
   fait rien) — toutes les pièces des 3 étages restent accessibles
 - **ÉCHAP** : quitter, **R** : rejouer
 
-### Une pièce à la fois & panneau latéral
+### Vue d'ensemble & panneau latéral
 
-- L'écran principal montre **UNE SEULE PIÈCE à la fois**, agrandie pour
-  remplir la vue (style aventures classiques). On franchit une porte →
-  **transition fondue** vers la pièce suivante.
+- **Tout l'étage est visible** : on voit les pièces autour de soi, les murs,
+  les portes à franchir et les suspects en face — impossible de se perdre.
+- La **caméra suit l'enquêteur** en douceur : l'écran défile quand on marche.
 - **Panneau latéral droit** : mini-carte de l'étage avec la **pièce actuelle
   surlignée en or**, point blanc pulsant = enquêteur, points de couleur =
   suspects, carrés or = indices restants, + compteurs (indices, témoins)
   et nom de la pièce où l'on se trouve.
-- Chaque pièce a son propre cadrage : le salon apparaît en très gros,
-  le long couloir en bande horizontale, la cour en panorama.
 - Esprit Noël : étoiles des sapins et ampoules des guirlandes qui
   **scintillent**, liseré guirlande tricolore, torches et lampes chaudes.
 
@@ -67,7 +65,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=9
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=10
 ```
 
 Sur iPhone :
@@ -80,7 +78,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 `http://localhost:8080`. Contrôles tactiles sur iPhone (croix directionnelle
 + boutons Fouiller / Journal / Déduire) ; clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=9`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=10`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)

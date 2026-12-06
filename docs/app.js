@@ -1178,32 +1178,22 @@ function updateRoom() {
 }
 
 function roomView() {
-  // caméra immersive : elle SUIT l'enquêteur (zoom ~3x, fenêtre ~8 x 6,5 tuiles),
-  // bornée aux bords de la pièce ; une pièce plus petite que la fenêtre est centrée.
-  const [rx, ry, rw, rh] = game.room.r;
-  const rwpx = rw * TILE, rhpx = rh * TILE;
-  const s = Math.min(VIEW_W / (8 * TILE), VIEW_H / (6.5 * TILE));
+  // vue d'ensemble : TOUT l'étage est visible, la caméra suit l'enquêteur
+  // (défilement doux quand on marche ; on voit les pièces autour de soi)
+  const s = 1;
   const px = game.player.x + 10, py = game.player.y + 10;
-  // lissage : la caméra rattrape le joueur en douceur (et se cale à chaque pièce)
-  const roomKey = game.room.r.join(",");
-  if (!game.cam || game.camRoom !== roomKey) {
+  if (!game.cam || game.camFloor !== game.floor) {
     game.cam = { x: px, y: py };
-    game.camRoom = roomKey;
+    game.camFloor = game.floor;
   }
   game.cam.x += (px - game.cam.x) * 0.14;
   game.cam.y += (py - game.cam.y) * 0.14;
-  let ox = VIEW_W / 2 - game.cam.x * s;
-  let oy = VIEW_H / 2 - game.cam.y * s;
-  // ne jamais montrer au-delà des bords de la pièce (bornes : bord droit/gauche
-  // de la pièce aligné au bord de l'écran ; la pièce étant plus large que la
-  // fenêtre, l'intervalle [VIEW_W - droit, -gauche] est non vide)
-  ox = Math.max(ox, VIEW_W - (rx + rw) * TILE * s);
-  ox = Math.min(ox, -rx * TILE * s);
-  oy = Math.max(oy, VIEW_H - (ry + rh) * TILE * s);
-  oy = Math.min(oy, -ry * TILE * s);
-  // pièce plus petite que la fenêtre : on la centre
-  if (rwpx * s <= VIEW_W) ox = (VIEW_W - rwpx * s) / 2 - rx * TILE * s;
-  if (rhpx * s <= VIEW_H) oy = (VIEW_H - rhpx * s) / 2 - ry * TILE * s;
+  let ox = VIEW_W / 2 - game.cam.x;
+  ox = Math.min(ox, 0);
+  ox = Math.max(ox, VIEW_W - MAP_W * TILE);
+  let oy = VIEW_H / 2 - game.cam.y;
+  oy = Math.min(oy, 0);
+  oy = Math.max(oy, VIEW_H - MAP_H * TILE);
   return { s, ox, oy };
 }
 
@@ -1898,15 +1888,13 @@ function drawSuspects() {
 
 function drawLabels() {
   // étiquettes des suspects présents DANS la pièce affichée (espace écran)
-  if (!game.view || !game.room) return;
+  if (!game.view) return;
   const { s, ox, oy } = game.view;
-  const [rx, ry, rw, rh] = game.room.r;
   ctx.font = "12px ui-monospace, Menlo, monospace";
   ctx.textAlign = "center";
   for (const data of Object.values(SUSPECTS)) {
     if (data.floor !== game.floor) continue;
     const tx = data.pos[0], ty = data.pos[1];
-    if (tx < rx || tx >= rx + rw || ty < ry || ty >= ry + rh) continue;
     const cx = ox + (tx * TILE + 16) * s;
     const cy = oy + (ty * TILE + 34) * s;
     const label = data.name.split(" ")[0];
@@ -1994,7 +1982,7 @@ function draw() {
   ctx.save();
   ctx.setTransform(view.s, 0, 0, view.s, view.ox, view.oy);
   ctx.beginPath();
-  ctx.rect(rx * TILE, ry * TILE, rw * TILE, rh * TILE);
+  ctx.rect(0, 0, MAP_W * TILE, MAP_H * TILE);
   ctx.clip();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(bgCanvases[game.floor], 0, 0);
@@ -2012,13 +2000,6 @@ function draw() {
 
   drawLighting(game.floor, t, game.player.x + 10, game.player.y + 10);
   ctx.restore();
-
-  // transition douce lors d'un changement de pièce
-  const dt = t - (game.roomSwitch || 0);
-  if (dt < 260) {
-    ctx.fillStyle = `rgba(5,4,10,${Math.max(0, 1 - dt / 260)})`;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  }
 
   // ---- interface (espace écran)
   drawLabels();
