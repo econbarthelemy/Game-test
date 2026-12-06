@@ -1178,25 +1178,32 @@ function updateRoom() {
 }
 
 function roomView() {
-  // calcule zoom + décalage pour cadrer la pièce dans la zone de vue
+  // caméra immersive : elle SUIT l'enquêteur (zoom ~3x, fenêtre ~8 x 6,5 tuiles),
+  // bornée aux bords de la pièce ; une pièce plus petite que la fenêtre est centrée.
   const [rx, ry, rw, rh] = game.room.r;
   const rwpx = rw * TILE, rhpx = rh * TILE;
-  let s = Math.min(VIEW_W / rwpx, VIEW_H / rhpx);
-  if (s < 1) s = 1; // jamais dézoomer sous l'échelle native
+  const s = Math.min(VIEW_W / (8 * TILE), VIEW_H / (6.5 * TILE));
   const px = game.player.x + 10, py = game.player.y + 10;
-  let ox, oy;
-  if (rwpx * s <= VIEW_W) {
-    ox = (VIEW_W - rwpx * s) / 2 - rx * TILE * s;
-  } else {
-    ox = Math.min(VIEW_W / 2 - px * s, VIEW_W - (rx + rw) * TILE * s);
-    ox = Math.max(ox, -rx * TILE * s);
+  // lissage : la caméra rattrape le joueur en douceur (et se cale à chaque pièce)
+  const roomKey = game.room.r.join(",");
+  if (!game.cam || game.camRoom !== roomKey) {
+    game.cam = { x: px, y: py };
+    game.camRoom = roomKey;
   }
-  if (rhpx * s <= VIEW_H) {
-    oy = (VIEW_H - rhpx * s) / 2 - ry * TILE * s;
-  } else {
-    oy = Math.min(VIEW_H / 2 - py * s, VIEW_H - (ry + rh) * TILE * s);
-    oy = Math.max(oy, -ry * TILE * s);
-  }
+  game.cam.x += (px - game.cam.x) * 0.14;
+  game.cam.y += (py - game.cam.y) * 0.14;
+  let ox = VIEW_W / 2 - game.cam.x * s;
+  let oy = VIEW_H / 2 - game.cam.y * s;
+  // ne jamais montrer au-delà des bords de la pièce (bornes : bord droit/gauche
+  // de la pièce aligné au bord de l'écran ; la pièce étant plus large que la
+  // fenêtre, l'intervalle [VIEW_W - droit, -gauche] est non vide)
+  ox = Math.max(ox, VIEW_W - (rx + rw) * TILE * s);
+  ox = Math.min(ox, -rx * TILE * s);
+  oy = Math.max(oy, VIEW_H - (ry + rh) * TILE * s);
+  oy = Math.min(oy, -ry * TILE * s);
+  // pièce plus petite que la fenêtre : on la centre
+  if (rwpx * s <= VIEW_W) ox = (VIEW_W - rwpx * s) / 2 - rx * TILE * s;
+  if (rhpx * s <= VIEW_H) oy = (VIEW_H - rhpx * s) / 2 - ry * TILE * s;
   return { s, ox, oy };
 }
 

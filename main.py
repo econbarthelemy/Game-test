@@ -1272,9 +1272,18 @@ class Game:
             self.room_floor = self.floor
         rx, ry, rw, rh = self.room
         rwpx, rhpx = rw * TILE, rh * TILE
-        s = min(VIEW_W / rwpx, VIEW_H / rhpx)
-        if s < 1:
-            s = 1  # jamais dézoomer sous l'échelle native
+        # caméra immersive : elle suit l'enquêteur (zoom ~3x, fenêtre ~8x6,5 tuiles),
+        # bornée aux bords de la pièce ; une pièce plus petite est centrée.
+        s = min(VIEW_W / (8 * TILE), VIEW_H / (6.5 * TILE))
+
+        # lissage : la caméra rattrape le joueur en douceur (et se cale à chaque pièce)
+        room_key = (self.room_floor, self.room)
+        cam = getattr(self, "cam", None)
+        if cam is None or getattr(self, "cam_room", None) != room_key:
+            cam = self.cam = [float(px), float(py)]
+            self.cam_room = room_key
+        cam[0] += (px - cam[0]) * 0.14
+        cam[1] += (py - cam[1]) * 0.14
 
         def axis(room0, room_px, view_px, p):
             """Retourne (début crop, taille crop, offset écran) pour un axe."""
@@ -1284,8 +1293,8 @@ class Game:
             crop0 = min(max(p - crop_sz / 2, room0), room0 + room_px - crop_sz)
             return crop0, crop_sz, 0
 
-        cx0, cw, ox = axis(rx * TILE, rwpx, VIEW_W, px)
-        cy0, ch, oy = axis(ry * TILE, rhpx, VIEW_H, py)
+        cx0, cw, ox = axis(rx * TILE, rwpx, VIEW_W, cam[0])
+        cy0, ch, oy = axis(ry * TILE, rhpx, VIEW_H, cam[1])
         # bandes noires autour de la pièce
         self.screen.fill((11, 9, 18), (0, 0, VIEW_W, HEIGHT))
         region = surf.subsurface((int(cx0), int(cy0),
