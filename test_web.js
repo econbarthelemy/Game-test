@@ -28,7 +28,7 @@ src += `
 globalThis.__G = {
   game, handleKey, pressed, movePlayer, moveAxes, checkStairs, reset,
   SUSPECTS, CLUES, LOCATIONS, ANSWER, STAIR_UP, STAIR_DOWN,
-  FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF,
+  FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -53,7 +53,7 @@ function reachable(f, start) {
   return seen;
 }
 
-const STARTS = { 0: [15, 17], 1: G.STAIR_UP, 2: G.STAIR_UP };
+const STARTS = { 0: G.START, 1: G.STAIR_UP, 2: G.STAIR_UP };
 const seenByFloor = {};
 for (const f of [0, 1, 2]) {
   seenByFloor[f] = reachable(f, STARTS[f]);
@@ -93,8 +93,8 @@ for (const [name, s] of [["montée", G.STAIR_UP], ["descente", G.STAIR_DOWN]]) {
 assert(G.game.state === "play", "état initial play");
 assert(G.game.floor === 0, "départ au rez-de-chaussée");
 
-// porte d'entrée franchissable : de la cour (15,17) on atteint le hall via (15,14)
-assert(seenByFloor[0].has("15,14") && seenByFloor[0].has("15,13"), "porte d'entrée franchissable depuis la cour");
+// porte d'entrée franchissable : de la cour (22,8) on atteint le lobby via (18,8)
+assert(seenByFloor[0].has("18,8") && seenByFloor[0].has("17,8"), "porte d'entrée franchissable depuis la cour");
 
 // déplacement + collision
 const x0 = G.game.player.x;
@@ -103,33 +103,47 @@ G.movePlayer(1, 0);
 assert(G.game.player.x > x0, "déplacement vers la droite");
 G.pressed.delete("ArrowRight");
 
-// escalier directionnel : marcher vers le NORD = monter, vers le SUD = descendre
-G.game.player.x = 16 * 32 + 6; G.game.player.y = 8 * 32 + 6;
+// escalier directionnel (alcôve x=13) : marcher vers le NORD = monter, vers le SUD = descendre
+const S = 32; // TILE
+const stairTile = (tx, ty, floor) => { G.game.floor = floor; G.game.player.x = tx * S + 6; G.game.player.y = ty * S + 6; };
+stairTile(13, 12, 0); // tuile STAIR_DOWN (bas de l'alcôve)
 G.game.lastDy = -1;
 G.checkStairs();
 assert(G.game.floor === 1 && G.game.stairLock === true, "marcher vers le nord dans l'escalier -> 1er étage");
-G.game.player.x = 15 * 32 + 6; // on quitte la marche
+G.game.player.x = 14 * S + 6; // on quitte l'alcôve (horizontalement)
 G.checkStairs();
 assert(G.game.stairLock === false, "verrou d'escalier relâché en quittant la marche");
-// descente depuis le palier du 1er : on marche vers le sud (cas du ping-pong corrigé)
-G.game.player.x = 16 * 32 + 6; G.game.player.y = 8 * 32 + 6; // tuile STAIR_UP
+// pas de déclenchement en approche HORIZONTALE (l'alcôve empêche le ping-pong)
+stairTile(14, 11, 1); // à côté de la marche haute
+G.game.lastDy = 0;
+G.checkStairs();
+assert(G.game.floor === 1 && G.game.stairLock === false, "approche horizontale : pas de déclenchement");
+// descente depuis le palier du 1er : on marche vers le sud
+stairTile(13, 11, 1); // tuile STAIR_UP (haut de l'alcôve)
 G.game.lastDy = 1;
 G.checkStairs();
-assert(G.game.floor === 0, "du 1er étage, marcher vers le sud -> retour au rez-de-chaussée (ping-pong corrigé)");
-// descente via la tuile STAIR_DOWN
-G.game.player.x = 15 * 32 + 6; // on quitte d'abord la marche (relâche le verrou)
+assert(G.game.floor === 0, "du 1er étage, marcher vers le sud -> retour au rez-de-chaussée");
+// montée via la tuile STAIR_DOWN depuis le 1er -> 2e
+stairTile(13, 12, 1);
+G.checkStairs(); // relâche le verrou hors alcôve ? non : on est dessus, securité
+stairTile(14, 12, 1);
 G.checkStairs();
-G.game.floor = 1;
-G.game.player.x = 16 * 32 + 6; G.game.player.y = 9 * 32 + 6; // tuile STAIR_DOWN
-G.game.lastDy = 1;
-G.checkStairs();
-assert(G.game.floor === 0, "marche vers le sud sur la tuile basse -> rez-de-chaussée");
-// pas de dépassement au 2e étage
-G.game.floor = 2;
-G.game.player.x = 16 * 32 + 6; G.game.player.y = 8 * 32 + 6;
+stairTile(13, 12, 1);
 G.game.lastDy = -1;
 G.checkStairs();
-assert(G.game.floor === 2, "au 2e étage, marcher vers le nord ne fait rien");
+assert(G.game.floor === 2, "du 1er étage, marcher vers le nord -> 2e étage");
+// descente au RDC depuis la tuile basse
+stairTile(14, 12, 2);
+G.checkStairs();
+stairTile(13, 12, 2);
+G.game.lastDy = 1;
+G.checkStairs();
+assert(G.game.floor === 1, "du 2e étage, marcher vers le sud -> 1er étage");
+// pas de dépassement au RDC
+stairTile(13, 11, 0);
+G.game.lastDy = 1;
+G.checkStairs();
+assert(G.game.floor === 0, "au rez-de-chaussée, marcher vers le sud ne fait rien");
 G.game.lastDy = 0;
 G.game.floor = 0;
 
@@ -142,13 +156,13 @@ G.handleKey("KeyE");
 assert(G.game.state === "play", "dialog fermé");
 
 // indice sur un autre étage : non ramassable depuis le RDC
-G.game.player.x = 21 * 32 + 6; G.game.player.y = 8 * 32 + 6; // livre (étage 1)
+G.game.player.x = 11 * 32 + 6; G.game.player.y = 3 * 32 + 6; // livre (étage 1)
 G.handleKey("KeyE");
 assert(G.game.journal.length === 1, "un indice d'un autre étage n'est pas ramassable");
 
 // suspect (Mémé Coline, étage 2)
 G.game.floor = 2;
-G.game.player.x = 20 * 32 + 6; G.game.player.y = 7 * 32 + 6;
+G.game.player.x = 15 * 32 + 6; G.game.player.y = 15 * 32 + 6;
 G.handleKey("KeyE");
 assert(G.game.state === "dialog", "parler -> dialog");
 G.handleKey("KeyE");

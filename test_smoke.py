@@ -36,8 +36,8 @@ def main():
         game.draw()
     game.floor = 0
 
-    # Déplacement : collision par rects
-    game.player.rect.topleft = (15 * TILE + 6, 17 * TILE + 6)
+    # Déplacement : collision par rects (départ dans la cour, devant la porte)
+    game.player.rect.topleft = (22 * TILE + 6, 8 * TILE + 6)
     start_y = game.player.rect.centery
     game.player.move(0, -3 * TILE, game.solids_f[0])
     assert game.player.rect.centery < start_y, "le joueur avance vers le nord"

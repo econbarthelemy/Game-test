@@ -24,9 +24,9 @@ FPS = 60
 
 TITLE = "Le Mystère de la Nuit de Noël — 3, rue Coli"
 FLOOR_NAMES = ["Rez-de-chaussée", "1er étage", "2e étage"]
-STAIR_UP = (16, 8)    # marcher dessus -> étage au-dessus
-STAIR_DOWN = (16, 9)  # marcher dessus -> étage en dessous
-START = (15, 17)      # dans la cour, devant la porte
+STAIR_UP = (13, 11)    # marcher vers le nord dans l'escalier = monter
+STAIR_DOWN = (13, 12)  # marcher vers le sud = descendre
+START = (22, 8)       # dans la cour, devant la porte d'entrée
 
 WHITE = (240, 240, 240)
 YELLOW = (250, 210, 80)
@@ -39,83 +39,61 @@ BULB_COLORS = [(230, 90, 90), (250, 210, 80), (120, 220, 120), (110, 160, 250)]
 # ------------------------------------------------------------------ carte (3 étages)
 # Rects de tuiles (x, y, w, h) par étage.
 FLOOR_WALLS = [
-    [  # RDC : haies + maison + cloisons
-        (0, 0, 30, 1), (0, 19, 30, 1), (0, 0, 1, 20), (29, 0, 1, 20),
-        (6, 5, 18, 1), (6, 14, 18, 1), (6, 6, 1, 8), (23, 6, 1, 8),
-        (13, 6, 1, 8), (17, 6, 1, 8), (18, 9, 5, 1),
-    ],
-    [  # 1er : toit + enveloppe + palier + chambres
-        (0, 0, 30, 5), (0, 15, 30, 5), (0, 5, 6, 10), (24, 5, 6, 10),
-        (6, 5, 18, 1), (6, 14, 18, 1), (6, 6, 1, 8), (23, 6, 1, 8),
-        (13, 6, 1, 4), (13, 12, 1, 2), (17, 6, 1, 4), (17, 12, 1, 2),
-        (7, 9, 7, 1), (18, 9, 5, 1), (7, 12, 7, 1), (18, 12, 5, 1),
-    ],
-    [  # 2e : toit + enveloppe + palier
-        (0, 0, 30, 5), (0, 15, 30, 5), (0, 5, 6, 10), (24, 5, 6, 10),
-        (6, 5, 18, 1), (6, 14, 18, 1), (6, 6, 1, 8), (23, 6, 1, 8),
-        (13, 6, 1, 8), (17, 6, 1, 8),
-    ],
+    [(8, 1, 11, 1), (8, 2, 1, 1), (18, 2, 1, 1), (8, 3, 1, 1), (18, 3, 1, 1), (8, 4, 1, 1), (18, 4, 1, 2), (8, 6, 1, 1), (18, 6, 1, 1), (8, 7, 1, 1), (18, 7, 1, 1), (8, 8, 1, 2), (18, 9, 1, 1), (8, 10, 1, 1), (13, 10, 1, 1), (18, 10, 1, 1), (8, 11, 1, 1), (18, 11, 1, 1), (8, 12, 1, 1), (18, 12, 1, 1), (8, 13, 1, 1), (13, 13, 1, 1), (18, 13, 1, 1), (8, 14, 1, 1), (18, 14, 1, 1), (8, 15, 1, 1), (18, 15, 1, 1), (8, 16, 1, 1), (18, 16, 1, 1), (8, 17, 1, 1), (18, 17, 1, 1), (8, 18, 11, 1)],
+    [(0, 0, 30, 2), (0, 2, 9, 1), (18, 2, 12, 1), (0, 3, 9, 1), (18, 3, 12, 1), (0, 4, 9, 1), (18, 4, 12, 1), (0, 5, 9, 1), (18, 5, 12, 1), (0, 6, 9, 1), (18, 6, 12, 1), (0, 7, 9, 1), (18, 7, 12, 1), (0, 8, 9, 1), (18, 8, 12, 1), (0, 9, 9, 1), (18, 9, 12, 1), (0, 10, 9, 1), (13, 10, 1, 1), (18, 10, 12, 1), (0, 11, 9, 1), (18, 11, 12, 1), (0, 12, 9, 1), (18, 12, 12, 1), (0, 13, 9, 1), (13, 13, 1, 1), (18, 13, 12, 1), (0, 14, 9, 1), (18, 14, 12, 1), (0, 15, 9, 1), (18, 15, 12, 1), (0, 16, 9, 1), (18, 16, 12, 1), (0, 17, 9, 1), (18, 17, 12, 1), (0, 18, 30, 2)],
+    [(0, 0, 30, 2), (0, 2, 9, 1), (18, 2, 12, 1), (0, 3, 9, 1), (18, 3, 12, 1), (0, 4, 9, 1), (18, 4, 12, 1), (0, 5, 9, 1), (18, 5, 12, 1), (0, 6, 9, 1), (18, 6, 12, 1), (0, 7, 9, 1), (18, 7, 12, 1), (0, 8, 9, 1), (18, 8, 12, 1), (0, 9, 9, 1), (18, 9, 12, 1), (0, 10, 9, 1), (13, 10, 1, 1), (18, 10, 12, 1), (0, 11, 9, 1), (18, 11, 12, 1), (0, 12, 9, 1), (18, 12, 12, 1), (0, 13, 9, 1), (13, 13, 1, 1), (18, 13, 12, 1), (0, 14, 9, 1), (18, 14, 12, 1), (0, 15, 9, 1), (18, 15, 12, 1), (0, 16, 9, 1), (18, 16, 12, 1), (0, 17, 9, 1), (18, 17, 12, 1), (0, 18, 30, 2)],
 ]
 
 FLOOR_DOORS = [
-    {("14", "5"), ("15", "14"), ("13", "9"), ("17", "7"), ("17", "12"), ("20", "9")},
-    {("10", "9"), ("20", "9"), ("10", "12"), ("20", "12")},
-    {("13", "9"), ("17", "9")},
+    {("8", "5"), ("11", "10"), ("11", "13"), ("14", "3"), ("14", "12"), ("16", "5"), ("16", "11"), ("16", "14"), ("18", "8")},
+    {("9", "13"), ("11", "9"), ("12", "7"), ("12", "13"), ("15", "7"), ("16", "13")},
+    {("9", "13"), ("10", "10"), ("15", "9"), ("15", "10"), ("15", "13")},
 ]
 
 FLOOR_ZONES = [
-    [((7, 6, 6, 8), "Salon"), ((14, 6, 3, 8), "Hall"),
-     ((18, 6, 5, 3), "Salle à manger"), ((18, 10, 5, 4), "Cuisine"),
-     ((0, 15, 30, 5), "Cour"), ((0, 0, 30, 5), "Jardin"),
-     ((0, 5, 6, 10), "Jardin"), ((24, 5, 6, 10), "Jardin")],
-    [((7, 6, 6, 3), "Chambre de Léon"), ((7, 12, 6, 2), "Salle de bain"),
-     ((18, 6, 5, 3), "Bureau"), ((18, 12, 5, 2), "Chambre d'invités"),
-     ((7, 10, 16, 2), "Couloir"), ((14, 6, 3, 8), "Palier"), ((14, 13, 3, 1), "Palier"),
-     ((0, 0, 30, 5), "Toit"), ((0, 15, 30, 5), "Toit"),
-     ((0, 5, 6, 10), "Toit"), ((24, 5, 6, 10), "Toit")],
-    [((7, 6, 6, 8), "Salle de jeux"), ((18, 6, 5, 8), "Grenier"), ((14, 6, 3, 8), "Palier"),
-     ((0, 0, 30, 5), "Toit"), ((0, 15, 30, 5), "Toit"),
-     ((0, 5, 6, 10), "Toit"), ((24, 5, 6, 10), "Toit")],
+    [((9, 2, 5, 8), "Séjour"), ((15, 2, 3, 3), "Salle à manger"), ((15, 6, 3, 5), "Lobby"), ((15, 12, 3, 2), "Dégagement"), ((15, 15, 3, 3), "Placard garage"), ((9, 11, 5, 2), "Couloir"), ((9, 14, 5, 4), "Cuisine"), ((19, 0, 11, 20), "Cour"), ((0, 0, 8, 20), "Jardin")],
+    [((9, 2, 4, 5), "Chambre 2"), ((14, 2, 4, 5), "Chambre 1"), ((9, 8, 2, 3), "Lingerie"), ((12, 8, 6, 3), "Dégagement"), ((9, 11, 8, 2), "Dégagement"), ((9, 14, 2, 3), "Salle de bain"), ((12, 14, 3, 4), "Chambre 4"), ((16, 14, 2, 4), "Chambre 3"), ((0, 0, 30, 1), "Toit"), ((0, 19, 30, 1), "Toit"), ((0, 0, 8, 20), "Toit"), ((19, 0, 11, 20), "Toit")],
+    [((9, 2, 4, 8), "Grenier"), ((14, 2, 4, 7), "Salle de jeux"), ((9, 11, 8, 2), "Palier"), ((9, 14, 2, 3), "Salle de bain"), ((14, 14, 4, 4), "Chambre 5"), ((0, 0, 30, 1), "Toit"), ((0, 19, 30, 1), "Toit"), ((0, 0, 8, 20), "Toit"), ((19, 0, 11, 20), "Toit")],
 ]
 
 SUSPECTS = {
     "suzette": {
-        "name": "Tatie Suzette", "floor": 0, "pos": (19, 11),
+        "name": "Tatie Suzette", "floor": 0, "pos": (11, 15),
         "look": {"body": (138, 58, 90), "hair": (207, 198, 186), "skin": (232, 185, 138)},
         "testimony": ("Tatie Suzette : « Ma marmite mijote pour le réveillon, mais il n'y a "
                       "que des choux et des marrons dedans ! Par contre, j'ai vu Léon passer "
                       "tout fiévreux avec un grand seau... »"),
     },
     "marius": {
-        "name": "Oncle Marius", "floor": 0, "pos": (9, 11),
+        "name": "Oncle Marius", "floor": 0, "pos": (10, 4),
         "look": {"body": (46, 74, 114), "hair": (138, 131, 120), "skin": (216, 168, 120), "hat": (34, 54, 78)},
         "testimony": ("Oncle Marius : « Je réchauffais mes pieds devant la cheminée. Par la "
                       "fenêtre, j'ai vu des petites traces de pas dans la neige... elles "
                       "allaient vers l'étang gelé du jardin. »"),
     },
     "eglantine": {
-        "name": "Tante Églantine", "floor": 0, "pos": (20, 7),
+        "name": "Tante Églantine", "floor": 0, "pos": (16, 3),
         "look": {"body": (122, 58, 138), "hair": (90, 58, 30), "skin": (232, 185, 138)},
         "testimony": ("Tante Églantine : « J'ai dressé la table toute la soirée. J'ai entendu "
                       "un bruit de seau dans le couloir, et j'ai trouvé des paillettes dorées "
                       "qui brillaient sur les marches de l'escalier. »"),
     },
     "leon": {
-        "name": "Léon le neveu", "floor": 1, "pos": (9, 7),
+        "name": "Léon le neveu", "floor": 1, "pos": (10, 4),
         "look": {"body": (58, 106, 58), "hair": (200, 122, 42), "skin": (232, 185, 138)},
         "testimony": ("Léon : « Moi ? Rien du tout ! J'ai lu dans ma chambre toute la soirée ! "
                       "... Bon, d'accord, j'ai un livre sur les poissons sur mon bureau. "
                       "Mais c'est un livre de la bibliothèque, c'est pas moi ! »"),
     },
     "gaspard": {
-        "name": "Gaspard le cousin", "floor": 1, "pos": (20, 7),
+        "name": "Gaspard le cousin", "floor": 2, "pos": (15, 4),
         "look": {"body": (160, 106, 42), "hair": (36, 26, 32), "skin": (223, 168, 120)},
         "testimony": ("Gaspard : « J'écrivais mes vœux au bureau. Léon est entré trempé, tout "
                       "excité, et il a murmuré : \"ils auront plus chaud là-haut\"... "
                       "Il n'y a que le grenier là-haut ! »"),
     },
     "coline": {
-        "name": "Mémé Coline", "floor": 2, "pos": (20, 7),
+        "name": "Mémé Coline", "floor": 2, "pos": (15, 15),
         "look": {"body": (110, 42, 48), "hair": (232, 226, 210), "skin": (232, 201, 160)},
         "testimony": ("Mémé Coline : « Je tricotais au grenier près de la fenêtre. Ce matin, "
                       "glou-glou... glou-glou... Et dans le vieil aquarium de Léon, six "
@@ -125,28 +103,28 @@ SUSPECTS = {
 
 CLUES = {
     "etang": {
-        "name": "Étang gelé", "floor": 0, "pos": (10, 3), "decor": True,
+        "name": "Étang gelé", "floor": 0, "pos": (3, 4), "decor": True,
         "text": ("L'étang du jardin est gelé... mais la glace est brisée en un endroit, "
                  "comme si quelqu'un avait creusé pour sortir quelque chose de l'eau !"),
     },
     "seau": {
-        "name": "Seau mouillé", "floor": 0, "pos": (18, 13),
+        "name": "Seau mouillé", "floor": 0, "pos": (10, 16),
         "text": "Un grand seau traîne près de la cuisinière. Il est encore mouillé... et ça sent furieusement l'étang.",
     },
     "traces": {
-        "name": "Traces mouillées", "floor": 1, "pos": (14, 11),
+        "name": "Traces mouillées", "floor": 1, "pos": (14, 10),
         "text": "De petites traces de pas mouillées traversent le couloir... elles montent vers l'escalier du 2e étage.",
     },
     "livre": {
-        "name": "Livre de Léon", "floor": 1, "pos": (21, 8),
+        "name": "Livre de Léon", "floor": 1, "pos": (11, 3),
         "text": "Sur le bureau : « Les poissons d'eau froide et l'hiver ». Le marque-page est à la page « Comment garder l'eau tiède ».",
     },
     "paillettes": {
-        "name": "Paillettes dorées", "floor": 1, "pos": (11, 8),
+        "name": "Paillettes dorées", "floor": 1, "pos": (9, 5),
         "text": "Des paillettes de nourriture pour poissons scintillent sur le tapis de la chambre de Léon.",
     },
     "aquarium": {
-        "name": "Boîte d'aquarium", "floor": 2, "pos": (10, 9),
+        "name": "Boîte d'aquarium", "floor": 2, "pos": (15, 6),
         "text": ("Dans la salle de jeux : la boîte cadeau de Léon est vide, c'était un "
                  "aquarium... Des gouttes d'eau forment une petite traînée vers le grenier !"),
     },
@@ -166,56 +144,93 @@ SOLUTION = ("Les six petits poissons nagent dans l'aquarium du grenier ! Léon l
 
 LIGHTS_F = [
     [
-        {"pos": (int(9.6 * TILE), int(6.6 * TILE)), "r": 120, "warm": 0.9, "phase": 0.0},
-        {"pos": (int(11.6 * TILE), 8 * TILE), "r": 95, "warm": 0.7, "phase": 1.3},
-        {"pos": (int(20.5 * TILE), 7 * TILE), "r": 75, "warm": 0.6, "phase": 2.1},
-        {"pos": (int(15.5 * TILE), 9 * TILE), "r": 65, "warm": 0.5, "phase": 0.7},
-        {"pos": (int(20.5 * TILE), int(11.5 * TILE)), "r": 65, "warm": 0.5, "phase": 3.0},
-        {"pos": (4 * TILE, int(16.5 * TILE)), "r": 85, "warm": 0.35, "phase": 2.6},
-        {"pos": (26 * TILE, int(3.5 * TILE)), "r": 85, "warm": 0.35, "phase": 4.2},
+        {"pos": (11.5 * TILE, 5 * TILE), "r": 130, "warm": 0.9, "speed": 9, "phase": 0},
+        {"pos": (16.5 * TILE, 3.5 * TILE), "r": 75, "warm": 0.6, "speed": 8, "phase": 2.1},
+        {"pos": (16.5 * TILE, 8.5 * TILE), "r": 80, "warm": 0.7, "speed": 7, "phase": 1.3},
+        {"pos": (16.5 * TILE, 12.8 * TILE), "r": 55, "warm": 0.5, "speed": 6, "phase": 0.7},
+        {"pos": (16.5 * TILE, 16.2 * TILE), "r": 50, "warm": 0.5, "speed": 8, "phase": 3.0},
+        {"pos": (11.5 * TILE, 11.8 * TILE), "r": 55, "warm": 0.5, "speed": 6, "phase": 2.6},
+        {"pos": (11.5 * TILE, 15.5 * TILE), "r": 85, "warm": 0.8, "speed": 7, "phase": 1.8},
+        {"pos": (3 * TILE, 10 * TILE), "r": 85, "warm": 0.35, "speed": 5, "phase": 2.6},
+        {"pos": (24 * TILE, 8 * TILE), "r": 85, "warm": 0.35, "speed": 5, "phase": 4.2},
     ],
     [
-        {"pos": (10 * TILE, int(10.5 * TILE)), "r": 75, "warm": 0.5, "phase": 0.0},
-        {"pos": (20 * TILE, int(10.5 * TILE)), "r": 75, "warm": 0.5, "phase": 1.1},
-        {"pos": (9 * TILE, 7 * TILE), "r": 65, "warm": 0.6, "phase": 2.3},
-        {"pos": (int(20.5 * TILE), 7 * TILE), "r": 65, "warm": 0.6, "phase": 3.2},
-        {"pos": (9 * TILE, int(12.5 * TILE)), "r": 55, "warm": 0.5, "phase": 0.5},
-        {"pos": (int(20.5 * TILE), int(12.5 * TILE)), "r": 55, "warm": 0.5, "phase": 1.9},
-        {"pos": (int(15.5 * TILE), 8 * TILE), "r": 60, "warm": 0.5, "phase": 2.8},
+        {"pos": (10.5 * TILE, 4 * TILE), "r": 70, "warm": 0.6, "speed": 7, "phase": 0},
+        {"pos": (15.5 * TILE, 4 * TILE), "r": 65, "warm": 0.6, "speed": 8, "phase": 2.3},
+        {"pos": (9.8 * TILE, 9 * TILE), "r": 45, "warm": 0.4, "speed": 6, "phase": 1.1},
+        {"pos": (14 * TILE, 10 * TILE), "r": 70, "warm": 0.5, "speed": 7, "phase": 3.2},
+        {"pos": (10 * TILE, 15 * TILE), "r": 50, "warm": 0.5, "speed": 8, "phase": 0.5},
+        {"pos": (13.5 * TILE, 16 * TILE), "r": 55, "warm": 0.5, "speed": 6, "phase": 1.9},
+        {"pos": (16.5 * TILE, 16 * TILE), "r": 45, "warm": 0.4, "speed": 7, "phase": 2.8},
     ],
     [
-        {"pos": (9 * TILE, 8 * TILE), "r": 80, "warm": 0.6, "phase": 0.0},
-        {"pos": (int(20.5 * TILE), int(9.8 * TILE)), "r": 90, "warm": 0.2, "phase": 1.4},
-        {"pos": (int(20.5 * TILE), int(11.5 * TILE)), "r": 65, "warm": 0.6, "phase": 2.6},
-        {"pos": (int(15.5 * TILE), 9 * TILE), "r": 60, "warm": 0.5, "phase": 0.9},
+        {"pos": (10.5 * TILE, 5 * TILE), "r": 90, "warm": 0.25, "speed": 5, "phase": 0},
+        {"pos": (15.5 * TILE, 5 * TILE), "r": 85, "warm": 0.5, "speed": 8, "phase": 1.4},
+        {"pos": (11 * TILE, 11.5 * TILE), "r": 60, "warm": 0.4, "speed": 6, "phase": 2.6},
+        {"pos": (10 * TILE, 15 * TILE), "r": 45, "warm": 0.4, "speed": 7, "phase": 0.9},
+        {"pos": (15.5 * TILE, 15.5 * TILE), "r": 50, "warm": 0.5, "speed": 6, "phase": 3.4},
     ],
 ]
 
 WINDOW_POS = [
-    (0, 8, 5), (0, 10, 5), (0, 19, 5), (0, 21, 5),
-    (0, 8, 14), (0, 10, 14), (0, 19, 14), (0, 21, 14),
-    (0, 6, 7), (0, 6, 11), (0, 23, 7), (0, 23, 11),
-    (1, 8, 5), (1, 10, 5), (1, 19, 5), (1, 21, 5),
-    (1, 8, 14), (1, 10, 14), (1, 19, 14), (1, 21, 14),
-    (1, 6, 7), (1, 6, 11), (1, 23, 7), (1, 23, 11),
-    (2, 8, 5), (2, 10, 5), (2, 19, 5), (2, 21, 5),
-    (2, 6, 7), (2, 6, 11), (2, 23, 7), (2, 23, 11),
+    (0, 8, 3),
+    (0, 8, 5),
+    (0, 8, 7),
+    (0, 8, 15),
+    (0, 8, 16),
+    (0, 18, 3),
+    (0, 18, 10),
+    (0, 18, 16),
+    (0, 10, 1),
+    (0, 12, 1),
+    (0, 16, 1),
+    (0, 10, 18),
+    (0, 12, 18),
+    (0, 16, 18),
+    (1, 8, 3),
+    (1, 8, 5),
+    (1, 8, 7),
+    (1, 8, 15),
+    (1, 8, 16),
+    (1, 18, 3),
+    (1, 18, 10),
+    (1, 18, 16),
+    (1, 10, 1),
+    (1, 12, 1),
+    (1, 16, 1),
+    (1, 10, 18),
+    (1, 12, 18),
+    (1, 16, 18),
+    (2, 8, 3),
+    (2, 8, 5),
+    (2, 8, 7),
+    (2, 8, 15),
+    (2, 8, 16),
+    (2, 18, 3),
+    (2, 18, 10),
+    (2, 18, 16),
+    (2, 10, 1),
+    (2, 12, 1),
+    (2, 16, 1),
+    (2, 10, 18),
+    (2, 12, 18),
+    (2, 16, 18),
 ]
 LIT_WINDOWS = [
-    {("8", "5"), ("19", "5"), ("23", "7"), ("10", "14")},
-    {("10", "5"), ("21", "5"), ("6", "11"), ("19", "14")},
-    {("8", "5"), ("21", "5"), ("23", "11"), ("10", "5")},
+    {"10,1", "12,18", "18,10", "8,3"},
+    {"10,18", "16,1", "18,3", "8,5"},
+    {"12,1", "16,18", "18,16", "8,7"},
 ]
 
 GARLANDS = [
-    (0, [(14, 6), (15, 6), (16, 6)]),
-    (0, [(18, 6), (19, 6), (20, 6), (21, 6), (22, 6)]),
-    (0, [(7, 6), (8, 6), (9, 6), (10, 6), (11, 6), (12, 6)]),
-    (1, [(8, 10), (10, 10), (12, 10), (14, 10), (16, 10), (18, 10), (20, 10), (22, 10)]),
-    (1, [(14, 6), (15, 6), (16, 6)]),
-    (2, [(14, 6), (15, 6), (16, 6)]),
-    (2, [(18, 6), (19, 6), (20, 6), (21, 6), (22, 6)]),
-    (2, [(7, 6), (8, 6), (9, 6), (10, 6), (11, 6), (12, 6)]),
+    (0, [(9, 2), (10, 2), (11, 2), (12, 2), (13, 2)]),
+    (0, [(15, 6), (16, 6), (17, 6)]),
+    (0, [(9, 14), (10, 14), (11, 14), (12, 14), (13, 14)]),
+    (1, [(9, 2), (10, 2), (11, 2), (12, 2)]),
+    (1, [(14, 2), (15, 2), (16, 2), (17, 2)]),
+    (1, [(12, 8), (13, 8), (14, 8), (15, 8), (16, 8), (17, 8)]),
+    (2, [(14, 2), (15, 2), (16, 2), (17, 2)]),
+    (2, [(9, 11), (10, 11), (11, 11), (12, 11), (13, 11), (14, 11), (15, 11), (16, 11)]),
 ]
 
 OUTSIDE = {"Jardin", "Cour"}
@@ -367,7 +382,7 @@ def draw_rug(surf, tx, ty, tw, th, color, border):
 
 
 def draw_fireplace(surf):
-    x, y, w, h = int(8.2 * TILE), int(5.9 * TILE), 2 * TILE + 8, 36
+    x, y, w, h = int(9.3 * TILE), int(2.35 * TILE), 2 * TILE + 8, 36
     pygame.draw.rect(surf, (110, 106, 118), (x, y, w, h))
     pygame.draw.rect(surf, (30, 28, 38), (x, y, w, h), 1)
     pygame.draw.rect(surf, (138, 109, 59), (x - 3, y - 4, w + 6, 6))
@@ -609,7 +624,7 @@ def floor_tile(surf, f, tx, ty, rng):
     if is_wall_tile(f, tx, ty):
         hedge_tile(surf, x, y, rng) if border else wall_tile(surf, x, y, ty, rng)
     elif is_door_tile(f, tx, ty):
-        door_tile(surf, x, y, wreath=(f == 0 and (tx, ty) == (15, 14)))
+        door_tile(surf, x, y, wreath=(f == 0 and (tx, ty) == (18, 8)))
     elif (tx, ty) == STAIR_UP:
         stair_tile(surf, x, y, True)
     elif (tx, ty) == STAIR_DOWN:
@@ -652,67 +667,73 @@ def build_background(f):
             draw_garland_static(bg, pts)
 
     if f == 0:
-        for tx, ty in ((15, 16), (15, 15), (14, 4), (14, 3), (14, 2), (14, 1)):
+        for tx, ty in ((19, 8), (20, 8), (21, 8), (22, 8), (7, 5), (6, 5), (5, 5)):
             path_tile(bg, tx * TILE, ty * TILE, rng)
-        draw_pond(bg, 10 * TILE + 16, 3 * TILE + 16)
-        draw_sapin(bg, 3 * TILE + 16, 3 * TILE, 84)
-        draw_sapin(bg, 26 * TILE + 16, 2 * TILE + 24, 70)
-        draw_sapin(bg, 2 * TILE + 16, 12 * TILE, 60)
-        draw_sapin(bg, 27 * TILE + 16, 12 * TILE, 66)
-        draw_snowman(bg, 26 * TILE + 16, 6 * TILE)
-        draw_lantern_post(bg, 4, 16)
-        draw_lantern_post(bg, 26, 3)
-        draw_lantern_post(bg, 27, 17)
-        draw_gift(bg, 3 * TILE, 17 * TILE, 20, 14, (58, 90, 138), (250, 210, 80))
-        draw_gift(bg, 25 * TILE, 17 * TILE, 16, 12, (138, 48, 48), (232, 226, 210))
+        draw_pond(bg, 3 * TILE + 16, 4 * TILE + 16)
+        draw_sapin(bg, 1 * TILE + 16, 2 * TILE, 84)
+        draw_sapin(bg, 5 * TILE + 16, 11 * TILE, 70)
+        draw_sapin(bg, 1 * TILE + 16, 16 * TILE, 60)
+        draw_snowman(bg, 5 * TILE + 16, 7 * TILE)
+        draw_lantern_post(bg, 3, 10)
+        draw_lantern_post(bg, 6, 17)
+        draw_gift(bg, 2 * TILE, 14 * TILE, 20, 14, (58, 90, 138), (250, 210, 80))
+        draw_gift(bg, 5 * TILE, 2 * TILE, 16, 12, (138, 48, 48), (232, 226, 210))
+        draw_sapin(bg, 27 * TILE + 16, 3 * TILE, 76)
+        draw_lantern_post(bg, 24, 3)
+        draw_lantern_post(bg, 27, 16)
+        draw_gift(bg, 26 * TILE, 15 * TILE, 16, 12, (58, 90, 138), (230, 90, 90))
         draw_fireplace(bg)
-        draw_couch(bg, int(7.15 * TILE), 7 * TILE)
-        draw_armchair(bg, int(11.2 * TILE), int(12.2 * TILE))
-        draw_sapin(bg, int(11.6 * TILE), int(8.6 * TILE), 92)
-        draw_gift(bg, int(10.4 * TILE), int(8.4 * TILE), 16, 12, (190, 120, 230), (250, 210, 80))
-        draw_gift(bg, int(12.4 * TILE), int(8.6 * TILE), 14, 10, (58, 90, 138), (230, 90, 90))
-        draw_rug(bg, 8, 9, 4, 3, (110, 42, 48), (202, 160, 74))
-        pygame.draw.rect(bg, (122, 82, 48), (int(9.2 * TILE), int(10.4 * TILE), 40, 20))
-        draw_rug(bg, 14, 8, 3, 5, (138, 48, 48), (232, 213, 160))
-        pygame.draw.rect(bg, (93, 67, 38), (int(14.15 * TILE), int(6.2 * TILE), 24, 12))
-        draw_wreath(bg, 15, 14)
+        draw_couch(bg, int(9.2 * TILE), 6 * TILE)
+        draw_armchair(bg, int(12.3 * TILE), int(7.6 * TILE))
+        draw_sapin(bg, int(12.6 * TILE), int(3.4 * TILE), 92)
+        draw_gift(bg, int(11.3 * TILE), int(3.2 * TILE), 16, 12, (190, 120, 230), (250, 210, 80))
+        draw_gift(bg, int(12.9 * TILE), int(8.6 * TILE), 14, 10, (58, 90, 138), (230, 90, 90))
+        draw_rug(bg, 10, 6, 3, 2, (110, 42, 48), (202, 160, 74))
+        pygame.draw.rect(bg, (122, 82, 48), (int(10.6 * TILE), int(6.4 * TILE), 40, 20))
+        draw_rug(bg, 15, 7, 3, 4, (138, 48, 48), (232, 213, 160))
+        pygame.draw.rect(bg, (93, 67, 38), (int(15.15 * TILE), int(6.2 * TILE), 24, 12))
+        draw_wreath(bg, 18, 8)
         draw_painting(bg, 14, 8, 41)
-        draw_painting(bg, 16, 8, 43)
-        draw_table_fete(bg, int(20.5 * TILE), int(6.8 * TILE))
-        draw_stove(bg, int(18.2 * TILE), int(10.2 * TILE))
-        draw_counter(bg, int(21.2 * TILE), int(10.2 * TILE), 52, 20)
-        pygame.draw.rect(bg, (122, 82, 48), (int(20.4 * TILE), int(12.6 * TILE), 44, 22))
+        draw_painting(bg, 14, 10, 43)
+        draw_table_fete(bg, int(16.5 * TILE), int(3.6 * TILE))
+        draw_stove(bg, int(9.3 * TILE), int(14.2 * TILE))
+        draw_counter(bg, int(11.2 * TILE), int(14.2 * TILE), 52, 20)
+        pygame.draw.rect(bg, (122, 82, 48), (int(10.4 * TILE), int(16.4 * TILE), 44, 22))
     elif f == 1:
-        draw_bed(bg, int(7.3 * TILE), int(6.2 * TILE), 82, 46, (58, 106, 58))
-        draw_desk(bg, int(10.8 * TILE), int(6.2 * TILE), 60, 36)
-        draw_toys(bg, 7, 8, 91)
-        draw_rug(bg, 8, 7, 3, 2, (58, 90, 58), (202, 160, 74))
-        draw_bathtub(bg, int(7.3 * TILE), int(12.2 * TILE))
-        pygame.draw.rect(bg, (232, 236, 240), (int(11.4 * TILE), int(12.2 * TILE), 22, 18))
-        draw_desk(bg, int(18.3 * TILE), int(6.2 * TILE), 62, 36)
-        draw_shelf(bg, int(22.2 * TILE), int(6.2 * TILE), 22, 82, 33)
-        draw_armchair(bg, int(18.3 * TILE), 8 * TILE)
-        pygame.draw.circle(bg, (58, 90, 138), (int(21.4 * TILE), int(7.2 * TILE)), 7)
-        draw_bed(bg, int(20.2 * TILE), int(12.2 * TILE), 80, 42, (122, 58, 138))
-        draw_nightstand(bg, int(18.4 * TILE), int(12.4 * TILE))
-        draw_rug(bg, 8, 10, 15, 2, (74, 42, 90), (202, 160, 74))
-        draw_painting(bg, 13, 10, 51)
-        draw_painting(bg, 17, 10, 53)
-        pygame.draw.rect(bg, (93, 67, 38), (int(14.15 * TILE), int(13.2 * TILE), 26, 12))
+        draw_bed(bg, int(9.3 * TILE), int(2.3 * TILE), 82, 46, (58, 106, 58))
+        draw_desk(bg, int(11.6 * TILE), int(2.3 * TILE), 60, 36)
+        draw_toys(bg, 9, 6, 91)
+        draw_rug(bg, 10, 4, 2, 1, (58, 90, 58), (202, 160, 74))
+        draw_bed(bg, int(14.3 * TILE), int(2.3 * TILE), 80, 42, (122, 58, 138))
+        draw_nightstand(bg, int(16.4 * TILE), int(2.5 * TILE))
+        draw_counter(bg, int(9.3 * TILE), int(8.3 * TILE), 44, 20)
+        draw_shelf(bg, int(10.6 * TILE), int(10.4 * TILE), 20, 30, 33)
+        draw_rug(bg, 12, 11, 5, 1, (74, 42, 90), (202, 160, 74))
+        draw_painting(bg, 13, 7, 51)
+        draw_painting(bg, 16, 7, 53)
+        pygame.draw.rect(bg, (93, 67, 38), (int(15.15 * TILE), int(12.2 * TILE), 26, 12))
+        draw_bathtub(bg, int(9.3 * TILE), int(14.2 * TILE))
+        pygame.draw.rect(bg, (232, 236, 240), (int(10.5 * TILE), int(14.3 * TILE), 22, 18))
+        draw_bed(bg, int(12.3 * TILE), int(14.3 * TILE), 80, 42, (46, 74, 114))
+        draw_nightstand(bg, int(14.4 * TILE), int(14.5 * TILE))
+        draw_bed(bg, int(16.15 * TILE), int(14.3 * TILE), 46, 82, (138, 58, 58))
+        draw_desk(bg, int(16.2 * TILE), int(17.1 * TILE), 40, 24)
     else:
         draw_roof_beams(bg)
-        draw_toys(bg, 7, 6, 61)
-        pygame.draw.rect(bg, (138, 106, 68), (int(7.2 * TILE), int(11.6 * TILE), 40, 26))
-        pygame.draw.rect(bg, (93, 67, 38), (int(7.2 * TILE), int(11.6 * TILE), 40, 5))
-        draw_rug(bg, 8, 7, 5, 4, (42, 74, 106), (110, 160, 250))
-        pygame.draw.rect(bg, (122, 82, 48), (int(9.4 * TILE), int(9.2 * TILE), 52, 20))
-        draw_aquarium_empty(bg, int(10.5 * TILE) + 16, int(9.2 * TILE) + 16)
-        draw_boxes(bg, 18, 6, 71)
-        draw_boxes(bg, 21, 6, 72)
-        draw_boxes(bg, 18, 12, 73)
-        draw_armchair(bg, int(19.6 * TILE), int(11.2 * TILE))
-        pygame.draw.rect(bg, (110, 82, 48), (22 * TILE, int(11.4 * TILE), 18, 22))
-        draw_aquarium_big(bg, int(20.5 * TILE), int(9.6 * TILE))
+        draw_boxes(bg, 9, 2, 71)
+        draw_boxes(bg, 11, 3, 72)
+        draw_boxes(bg, 9, 8, 73)
+        draw_armchair(bg, int(11.4 * TILE), int(7.4 * TILE))
+        draw_aquarium_big(bg, int(10.8 * TILE), 5 * TILE)
+        draw_toys(bg, 16, 2, 61)
+        pygame.draw.rect(bg, (138, 106, 68), (int(14.4 * TILE), int(5.2 * TILE), 52, 20))
+        pygame.draw.rect(bg, (93, 67, 38), (int(14.4 * TILE), int(5.2 * TILE), 52, 5))
+        draw_aquarium_empty(bg, int(15.5 * TILE) + 16, int(5.2 * TILE) + 16)
+        draw_rug(bg, 15, 7, 2, 1, (42, 74, 106), (110, 160, 250))
+        draw_bathtub(bg, int(9.3 * TILE), int(14.2 * TILE))
+        draw_bed(bg, int(14.3 * TILE), int(14.3 * TILE), 80, 42, (160, 106, 42))
+        draw_nightstand(bg, int(16.4 * TILE), int(14.5 * TILE))
+        draw_desk(bg, int(14.3 * TILE), int(16.6 * TILE), 52, 24)
     return bg
 
 
@@ -1207,7 +1228,7 @@ class Game:
 
         # les six poissons nagent dans le grand aquarium (grenier)
         if self.floor == 2:
-            cx, cy = 20.5 * TILE, 9.6 * TILE - 2
+            cx, cy = 10.8 * TILE, 5 * TILE - 2
             for k in range(6):
                 fx = cx + math.cos(t * 1.3 + k * 1.1) * 22
                 fy = cy + math.sin(t * 1.7 + k * 2.0) * 10

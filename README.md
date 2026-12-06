@@ -5,6 +5,21 @@ Jeu d'enquête 2D en Python / pygame, porté en PWA web (HTML/JS) pour iPhone.
 **L'affaire :** les six petits poissons rouges ont disparu de la maison !
 Fouillez, interrogez les six habitants, puis déduisez **où** ils sont passés.
 
+## Le vrai plan de la maison
+
+La carte du jeu reproduit le **plan d'architecte du 3 rue Coli**
+(`3 COLI - Pro B 20200717.pdf`, pages de cloisonnements RDC / R+1 / R+2) :
+
+- **Rez-de-chaussée** : Séjour, Salle à manger, Lobby & vestiaires (entrée
+  côté rue), Dégagement, Placard garage, Cuisine — plus la **cour** à l'est
+  (côté rue) et le **petit jardin** à l'ouest avec son étang gelé.
+- **1er étage** : Chambres 1 à 4, Lingerie, Salle de bain, Dégagements.
+- **2e étage (sous les toits)** : Grenier, Salle de jeux, Chambre 5,
+  Salle de bain, Palier — l'aquarium des poissons se trouve au grenier.
+- L'**escalier** occupe son alcôve du plan, au centre : on s'y place
+  **horizontalement** (depuis le couloir / dégagement / palier) puis on marche
+  **vers le nord pour monter**, **vers le sud pour descendre**.
+
 ## Lancer la version Python
 
 ```bash
@@ -52,7 +67,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=4
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=8
 ```
 
 Sur iPhone :
@@ -65,7 +80,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 `http://localhost:8080`. Contrôles tactiles sur iPhone (croix directionnelle
 + boutons Fouiller / Journal / Déduire) ; clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=4`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=8`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
@@ -74,8 +89,9 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 que l'enquêteur peut circuler sans obstacle :
 
 - toutes les cases praticables non « Toit » sont atteignables depuis le départ
-- chaque **pièce nommée** (salon, cuisine, chambres, salle de bain, bureau,
-  salle de jeux, grenier, couloirs, paliers, cour, jardin…) contient au moins
+- chaque **pièce nommée** du plan réel (séjour, salle à manger, lobby,
+  cuisine, placard garage, chambres 1 à 5, lingerie, salles de bain,
+  dégagements, salle de jeux, grenier, cour, jardin…) contient au moins
   une case accessible
 - chaque **suspect**, chaque **indice**, chaque **porte** et les deux
   **marches d'escalier** sont atteignables
@@ -84,7 +100,7 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 55 assertions (logique, escalier directionnel, reachabilité BFS)
+node test_web.js           # 65 assertions (logique, escalier directionnel, reachabilité BFS)
 node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py

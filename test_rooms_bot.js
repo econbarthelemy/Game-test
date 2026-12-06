@@ -160,9 +160,21 @@ function visitFloor(f, entry) {
 // pour descendre vers le sud (logique du jeu corrigée).
 function crossStairs(fromFloor, dir) {
   const targetFloor = fromFloor + (dir < 0 ? 1 : -1);
-  const staging = dir < 0 ? [16, 11] : [16, 6];   // au sud (monter) / au nord (descendre)
+  // alcôve de l'escalier (x = 13) : marche basse (13,12) au sud, marche haute (13,11) au nord.
+  // Pour MONTER (dir<0) on se place sur la marche basse puis on marche vers le nord ;
+  // pour DESCENDRE (dir>0) on se place sur la marche haute puis on marche vers le sud.
+  const staging = dir < 0 ? [G.STAIR_DOWN[0], G.STAIR_DOWN[1]] : [G.STAIR_UP[0], G.STAIR_UP[1]];
   walkTo(fromFloor, staging, `amorce escalier ${dir < 0 ? "montée" : "descente"}`);
   if (G.game.floor !== fromFloor) fail(`l'escalier s'est déclenché trop tôt (${dir < 0 ? "montée" : "descente"})`);
+  // libère le verrou d'escalier : petit aller-retour horizontal via une tuile
+  // voisine hors escalier (l'approche de l'alcôve se fait toujours à l'horizontale)
+  const release = [[staging[0] - 1, staging[1]], [staging[0] + 1, staging[1]]]
+    .find(([x, y]) => walkable(fromFloor, x, y) && !isStairTile(x, y) && bfsPath(fromFloor, tile(), [x, y]));
+  if (!release) fail(`aucune tuile de libération près de l'escalier (étage ${fromFloor})`);
+  walkTo(fromFloor, release, `libération verrou ${dir < 0 ? "montée" : "descente"}`);
+  if (G.game.stairLock !== false) fail(`verrou d'escalier non relâché hors marche (étage ${fromFloor})`);
+  walkTo(fromFloor, staging, `retour marche ${dir < 0 ? "montée" : "descente"}`);
+  if (G.game.floor !== fromFloor) fail(`l'escalier s'est déclenché au retour sur la marche (${dir < 0 ? "montée" : "descente"})`);
   for (let i = 0; i < 40 && G.game.floor === fromFloor; i++) {
     G.movePlayer(0, dir);
     G.checkStairs();
@@ -194,7 +206,7 @@ visitFloor(2, null);
 crossStairs(2, 1);
 crossStairs(1, 1);
 ok("escalier : 2e -> 1er -> RDC en marchant vers le sud");
-walkTo(0, [15, 17], "retour cour");
+walkTo(0, [22, 8], "retour cour");
 ok("aller-retour complet RDC <-> 1er <-> 2e <-> cour");
 
 console.log(`\nOK: robot de marche — ${n} vérifications, toutes les pièces visitées`);

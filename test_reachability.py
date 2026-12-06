@@ -11,7 +11,7 @@ from main import (CLUES, FLOOR_DOORS, FLOOR_NAMES, FLOOR_WALLS, FLOOR_ZONES,
                   MAP_H, MAP_W, STAIR_DOWN, STAIR_UP, SUSPECTS, is_door_tile,
                   is_wall_tile)
 
-STARTS = {0: (15, 17), 1: STAIR_UP, 2: STAIR_UP}  # RDC : départ dans la cour
+STARTS = {0: (22, 8), 1: STAIR_UP, 2: STAIR_UP}  # RDC : départ dans la cour
 
 
 def walkable(f, x, y):
