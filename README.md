@@ -44,9 +44,9 @@ côté, guirlandes, sapin, cheminée, neige…
 
 ### Vue d'ensemble & panneau latéral
 
-- **Tout l'étage est visible** : on voit les pièces autour de soi, les murs,
-  les portes à franchir et les suspects en face — impossible de se perdre.
-- La **caméra suit l'enquêteur** en douceur : l'écran défile quand on marche.
+- **Tout l'étage tient à l'écran** (dézoom complet) : la maison, la cour et le
+  jardin visibles en même temps — les murs, les portes à franchir et les
+  suspects : impossible de se perdre.
 - **Panneau latéral droit** : mini-carte de l'étage avec la **pièce actuelle
   surlignée en or**, point blanc pulsant = enquêteur, points de couleur =
   suspects, carrés or = indices restants, + compteurs (indices, témoins)
@@ -65,7 +65,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=10
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=11
 ```
 
 Sur iPhone :
@@ -78,7 +78,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 `http://localhost:8080`. Contrôles tactiles sur iPhone (croix directionnelle
 + boutons Fouiller / Journal / Déduire) ; clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=10`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=11`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)

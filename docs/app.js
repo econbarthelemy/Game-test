@@ -1178,22 +1178,11 @@ function updateRoom() {
 }
 
 function roomView() {
-  // vue d'ensemble : TOUT l'étage est visible, la caméra suit l'enquêteur
-  // (défilement doux quand on marche ; on voit les pièces autour de soi)
-  const s = 1;
-  const px = game.player.x + 10, py = game.player.y + 10;
-  if (!game.cam || game.camFloor !== game.floor) {
-    game.cam = { x: px, y: py };
-    game.camFloor = game.floor;
-  }
-  game.cam.x += (px - game.cam.x) * 0.14;
-  game.cam.y += (py - game.cam.y) * 0.14;
-  let ox = VIEW_W / 2 - game.cam.x;
-  ox = Math.min(ox, 0);
-  ox = Math.max(ox, VIEW_W - MAP_W * TILE);
-  let oy = VIEW_H / 2 - game.cam.y;
-  oy = Math.min(oy, 0);
-  oy = Math.max(oy, VIEW_H - MAP_H * TILE);
+  // vue d'ensemble : TOUT l'étage tient à l'écran (dézoom complet,
+  // maison + cour + jardin visibles en même temps)
+  const s = Math.min(VIEW_W / (MAP_W * TILE), VIEW_H / (MAP_H * TILE));
+  const ox = (VIEW_W - MAP_W * TILE * s) / 2;
+  const oy = (VIEW_H - MAP_H * TILE * s) / 2;
   return { s, ox, oy };
 }
 
@@ -1984,7 +1973,7 @@ function draw() {
   ctx.beginPath();
   ctx.rect(0, 0, MAP_W * TILE, MAP_H * TILE);
   ctx.clip();
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = view.s < 1; // lissage uniquement au dézoom
   ctx.drawImage(bgCanvases[game.floor], 0, 0);
 
   drawGarlands(ctx, t);

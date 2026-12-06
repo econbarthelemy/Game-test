@@ -1270,22 +1270,17 @@ class Game:
             self.room = (0, 0, MAP_W, MAP_H)
             self.room_name = FLOOR_NAMES[self.floor]
             self.room_floor = self.floor
-        s = 1.0  # échelle native : on voit les pièces autour de soi
-
-        # lissage : la caméra suit l'enquêteur en douceur (et se cale à chaque étage)
-        cam = getattr(self, "cam", None)
-        if cam is None or getattr(self, "cam_floor", None) != self.floor:
-            cam = self.cam = [float(px), float(py)]
-            self.cam_floor = self.floor
-        cam[0] += (px - cam[0]) * 0.14
-        cam[1] += (py - cam[1]) * 0.14
-
-        cx0 = min(max(cam[0] - VIEW_W / 2, 0), MAP_W * TILE - VIEW_W)
-        cy0 = min(max(cam[1] - VIEW_H / 2, 0), MAP_H * TILE - VIEW_H)
-        ox, oy = 0, 0
+        # dézoom complet : TOUT l'étage (maison + cour + jardin) tient à l'écran
+        s = min(VIEW_W / (MAP_W * TILE), VIEW_H / (MAP_H * TILE))
+        map_w, map_h = MAP_W * TILE, MAP_H * TILE
+        cx0, cy0 = 0, 0
+        ox = (VIEW_W - map_w * s) / 2
+        oy = (VIEW_H - map_h * s) / 2
         self.screen.fill((11, 9, 18), (0, 0, VIEW_W, HEIGHT))
-        region = surf.subsurface((int(cx0), int(cy0), VIEW_W, VIEW_H))
-        self.screen.blit(region, (0, 0))
+        region = surf.subsurface((0, 0, map_w, map_h))
+        scaled = pygame.transform.smoothscale(
+            region, (max(1, int(round(map_w * s))), max(1, int(round(map_h * s)))))
+        self.screen.blit(scaled, (int(ox), int(oy)))
         self.screen.blit(self.vignette, (0, 0), (0, 0, VIEW_W, WORLD_H))
 
         # étiquettes des suspects présents dans la pièce (espace écran)
