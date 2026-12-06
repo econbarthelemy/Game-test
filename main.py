@@ -138,6 +138,75 @@ LOCATIONS = [
     "Dans l'aquarium du grenier",
 ]
 ANSWER = 3
+
+# Zoom : 0 = tout l'étage tient à l'écran ; sinon la caméra suit l'enquêteur
+ZOOMS = [0.0, 1.0, 1.4, 1.9]
+
+
+def zoom_label(i):
+    v = ZOOMS[i]
+    return "Zoom : tout l'étage" if v == 0 else f"Zoom x{v} — la caméra suit l'enquêteur"
+
+
+# Animaux farceurs : à chasser au balai (E), trois coups de balai et ils déguerpissent !
+CRITTERS = [
+    {"key": "araignee", "name": "L'araignée", "floor": 2, "home": (10, 3), "radius": 3, "speed": 14,
+     "scares": 0, "gone": False,
+     "msgs": ["Paf ! L'araignée remonte par son fil : « Pas la guirlande ! »",
+              "L'araignée se cache derrière le vieil aquarium...",
+              "L'araignée s'est enfuie par la fenêtre de toit. Le grenier est tranquille !"]},
+    {"key": "souris", "name": "La souris", "floor": 0, "home": (10, 15), "radius": 3, "speed": 18,
+     "scares": 0, "gone": False,
+     "msgs": ["Hop ! La souris file vers le placard garage !",
+              "La souris se faufile sous le plan de travail...",
+              "La souris s'est réfugiée dans sa cachette. La cuisine est calme."]},
+    {"key": "chat", "name": "Moustache le chat", "floor": 0, "home": (11, 5), "radius": 6, "speed": 22,
+     "scares": 0, "gone": False,
+     "msgs": ["Moustache bondit et renverse une boule de Noël : « Miaou, c'est ma faute ? »",
+              "Moustache vous fixe... puis plonge sous le sapin.",
+              "Moustache va se coucher sur le fauteuil, vaincu. Rendez le balai à Léon."]},
+]
+
+
+def reset_critters():
+    for c in CRITTERS:
+        c["scares"] = 0
+        c["gone"] = False
+        c["x"] = c["home"][0] * TILE + 16
+        c["y"] = c["home"][1] * TILE + 16
+        c["tx"], c["ty"] = c["home"]
+        c["retarget"] = 0.0
+        c["flee_t"] = 0.0
+        c["fdx"] = c["fdy"] = 0.0
+
+
+reset_critters()
+
+
+def update_critters(dt):
+    for c in CRITTERS:
+        if c["gone"]:
+            continue
+        if c["flee_t"] > 0:  # il décanille !
+            c["flee_t"] -= dt
+            c["x"] += c["fdx"] * 160 * dt
+            c["y"] += c["fdy"] * 160 * dt
+            continue
+        c["retarget"] -= dt
+        ddx = c["tx"] * TILE + 16 - c["x"]
+        ddy = c["ty"] * TILE + 16 - c["y"]
+        if c["retarget"] <= 0 or (abs(ddx) < 2 and abs(ddy) < 2):
+            c["retarget"] = 1.2 + random.random() * 1.6
+            for _ in range(12):
+                nx = c["home"][0] + random.randint(-c["radius"], c["radius"])
+                ny = c["home"][1] + random.randint(-c["radius"], c["radius"])
+                if not is_wall_tile(c["floor"], nx, ny):
+                    c["tx"], c["ty"] = nx, ny
+                    break
+        else:
+            d = math.hypot(ddx, ddy) or 1
+            c["x"] += ddx / d * c["speed"] * dt
+            c["y"] += ddy / d * c["speed"] * dt
 SOLUTION = ("Les six petits poissons nagent dans l'aquarium du grenier ! Léon les a sortis "
             "de l'étang gelé avec son seau pour les sauver du froid... et il a oublié de le "
             "dire à tout le monde.")
@@ -304,6 +373,9 @@ def wood_tile(surf, x, y, rng, base):
         pygame.draw.line(surf, (30, 18, 8), (x + i, y), (x + i, y + TILE))
     seam = y + 8 + rng.randint(0, 15)
     pygame.draw.line(surf, shade((30, 18, 8), 0.6), (x, seam), (x + TILE, seam))
+    gy = y + 4 + rng.randint(0, 6)  # veine du bois
+    pygame.draw.line(surf, (86, 60, 28), (x, gy), (x + 20, gy + 1), 1)
+    pygame.draw.line(surf, (86, 60, 28), (x + 20, gy + 1), (x + TILE, gy), 1)
     if rng.random() > 0.75:
         pygame.draw.circle(surf, (40, 22, 8), (int(x + 6 + rng.random() * 20), int(y + 6 + rng.random() * 20)), 2)
 
@@ -327,9 +399,16 @@ def stone_tile(surf, x, y, ty, rng):
 
 def wall_tile(surf, x, y, ty, rng):
     surf.fill(shade((84, 81, 92), 0.92 + rng.random() * 0.16), (x, y, TILE, TILE))
+    for i in range(0, TILE, 8):  # papier peint : fines rayures
+        surf.fill((96, 93, 104), (x + i + ((ty * 3) % 4), y, 2, TILE))
+    for _ in range(4):  # grains de plâtre
+        color = (96, 92, 104) if rng.random() > 0.5 else (70, 66, 78)
+        surf.fill(color, (x + rng.randint(2, TILE - 4), y + rng.randint(2, TILE - 8), 2, 2))
     off = ((ty * 2) % 2) * 16
     pygame.draw.line(surf, (30, 28, 38), (x, y + 16), (x + TILE, y + 16))
     pygame.draw.line(surf, (30, 28, 38), (x + (off + 16) % 32, y), (x + (off + 16) % 32, y + 16))
+    pygame.draw.rect(surf, (58, 46, 32), (x, y + TILE - 5, TILE, 3))  # plinthe bois
+    pygame.draw.line(surf, (86, 68, 46), (x, y + TILE - 5), (x + TILE, y + TILE - 5), 1)
 
 
 def hedge_tile(surf, x, y, rng):
@@ -372,6 +451,7 @@ def draw_window(surf, tx, ty, lit):
     pygame.draw.line(surf, (58, 50, 48), (x, y + h // 2), (x + w, y + h // 2), 2)
     if not lit:
         pygame.draw.line(surf, (200, 220, 245), (x + 2, y + h - 2), (x + w - 6, y + 2))
+    pygame.draw.rect(surf, (74, 64, 72), (x - 4, y + h + 2, w + 8, 3))  # appui
 
 
 def draw_rug(surf, tx, ty, tw, th, color, border):
@@ -384,9 +464,15 @@ def draw_rug(surf, tx, ty, tw, th, color, border):
 def draw_fireplace(surf):
     x, y, w, h = int(9.3 * TILE), int(2.35 * TILE), 2 * TILE + 8, 36
     pygame.draw.rect(surf, (110, 106, 118), (x, y, w, h))
+    for by in range(y + 8, y + h - 6, 8):  # joints de briques décalés
+        pygame.draw.line(surf, (80, 76, 88), (x + 2, by), (x + w - 2, by), 1)
+        off = 12 if (by // 8) % 2 else 0
+        for bx in range(x + 8 + off, x + w - 6, 24):
+            pygame.draw.line(surf, (80, 76, 88), (bx, by), (bx, by + 8), 1)
     pygame.draw.rect(surf, (30, 28, 38), (x, y, w, h), 1)
     pygame.draw.rect(surf, (138, 109, 59), (x - 3, y - 4, w + 6, 6))
     pygame.draw.rect(surf, (20, 16, 12), (x + 10, y + 8, w - 20, h - 12))
+    pygame.draw.rect(surf, (138, 48, 24), (x + 18, y + h - 10, 12, 4))  # braises
     pygame.draw.rect(surf, (194, 42, 42), (x + w - 22, y + 10, 10, 12))   # chaussette
     pygame.draw.rect(surf, (240, 237, 230), (x + w - 23, y + 8, 12, 4))
 
@@ -1028,6 +1114,7 @@ class Game:
         self.room_name = ""
         self.room_floor = 0
         self.room_switch = -10000
+        self.zoom = 0
         self.fade = pygame.Surface((VIEW_W, VIEW_H))
         self.fade.fill((5, 4, 10))
         self.flakes = [[random.random() * WIDTH, random.random() * WORLD_H,
@@ -1052,6 +1139,8 @@ class Game:
         self.room_name = ""
         self.room_floor = 0
         self.room_switch = -10000
+        self.zoom = 0
+        reset_critters()
         self.update_room()
 
     # -- logique ------------------------------------------------------------
@@ -1097,6 +1186,23 @@ class Game:
                 self.state = "dialog"
                 self.banner = "Témoignage noté dans le journal (J)."
                 return
+        px, py = self.player.rect.center
+        for c in CRITTERS:
+            if c["gone"] or c["floor"] != self.floor:
+                continue
+            if math.hypot(c["x"] - px, c["y"] - py) > 56:
+                continue
+            c["scares"] += 1
+            dx, dy = c["x"] - px, c["y"] - py
+            d = math.hypot(dx, dy) or 1
+            c["fdx"], c["fdy"] = dx / d, dy / d
+            c["flee_t"] = 0.7
+            if c["scares"] >= 3:
+                c["gone"] = True
+                self.banner = "(coup de balai !) " + c["msgs"][2]
+            else:
+                self.banner = "Coup de balai ! " + c["msgs"][c["scares"] - 1]
+            return
         self.banner = "Rien à fouiller ici."
 
     def check_stairs(self):
@@ -1170,6 +1276,9 @@ class Game:
                 pygame.draw.circle(surf, s["look"]["body"],
                                    (mx + s["pos"][0] * MINI_S + 2,
                                     my + s["pos"][1] * MINI_S + 2), 3)
+        # animaux farceurs
+        self.draw_critters(surf, t)
+
         # enquêteur : point blanc pulsant + anneau rouge
         px = mx + self.player.rect.centerx / TILE * MINI_S
         py = my + self.player.rect.centery / TILE * MINI_S
@@ -1205,6 +1314,43 @@ class Game:
                              (box.x + 16, y))
             y += 22
 
+    def draw_critters(self, surf, t):
+        for c in CRITTERS:
+            if c["gone"] or c["floor"] != self.floor:
+                continue
+            x, y = int(c["x"]), int(c["y"])
+            if c["key"] == "araignee":
+                pygame.draw.line(surf, (200, 200, 230), (x, y - 52), (x, y - 5), 1)
+                for sx in (-1, 1):
+                    for l in range(4):
+                        pygame.draw.line(surf, (20, 18, 26),
+                                         (x + sx * 2, y), (x + sx * (5 + l), y - 4 + l * 3), 1)
+                pygame.draw.circle(surf, (28, 26, 34), (x, y), 5)
+                pygame.draw.rect(surf, (230, 90, 90), (x - 3, y - 2, 2, 2))
+                pygame.draw.rect(surf, (230, 90, 90), (x + 1, y - 2, 2, 2))
+            elif c["key"] == "souris":
+                pygame.draw.line(surf, (200, 154, 160), (x - 6, y), (x - 12, y - 8), 2)
+                pygame.draw.ellipse(surf, (154, 154, 166), (x - 7, y - 4, 14, 9))
+                pygame.draw.circle(surf, (182, 182, 194), (x - 2, y - 5), 3)
+                pygame.draw.circle(surf, (182, 182, 194), (x + 2, y - 5), 3)
+                pygame.draw.rect(surf, (232, 154, 176), (x + 6, y - 1, 2, 2))
+            else:
+                pygame.draw.line(surf, (192, 122, 42), (x - 8, y + 3), (x - 16, y - 10), 3)
+                pygame.draw.ellipse(surf, (224, 154, 58), (x - 10, y - 4, 20, 12))
+                pygame.draw.circle(surf, (224, 154, 58), (x + 8, y - 4), 6)
+                pygame.draw.polygon(surf, (224, 154, 58),
+                                    [(x + 4, y - 8), (x + 5, y - 14), (x + 9, y - 9)])
+                pygame.draw.polygon(surf, (224, 154, 58),
+                                    [(x + 9, y - 9), (x + 12, y - 14), (x + 13, y - 8)])
+                pygame.draw.line(surf, (181, 112, 30), (x - 4, y - 1), (x - 4, y + 5), 1)
+                pygame.draw.line(surf, (181, 112, 30), (x + 1, y - 2), (x + 1, y + 4), 1)
+                pygame.draw.rect(surf, (122, 222, 122), (x + 7, y - 6, 2, 2))
+                pygame.draw.rect(surf, (122, 222, 122), (x + 10, y - 6, 2, 2))
+            if self.state == "play" and math.hypot(c["x"] - self.player.rect.centerx,
+                                                   c["y"] - self.player.rect.centery) < 90:
+                lbl = self.font_small.render("(E) balai", True, (250, 210, 80))
+                surf.blit(lbl, (x - lbl.get_width() // 2, y - 34))
+
     def draw(self, t=0.0):
         # le monde est rendu hors écran, puis SEULE LA PIÈCE COURANTE est
         # affichée, agrandie pour remplir la zone de vue (une pièce = un écran)
@@ -1214,7 +1360,7 @@ class Game:
 
         # feu animé (cheminée du salon, RDC)
         if self.floor == 0:
-            draw_fire_anim(surf, 9.3 * TILE, 6.4 * TILE, t)
+            draw_fire_anim(surf, 9.3 * TILE + 28, 2.35 * TILE + 26, t)
             # neige uniquement sur les zones extérieures (Jardin/Cour)
             spr = get_snow_sprite()
             for fl in self.flakes:
@@ -1270,16 +1416,34 @@ class Game:
             self.room = (0, 0, MAP_W, MAP_H)
             self.room_name = FLOOR_NAMES[self.floor]
             self.room_floor = self.floor
-        # dézoom complet : TOUT l'étage (maison + cour + jardin) tient à l'écran
-        s = min(VIEW_W / (MAP_W * TILE), VIEW_H / (MAP_H * TILE))
+        # zoom : 0 = tout l'étage (maison + cour + jardin) tient à l'écran ;
+        # sinon la caméra suit l'enquêteur en douceur (bornée à la carte)
         map_w, map_h = MAP_W * TILE, MAP_H * TILE
-        cx0, cy0 = 0, 0
-        ox = (VIEW_W - map_w * s) / 2
-        oy = (VIEW_H - map_h * s) / 2
+        z = ZOOMS[self.zoom]
+        if z == 0:
+            s = min(VIEW_W / map_w, VIEW_H / map_h)
+            cx0, cy0 = 0, 0
+            ox = (VIEW_W - map_w * s) / 2
+            oy = (VIEW_H - map_h * s) / 2
+            region = surf.subsurface((0, 0, map_w, map_h))
+            scaled = pygame.transform.smoothscale(
+                region, (max(1, int(round(map_w * s))), max(1, int(round(map_h * s)))))
+        else:
+            s = z
+            cam = getattr(self, "cam", None)
+            if cam is None or getattr(self, "cam_floor", None) != self.floor:
+                cam = self.cam = [float(px), float(py)]
+                self.cam_floor = self.floor
+            cam[0] += (px - cam[0]) * 0.14
+            cam[1] += (py - cam[1]) * 0.14
+            vw, vh = VIEW_W / s, VIEW_H / s
+            cx0 = min(max(cam[0] - vw / 2, 0), map_w - vw)
+            cy0 = min(max(cam[1] - vh / 2, 0), map_h - vh)
+            ox, oy = 0, 0
+            region = surf.subsurface((int(cx0), int(cy0),
+                                      max(1, int(round(vw))), max(1, int(round(vh)))))
+            scaled = pygame.transform.smoothscale(region, (VIEW_W, VIEW_H))
         self.screen.fill((11, 9, 18), (0, 0, VIEW_W, HEIGHT))
-        region = surf.subsurface((0, 0, map_w, map_h))
-        scaled = pygame.transform.smoothscale(
-            region, (max(1, int(round(map_w * s))), max(1, int(round(map_h * s)))))
         self.screen.blit(scaled, (int(ox), int(oy)))
         self.screen.blit(self.vignette, (0, 0), (0, 0, VIEW_W, WORLD_H))
 
@@ -1358,6 +1522,12 @@ class Game:
         if self.state == "play":
             if k in (pygame.K_e, pygame.K_RETURN):
                 self.interact()
+            elif k in (pygame.K_PLUS, pygame.K_KP_PLUS, pygame.K_EQUALS):
+                self.zoom = min(self.zoom + 1, len(ZOOMS) - 1)
+                self.banner = zoom_label(self.zoom)
+            elif k in (pygame.K_MINUS, pygame.K_KP_MINUS):
+                self.zoom = max(self.zoom - 1, 0)
+                self.banner = zoom_label(self.zoom)
             elif k == pygame.K_j:
                 self.state = "journal"
             elif k == pygame.K_a:
@@ -1408,6 +1578,8 @@ class Game:
                     dx -= 1
                 if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
                     dx += 1
+            if self.state == "play":
+                update_critters(dt)
             if dx or dy:
                 self.player.move(dx * 3, dy * 3, self.solids_f[self.floor])
                 self.check_stairs()

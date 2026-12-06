@@ -54,6 +54,18 @@ côté, guirlandes, sapin, cheminée, neige…
 - Esprit Noël : étoiles des sapins et ampoules des guirlandes qui
   **scintillent**, liseré guirlande tricolore, torches et lampes chaudes.
 
+**Zoom +/−** : boutons ＋/－ sous la croix directionnelle (ou touches
++/− du clavier) — 4 niveaux : *tout l'étage* par défaut, puis x1, x1.4,
+x1.9 où la caméra suit doucement l'enquêteur pour lire les détails
+(plinthes, papier peint rayé, veines du parquet, briques de la cheminée
+avec le feu réaligné, appuis de fenêtre).
+
+**Animaux farceurs à chasser au balai** : une araignée au grenier, une
+souris dans la cuisine et Moustache le chat dans le séjour rôdent près de
+chez eux. Approchez-vous : l'indicateur balai apparaît, appuyez sur **E**
+pour leur donner un coup de balai. Au 3e coup, ils déguerpissent avec un
+mot pour la route (points violets sur la mini-carte tant qu'ils sont là).
+
 6 suspects, 6 indices, 3 étages (rez-de-chaussée, 1er étage, grenier).
 Recoupez les témoignages avec les indices, puis désignez le lieu où se
 cachent les poissons. Une mauvaise déduction termine la partie.
@@ -65,7 +77,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=11
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=12
 ```
 
 Sur iPhone :
@@ -78,7 +90,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 `http://localhost:8080`. Contrôles tactiles sur iPhone (croix directionnelle
 + boutons Fouiller / Journal / Déduire) ; clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=11`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=12`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)

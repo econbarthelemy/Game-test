@@ -135,6 +135,132 @@ const CLUES = {
 };
 
 // Fin de partie : choisir un LIEU (et non une personne).
+// Animaux farceurs : à chasser au balai (E), trois coups de balai et ils déguerpissent !
+const CRITTERS = [
+  { key: "araignee", name: "L'araignée", floor: 2, home: [10, 3], radius: 3, speed: 14, scares: 0, gone: false,
+    msgs: ["Paf ! L'araignée remonte par son fil : « Pas la guirlande ! »",
+           "L'araignée se cache derrière le vieil aquarium...",
+           "L'araignée s'est enfuie par la fenêtre de toit. Le grenier est tranquille !"] },
+  { key: "souris", name: "La souris", floor: 0, home: [10, 15], radius: 3, speed: 18, scares: 0, gone: false,
+    msgs: ["Hop ! La souris file vers le placard garage !",
+           "La souris se faufile sous le plan de travail...",
+           "La souris s'est réfugiée dans sa cachette. La cuisine est calme."] },
+  { key: "chat", name: "Moustache le chat", floor: 0, home: [11, 5], radius: 6, speed: 22, scares: 0, gone: false,
+    msgs: ["Moustache bondit et renverse une boule de Noël : « Miaou, c'est ma faute ? »",
+           "Moustache vous fixe... puis plonge sous le sapin.",
+           "Moustache va se coucher sur le fauteuil, vaincu. Rendez le balai à Léon."] },
+];
+for (const c of CRITTERS) {
+  c.x = c.home[0] * TILE + 16; c.y = c.home[1] * TILE + 16;
+  c.tx = c.home[0]; c.ty = c.home[1]; c.retarget = 0; c.fleeT = 0; c.fleeDx = 0; c.fleeDy = 0;
+}
+
+function resetCritters() {
+  for (const c of CRITTERS) {
+    c.scares = 0; c.gone = false;
+    c.x = c.home[0] * TILE + 16; c.y = c.home[1] * TILE + 16;
+    c.tx = c.home[0]; c.ty = c.home[1]; c.retarget = 0; c.fleeT = 0;
+  }
+}
+
+function updateCritters(dt) {
+  for (const c of CRITTERS) {
+    if (c.gone) continue;
+    if (c.fleeT > 0) { // il décanille !
+      c.fleeT -= dt;
+      c.x += c.fleeDx * 160 * dt;
+      c.y += c.fleeDy * 160 * dt;
+      continue;
+    }
+    c.retarget -= dt;
+    const ddx = c.tx * TILE + 16 - c.x, ddy = c.ty * TILE + 16 - c.y;
+    if (c.retarget <= 0 || (Math.abs(ddx) < 2 && Math.abs(ddy) < 2)) {
+      c.retarget = 1.2 + Math.random() * 1.6;
+      for (let i = 0; i < 12; i++) {
+        const nx = c.home[0] + Math.floor(Math.random() * (2 * c.radius + 1)) - c.radius;
+        const ny = c.home[1] + Math.floor(Math.random() * (2 * c.radius + 1)) - c.radius;
+        if (!isWallTileF(c.floor, nx, ny) && !isDoorTileF(c.floor, nx, ny)) { c.tx = nx; c.ty = ny; break; }
+      }
+    } else {
+      const d = Math.hypot(ddx, ddy) || 1;
+      c.x += (ddx / d) * c.speed * dt;
+      c.y += (ddy / d) * c.speed * dt;
+    }
+  }
+}
+
+function chaseCritter() {
+  const px = game.player.x + 10, py = game.player.y + 10;
+  for (const c of CRITTERS) {
+    if (c.gone || c.floor !== game.floor) continue;
+    if (Math.hypot(c.x - px, c.y - py) > 56) continue;
+    c.scares++;
+    const dx = c.x - px, dy = c.y - py, d = Math.hypot(dx, dy) || 1;
+    c.fleeDx = dx / d; c.fleeDy = dy / d; c.fleeT = 0.7;
+    game.banner = c.scares >= 3 ? "🧹 " + c.msgs[2] : "Coup de balai ! " + c.msgs[c.scares - 1];
+    if (c.scares >= 3) c.gone = true;
+    return true;
+  }
+  return false;
+}
+
+function drawCritters(g, t) {
+  for (const c of CRITTERS) {
+    if (c.gone || c.floor !== game.floor) continue;
+    const x = c.x, y = c.y;
+    if (c.key === "araignee") {
+      g.strokeStyle = "rgba(240,240,255,0.45)";
+      g.beginPath(); g.moveTo(x, y - 52); g.lineTo(x, y - 5); g.stroke();
+      g.strokeStyle = "#141216";
+      for (const [sx] of [[-1], [1]]) {
+        for (let l = 0; l < 4; l++) {
+          g.beginPath();
+          g.moveTo(x + sx * 2, y);
+          g.lineTo(x + sx * (5 + l), y - 4 + l * 3);
+          g.stroke();
+        }
+      }
+      g.fillStyle = "#1c1a22";
+      g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#e65a5a";
+      g.fillRect(x - 3, y - 2, 2, 2); g.fillRect(x + 1, y - 2, 2, 2);
+    } else if (c.key === "souris") {
+      g.strokeStyle = "#c89aa0";
+      g.beginPath(); g.moveTo(x - 6, y); g.quadraticCurveTo(x - 14, y - 3, x - 12, y - 8); g.stroke();
+      g.fillStyle = "#9a9aa6";
+      g.beginPath(); g.ellipse(x, y, 7, 4.5, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#b6b6c2";
+      g.beginPath(); g.arc(x - 2, y - 5, 2.5, 0, Math.PI * 2); g.arc(x + 2, y - 5, 2.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#e89ab0";
+      g.fillRect(x + 6, y - 1, 2, 2);
+    } else {
+      g.strokeStyle = "#c07a2a";
+      g.lineWidth = 3;
+      g.beginPath(); g.moveTo(x - 8, y + 3); g.quadraticCurveTo(x - 18, y - 2, x - 16, y - 10); g.stroke();
+      g.lineWidth = 1;
+      g.fillStyle = "#e09a3a";
+      g.beginPath(); g.ellipse(x, y + 2, 10, 6, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x + 8, y - 4, 5.5, 0, Math.PI * 2); g.fill();
+      g.beginPath();
+      g.moveTo(x + 4, y - 8); g.lineTo(x + 5, y - 14); g.lineTo(x + 8, y - 9); g.closePath();
+      g.moveTo(x + 9, y - 9); g.lineTo(x + 12, y - 14); g.lineTo(x + 13, y - 8); g.closePath();
+      g.fill();
+      g.strokeStyle = "#b5701e";
+      g.beginPath(); g.moveTo(x - 4, y - 1); g.lineTo(x - 4, y + 5); g.moveTo(x + 1, y - 2); g.lineTo(x + 1, y + 4); g.stroke();
+      g.fillStyle = "#7ade7a";
+      g.fillRect(x + 7, y - 6, 2, 2); g.fillRect(x + 10, y - 6, 2, 2);
+    }
+    const px = game.player.x + 10, py = game.player.y + 10;
+    if (Math.hypot(x - px, y - py) < 90 && game.state === "play") {
+      g.fillStyle = "#fad250";
+      g.font = "bold 9px ui-monospace, Menlo, monospace";
+      g.textAlign = "center";
+      g.fillText("🧹 (E)", x, y - 18);
+      g.textAlign = "left";
+    }
+  }
+}
+
 const LOCATIONS = [
   "Sous la glace de l'étang",
   "Dans la marmite de Tatie Suzette",
@@ -358,6 +484,16 @@ function woodTile(g, x, y, rng, base) {
     g.arc(x + 6 + rng() * 20, y + 6 + rng() * 20, 1.6, 0, Math.PI * 2);
     g.fill();
   }
+  // veines du bois
+  g.strokeStyle = "rgba(255,220,170,0.07)";
+  for (let i = 0; i < 2; i++) {
+    const gy = y + 4 + i * 12 + Math.floor(rng() * 6);
+    g.beginPath();
+    g.moveTo(x, gy);
+    g.quadraticCurveTo(x + 10, gy + 2, x + 20, gy - 1);
+    g.quadraticCurveTo(x + 26, gy - 2, x + TILE, gy + 1);
+    g.stroke();
+  }
 }
 
 function checkerTile(g, x, y, tx, ty, light, dark) {
@@ -399,6 +535,15 @@ function stoneTile(g, x, y, tx, ty, rng) {
 function wallTile(g, x, y, tx, ty, rng) {
   g.fillStyle = shade("#54515c", 0.92 + rng() * 0.16);
   g.fillRect(x, y, TILE, TILE);
+  // papier peint : fines rayures + grains de plâtre
+  for (let i = 0; i < TILE; i += 8) {
+    g.fillStyle = "rgba(255,255,255,0.045)";
+    g.fillRect(x + i + ((ty * 3) % 4), y, 2, TILE);
+  }
+  for (let i = 0; i < 4; i++) {
+    g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.07)";
+    g.fillRect(x + Math.floor(rng() * (TILE - 2)), y + 2 + Math.floor(rng() * (TILE - 8)), 2, 2);
+  }
   g.strokeStyle = "rgba(30,28,38,0.85)";
   g.lineWidth = 1;
   g.beginPath();
@@ -410,6 +555,11 @@ function wallTile(g, x, y, tx, ty, rng) {
   g.fillRect(x, y, TILE, 2);
   g.fillStyle = "rgba(0,0,0,0.18)";
   g.fillRect(x, y + TILE - 2, TILE, 2);
+  // plinthe bois
+  g.fillStyle = "#3a2e20";
+  g.fillRect(x, y + TILE - 5, TILE, 3);
+  g.fillStyle = "rgba(255,230,180,0.12)";
+  g.fillRect(x, y + TILE - 5, TILE, 1);
 }
 
 function hedgeTile(g, x, y, rng) {
@@ -513,18 +663,36 @@ function drawWindow(g, tx, ty, lit) {
     g.fillStyle = "rgba(255,230,160,0.25)";
     g.fillRect(x, y, w, 4);
   }
+  // appui de fenêtre + halo chaud
+  g.fillStyle = "#4a4048";
+  g.fillRect(x - 4, y + h + 2, w + 8, 3);
+  if (lit) {
+    g.fillStyle = "rgba(255,220,150,0.08)";
+    g.fillRect(x - 8, y - 6, w + 16, h + 14);
+  }
 }
 
 function drawFireplace(g) {
-  const x = 8.2 * TILE, y = 5.9 * TILE, w = 2 * TILE + 8, h = 36;
+  const x = 9.3 * TILE, y = 2.35 * TILE, w = 2 * TILE + 8, h = 36;
+  // pierres taillées, joints de briques décalés
   g.fillStyle = "#6e6a76";
   g.fillRect(x, y, w, h);
+  g.strokeStyle = "rgba(30,28,38,0.55)";
+  for (let by = y + 8; by < y + h - 6; by += 8) {
+    g.beginPath(); g.moveTo(x + 2, by + 0.5); g.lineTo(x + w - 2, by + 0.5); g.stroke();
+    const off = ((by / 8) % 2) * 12;
+    for (let bx = x + 8 + off; bx < x + w - 6; bx += 24) {
+      g.beginPath(); g.moveTo(bx + 0.5, by); g.lineTo(bx + 0.5, by + 8); g.stroke();
+    }
+  }
   g.strokeStyle = "rgba(30,28,38,0.7)";
   g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   g.fillStyle = "#8a6d3b";
   g.fillRect(x - 3, y - 4, w + 6, 6);
   g.fillStyle = "#14100c";
   g.fillRect(x + 10, y + 8, w - 20, h - 12);
+  g.fillStyle = "#8a3018"; // braises
+  g.fillRect(x + 18, y + h - 10, 12, 4);
   // chaussette de Noël accrochée
   g.fillStyle = "#c22a2a";
   g.fillRect(x + w - 22, y + 10, 10, 12);
@@ -1177,12 +1345,35 @@ function updateRoom() {
   }
 }
 
+const ZOOMS = [0, 1, 1.4, 1.9]; // 0 = tout l'étage tient à l'écran
+function zoomLabel() {
+  const z = ZOOMS[game.zoom];
+  return z === 0 ? "Zoom : tout l'étage" : "Zoom x" + z + " — la caméra suit l'enquêteur";
+}
+
 function roomView() {
-  // vue d'ensemble : TOUT l'étage tient à l'écran (dézoom complet,
-  // maison + cour + jardin visibles en même temps)
-  const s = Math.min(VIEW_W / (MAP_W * TILE), VIEW_H / (MAP_H * TILE));
-  const ox = (VIEW_W - MAP_W * TILE * s) / 2;
-  const oy = (VIEW_H - MAP_H * TILE * s) / 2;
+  // dézoom complet par défaut (tout l'étage visible) ; boutons +/− pour zoomer :
+  // au-delà, la caméra suit l'enquêteur en douceur (bornée à la carte)
+  const mapw = MAP_W * TILE, maph = MAP_H * TILE;
+  const z = ZOOMS[game.zoom] || 0;
+  if (z === 0) {
+    const s = Math.min(VIEW_W / mapw, VIEW_H / maph);
+    return { s, ox: (VIEW_W - mapw * s) / 2, oy: (VIEW_H - maph * s) / 2 };
+  }
+  const s = z;
+  const px = game.player.x + 10, py = game.player.y + 10;
+  if (!game.cam || game.camFloor !== game.floor) {
+    game.cam = { x: px, y: py };
+    game.camFloor = game.floor;
+  }
+  game.cam.x += (px - game.cam.x) * 0.14;
+  game.cam.y += (py - game.cam.y) * 0.14;
+  let ox = VIEW_W / 2 - game.cam.x * s;
+  ox = Math.max(ox, VIEW_W - mapw * s);
+  ox = Math.min(ox, 0);
+  let oy = VIEW_H / 2 - game.cam.y * s;
+  oy = Math.max(oy, VIEW_H - maph * s);
+  oy = Math.min(oy, 0);
   return { s, ox, oy };
 }
 
@@ -1269,6 +1460,12 @@ function drawSidebar(t) {
     ctx.strokeRect(mx + rx * MINI_S + 0.5, my + ry * MINI_S + 0.5,
                    rw2 * MINI_S - 1, rh2 * MINI_S - 1);
     ctx.lineWidth = 1;
+  }
+  // animaux farceurs (points violets)
+  for (const c of CRITTERS) {
+    if (c.gone || c.floor !== game.floor) continue;
+    ctx.fillStyle = "#be78e6";
+    ctx.fillRect(mx + (c.x / TILE) * MINI_S - 1, my + (c.y / TILE) * MINI_S - 1, 4, 4);
   }
   // indices restants (or clignotant)
   const blink = 0.5 + 0.5 * Math.sin(t / 200);
@@ -1612,7 +1809,7 @@ function drawGarlands(g, t) {
 
 function drawFireAnim(g, t) {
   if (game.floor !== 0) return;
-  const x = 9.6 * TILE, y = 6.7 * TILE;
+  const x = 9.3 * TILE + 28, y = 2.35 * TILE + 26;
   const flames = [[-8, 10, "rgba(240,120,40,0.9)"], [0, 14, "rgba(250,180,60,0.9)"], [8, 9, "rgba(240,120,40,0.9)"]];
   for (let i = 0; i < flames.length; i++) {
     const [dx, h, color] = flames[i];
@@ -1646,6 +1843,7 @@ const game = {
   floor: 0,
   stairLock: false,
   lastDy: 0,
+  zoom: 0,
   cluesLeft: new Set(Object.keys(CLUES)),
   journal: [],
   heard: new Set(),
@@ -1667,6 +1865,7 @@ function reset() {
   game.stairLock = false;
   game.lastDy = 0;
   game.cluesLeft = new Set(Object.keys(CLUES));
+  resetCritters();
   game.journal = [];
   game.heard = new Set();
   game.state = "play";
@@ -1765,6 +1964,7 @@ function interact() {
       return;
     }
   }
+  if (chaseCritter()) return;
   game.banner = "Rien à fouiller ici.";
 }
 
@@ -1816,6 +2016,14 @@ function moveAxes() {
 function handleKey(code) {
   if (game.state === "play") {
     if (code === "KeyE" || code === "Enter") interact();
+    else if (code === "ZoomIn" || code === "Equal" || code === "NumpadAdd") {
+      game.zoom = Math.min(game.zoom + 1, ZOOMS.length - 1);
+      game.banner = zoomLabel();
+    }
+    else if (code === "ZoomOut" || code === "Minus" || code === "NumpadSubtract") {
+      game.zoom = Math.max(game.zoom - 1, 0);
+      game.banner = zoomLabel();
+    }
     else if (code === "KeyJ") game.state = "journal";
     else if (code === "KeyA") {
       game.state = "accuse";
@@ -1985,6 +2193,7 @@ function draw() {
   for (const key of game.cluesLeft) drawClue(ctx, key, t);
 
   drawSuspects();
+  drawCritters(ctx, t);
   drawPlayer(ctx, game.player, game.facing);
 
   drawLighting(game.floor, t, game.player.x + 10, game.player.y + 10);
@@ -2030,6 +2239,7 @@ function loop() {
     movePlayer(dx, dy);
     checkStairs();
     updateRoom();
+    updateCritters(1 / 60);
     // astuce près de l'escalier
     const [tx, ty] = playerTile();
     const onStair = (tx === STAIR_UP[0] && ty === STAIR_UP[1]) || (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1]);

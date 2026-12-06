@@ -29,6 +29,7 @@ globalThis.__G = {
   game, handleKey, pressed, movePlayer, moveAxes, checkStairs, reset,
   SUSPECTS, CLUES, LOCATIONS, ANSWER, STAIR_UP, STAIR_DOWN,
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
+  CRITTERS, ZOOMS,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -167,6 +168,30 @@ G.handleKey("KeyE");
 assert(G.game.state === "dialog", "parler -> dialog");
 G.handleKey("KeyE");
 assert(G.game.state === "play", "dialog fermé");
+// zoom +/- : boutons et touches clavier
+assert(Array.isArray(G.ZOOMS) && G.ZOOMS.length === 4 && G.ZOOMS[0] === 0, "4 niveaux de zoom (0 = tout l'etage)");
+assert(G.game.zoom === 0, "zoom initial : vue d'ensemble");
+G.handleKey("ZoomIn");
+assert(G.game.zoom === 1, "bouton plus -> zoom x1 (camera suiveuse)");
+G.handleKey("Equal");
+assert(G.game.zoom === 2, "touche plus -> zoom x1.4");
+G.handleKey("ZoomOut");
+G.handleKey("Minus");
+assert(G.game.zoom === 0, "bouton moins et touche - -> retour a la vue d'ensemble");
+
+// animaux farceurs : l'araignee du grenier chassee au balai (3 coups -> deguerpit)
+const ar = G.CRITTERS.find(c => c.key === "araignee");
+assert(G.CRITTERS.length === 3 && ar && ar.floor === 2, "3 animaux farceurs, araignee au grenier");
+assert(!ar.gone && ar.scares === 0, "araignee presente au debut");
+G.game.floor = 2;
+for (let hit = 1; hit <= 3; hit++) {
+  ar.x = 10 * 32 + 16; ar.y = 3 * 32 + 16; ar.fleeT = 0;
+  G.game.player.x = ar.x - 20; G.game.player.y = ar.y - 10;
+  G.handleKey("KeyE");
+  assert(ar.scares === hit && G.game.state === "play", "araignee effrayee (coup " + hit + "), pas de dialogue");
+  if (hit < 3) assert(ar.fleeT > 0, "l'araignee decanille");
+}
+assert(ar.gone === true, "apres 3 coups de balai, l'araignee deguerpit");
 G.game.floor = 0;
 
 // journal
