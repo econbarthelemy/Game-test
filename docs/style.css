@@ -39,12 +39,16 @@ html, body {
 
 #touch {
   display: flex;
-  flex-wrap: wrap;
-  width: 100%;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 10px 18px;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   padding: 0 4px env(safe-area-inset-bottom);
+}
+
+#topctl {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
 }
 
 #dpad {
