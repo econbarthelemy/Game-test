@@ -59,9 +59,10 @@ mini-carte est **masquée par défaut** — touche **M** (ou bouton sur la
 barre) pour l'afficher ; les compteurs indices/témoins restent dans le
 bandeau haut.
 
-**Déplacement tactile** : plus de flèches — **glissez le doigt sur
-l'image** vers le haut/bas/gauche/droite (diagonales possibles) pour
-marcher ; un cercle montre la direction. Clavier : ZQSD/flèches.
+**Déplacement tactile** : croix directionnelle sous l'écran — ou
+**glissez le doigt sur l'image** vers le haut/bas/gauche/droite
+(diagonales possibles) ; un cercle montre la direction.
+Clavier : ZQSD/flèches.
 
 **Zoom +/−** : boutons ＋/－ à gauche des actions (ou touches +/− du
 clavier) — 4 niveaux : *tout l'étage* par défaut, puis x1, x1.4, x1.9 où
@@ -87,7 +88,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=14
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=15
 ```
 
 Sur iPhone :
@@ -97,11 +98,11 @@ Sur iPhone :
 3. **Ajouter** — l'app apparaît avec son icône, en plein écran
 
 En local : `python -m http.server -d docs 8080` puis ouvrir
-`http://localhost:8080`. Contrôles tactiles sur iPhone (glissez sur
-l'image pour marcher + boutons Balai / Fouiller / Journal / Déduire) ;
+`http://localhost:8080`. Contrôles tactiles sur iPhone (croix directionnelle
+ou glissez sur l'image + boutons Balai / Fouiller / Journal / Déduire) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=14`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=15`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)

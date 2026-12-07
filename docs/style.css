@@ -46,7 +46,13 @@ html, body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.act {
+#dpad {
+  display: grid;
+  grid-template-areas: ". u ." "l d r";
+  gap: 6px;
+}
+
+.pad, .act {
   border: 1px solid #3a3a48;
   background: var(--panel);
   color: #f0f0f0;
@@ -57,7 +63,13 @@ html, body {
   -webkit-user-select: none;
 }
 
-.act:active { background: #2a2a38; }
+.pad {
+  width: 58px;
+  height: 58px;
+  font-size: 20px;
+}
+
+.pad:active, .act:active { background: #2a2a38; }
 
 #actions {
   display: flex;

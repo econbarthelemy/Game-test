@@ -10,12 +10,18 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-180.png" />
   <title>Le Mystère de la Nuit de Noël — 3, rue Coli</title>
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <div id="app">
     <canvas id="game" width="960" height="704"></canvas>
     <div id="touch">
+      <div id="dpad">
+        <button class="pad" data-key="ArrowUp" style="grid-area:u">▲</button>
+        <button class="pad" data-key="ArrowLeft" style="grid-area:l">◀</button>
+        <button class="pad" data-key="ArrowDown" style="grid-area:d">▼</button>
+        <button class="pad" data-key="ArrowRight" style="grid-area:r">▶</button>
+      </div>
       <div id="zoomctl">
         <button class="act zoom" data-key="ZoomIn">＋</button>
         <button class="act zoom" data-key="ZoomOut">－</button>
@@ -28,6 +34,6 @@
       </div>
     </div>
   </div>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
