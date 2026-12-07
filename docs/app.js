@@ -2158,6 +2158,8 @@ function drawHud() {
   ctx.fillStyle = "#9a94a8";
   ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
   ctx.textAlign = "right";
+  ctx.fillStyle = "#6a6478";
+  ctx.fillText("v18", VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
   ctx.fillText(`Indices ${game.journal.length}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                VIEW_W - 12, 28);
