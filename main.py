@@ -1141,6 +1141,7 @@ class Game:
         self.room_floor = 0
         self.room_switch = -10000
         self.zoom = 0
+        self.show_map = False
         reset_critters()
         self.update_room()
 
@@ -1467,7 +1468,8 @@ class Game:
             pygame.draw.rect(self.screen, (20, 18, 26), bg, border_radius=5)
             self.screen.blit(lbl, rect)
 
-        self.draw_sidebar(t)
+        if self.show_map:
+            self.draw_sidebar(t)
 
         # HUD en surimpression : bandeau haut translucide
         surf = self.screen
@@ -1486,8 +1488,13 @@ class Game:
             f"{FLOOR_NAMES[self.floor]} · {self.zone_at()}", True,
             (240, 225, 190)), (12, 8))
         surf.blit(self.font_small.render(
-            "E fouiller  B balai  J journal  A déduire", True,
+            "E fouiller  B balai  J journal  A déduire  M carte", True,
             (170, 160, 150)), (12, 28))
+        ct = self.font_small.render(
+            f"Indices {len(CLUES) - len(self.clues_left)}/{len(CLUES)} · "
+            f"Témoins {len(self.heard)}/{len(SUSPECTS)}",
+            True, (216, 201, 160))
+        surf.blit(ct, (VIEW_W - ct.get_width() - 12, 16))
         if self.banner:
             b = self.font.render(self.banner, True, (255, 240, 200))
             rect = b.get_rect(center=(VIEW_W // 2, 22))
@@ -1528,6 +1535,11 @@ class Game:
         if event.type != pygame.KEYDOWN:
             return
         k = event.key
+        if k == pygame.K_m:
+            self.show_map = not self.show_map
+            self.banner = ("Mini-carte affichée (M pour la masquer)"
+                           if self.show_map else "Mini-carte masquée (M pour l'afficher)")
+            return
         if self.state == "play":
             if k in (pygame.K_e, pygame.K_RETURN):
                 self.interact()

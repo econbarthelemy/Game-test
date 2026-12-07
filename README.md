@@ -54,9 +54,10 @@ côté, guirlandes, sapin, cheminée, neige…
 - Esprit Noël : étoiles des sapins et ampoules des guirlandes qui
   **scintillent**, liseré guirlande tricolore, torches et lampes chaudes.
 
-**Écran de jeu plein cadre** : la mini-carte (haut droite) et le bandeau
-d'étage (haut gauche) sont des surimpressions translucides — toute la
-fenêtre montre la scène.
+**Écran de jeu plein cadre** : toute la fenêtre montre la scène. La
+mini-carte est **masquée par défaut** — touche **M** (ou bouton sur la
+barre) pour l'afficher ; les compteurs indices/témoins restent dans le
+bandeau haut.
 
 **Déplacement tactile** : plus de flèches — **glissez le doigt sur
 l'image** vers le haut/bas/gauche/droite (diagonales possibles) pour
@@ -86,7 +87,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=13
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=14
 ```
 
 Sur iPhone :
@@ -100,7 +101,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 l'image pour marcher + boutons Balai / Fouiller / Journal / Déduire) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=13`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=14`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)

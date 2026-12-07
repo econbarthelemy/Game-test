@@ -181,6 +181,13 @@ G.handleKey("ZoomOut");
 G.handleKey("Minus");
 assert(G.game.zoom === 0, "bouton moins et touche - -> retour a la vue d'ensemble");
 
+// mini-carte : masquee par defaut, affichable avec M
+assert(G.game.showMap === false, "mini-carte masquee par defaut (ecran plus grand)");
+G.handleKey("KeyM");
+assert(G.game.showMap === true, "touche M affiche la mini-carte");
+G.handleKey("KeyM");
+assert(G.game.showMap === false, "touche M la masque a nouveau");
+
 // bouton Balai (B) : chasse directe, sans passer par la fouille
 const so = G.CRITTERS.find(c => c.key === "souris");
 so.x = 10 * 32 + 16; so.y = 15 * 32 + 16; so.fleeT = 0;

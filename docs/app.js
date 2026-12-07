@@ -1830,6 +1830,7 @@ const game = {
   stairLock: false,
   lastDy: 0,
   zoom: 0,
+  showMap: false,
   cluesLeft: new Set(Object.keys(CLUES)),
   journal: [],
   heard: new Set(),
@@ -2000,6 +2001,12 @@ function moveAxes() {
 }
 
 function handleKey(code) {
+  if (code === "KeyM") {
+    game.showMap = !game.showMap;
+    game.banner = game.showMap ? "Mini-carte affich\u00e9e (M pour la masquer)"
+                               : "Mini-carte masqu\u00e9e (M pour l'afficher)";
+    return;
+  }
   if (game.state === "play") {
     if (code === "KeyE" || code === "Enter") interact();
     else if (code === "KeyB") {
@@ -2150,6 +2157,11 @@ function drawHud() {
   ctx.font = "11px ui-monospace, Menlo, monospace";
   ctx.fillStyle = "#9a94a8";
   ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#d8c9a0";
+  ctx.fillText(`Indices ${game.journal.length}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
+               VIEW_W - 12, 28);
+  ctx.textAlign = "left";
   if (game.banner && (game.state === "play" || game.state === "accuse")) {
     ctx.fillStyle = COLORS.GREEN;
     ctx.textAlign = "center";
@@ -2228,7 +2240,7 @@ function draw() {
   // ---- interface (espace écran)
   drawLabels();
   drawVignette();
-  drawSidebar(t);
+  if (game.showMap) drawSidebar(t);
   drawHud();
 
   // indicateur du joystick tactile
