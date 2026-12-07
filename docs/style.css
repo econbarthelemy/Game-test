@@ -21,8 +21,8 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
+  gap: 6px;
+  padding: 0;
   max-width: 1004px;
   margin: 0 auto;
   min-height: 100dvh;
@@ -46,13 +46,7 @@ html, body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-#dpad {
-  display: grid;
-  grid-template-areas: ". u ." "l d r";
-  gap: 6px;
-}
-
-.pad, .act {
+.act {
   border: 1px solid #3a3a48;
   background: var(--panel);
   color: #f0f0f0;
@@ -63,13 +57,7 @@ html, body {
   -webkit-user-select: none;
 }
 
-.pad {
-  width: 58px;
-  height: 58px;
-  font-size: 20px;
-}
-
-.pad:active, .act:active { background: #2a2a38; }
+.act:active { background: #2a2a38; }
 
 #actions {
   display: flex;
@@ -86,6 +74,7 @@ html, body {
 .act.green { border-color: #78dc78; color: #78dc78; }
 .act.yellow { border-color: #fad250; color: #fad250; }
 .act.red { border-color: #e65a5a; color: #e65a5a; }
+.act.broom { border-color: #be78e6; color: #be78e6; }
 
 #zoomctl {
   display: flex;

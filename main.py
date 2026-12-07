@@ -17,9 +17,10 @@ MAP_W, MAP_H = 30, 20
 WIDTH, HEIGHT = MAP_W * TILE, MAP_H * TILE + 64
 WORLD_H = MAP_H * TILE
 HUD_H = 64
-SIDE_W = 176          # panneau latéral (mini-carte)
-VIEW_W = WIDTH - SIDE_W  # 784 : zone d'affichage de la pièce
-VIEW_H = WORLD_H
+# vue pleine taille : la mini-carte et le HUD sont des surimpressions
+# translucides -> toute la fenêtre sert à l'image du jeu
+VIEW_W = WIDTH        # 960 : toute la largeur
+VIEW_H = HEIGHT       # 704 : toute la hauteur
 FPS = 60
 
 TITLE = "Le Mystère de la Nuit de Noël — 3, rue Coli"
@@ -1186,6 +1187,12 @@ class Game:
                 self.state = "dialog"
                 self.banner = "Témoignage noté dans le journal (J)."
                 return
+        if self.try_chase():
+            return
+        self.banner = "Rien à fouiller ici."
+
+    def try_chase(self):
+        """Coup de balai : chasse l'animal farceur à portée (3 coups = déguerpit)."""
         px, py = self.player.rect.center
         for c in CRITTERS:
             if c["gone"] or c["floor"] != self.floor:
@@ -1202,8 +1209,8 @@ class Game:
                 self.banner = "(coup de balai !) " + c["msgs"][2]
             else:
                 self.banner = "Coup de balai ! " + c["msgs"][c["scares"] - 1]
-            return
-        self.banner = "Rien à fouiller ici."
+            return True
+        return False
 
     def check_stairs(self):
         """Escalier directionnel : marcher vers le nord = monter, vers le sud = descendre."""
@@ -1231,29 +1238,23 @@ class Game:
     # -- rendu --------------------------------------------------------------
 
     def draw_sidebar(self, t):
-        """Panneau latéral : mini-carte de l'étage + état de l'enquête."""
+        """Mini-carte en surimpression (haut, droite) + état de l'enquête."""
         surf = self.screen
-        x0, w = VIEW_W, SIDE_W
-        pygame.draw.rect(surf, (34, 18, 26), (x0, 0, w, HEIGHT))
-        pygame.draw.rect(surf, (16, 10, 16), (x0 + w // 2, 0, w // 2, HEIGHT))
-        # guirlande tricolore sur le bord gauche du panneau
-        fest = [(230, 90, 90), (58, 160, 80), (250, 210, 80)]
-        y = 0
-        i = int(t * 1.6)
-        while y < HEIGHT:
-            pygame.draw.rect(surf, fest[i % 3], (x0, y, 3, 10))
-            y += 10
-            i += 1
-        pygame.draw.line(surf, (138, 109, 59), (x0 + 4, 0), (x0 + 4, HEIGHT), 2)
-
-        t1 = self.font.render("3, rue Coli", True, (250, 210, 80))
-        surf.blit(t1, (x0 + (w - t1.get_width()) // 2, 10))
-        t2 = self.font_small.render(FLOOR_NAMES[self.floor], True, (240, 232, 216))
-        surf.blit(t2, (x0 + (w - t2.get_width()) // 2, 32))
-
-        # mini-carte (120x80) centrée, pièce actuelle surlignée
+        w = 128
+        x0 = WIDTH - w - 8
         mw, mh = MAP_W * MINI_S, MAP_H * MINI_S
-        mx, my = x0 + (w - mw) // 2, 56
+        my = 40
+        ph = my + mh + 78
+        panel = pygame.Surface((w + 12, ph), pygame.SRCALPHA)
+        panel.fill((8, 7, 12, 205))
+        pygame.draw.rect(panel, (138, 109, 59), (0, 0, w + 12, ph), 1, border_radius=8)
+        surf.blit(panel, (x0 - 6, 10))
+
+        t2 = self.font_small.render(FLOOR_NAMES[self.floor], True, (240, 232, 216))
+        surf.blit(t2, (x0 + (w - t2.get_width()) // 2, 22))
+
+        # mini-carte (120x80), pièce actuelle surlignée
+        mx = x0 + (w - mw) // 2
         pygame.draw.rect(surf, (8, 7, 12), (mx - 4, my - 4, mw + 8, mh + 8))
         surf.blit(self.mini[self.floor], (mx, my))
         if self.room:
@@ -1271,13 +1272,17 @@ class Game:
                                  (mx + c["pos"][0] * MINI_S - 1,
                                   my + c["pos"][1] * MINI_S - 1, 6, 6))
         # suspects (couleur de leurs habits)
-        for s in SUSPECTS.values():
-            if s["floor"] == self.floor:
-                pygame.draw.circle(surf, s["look"]["body"],
-                                   (mx + s["pos"][0] * MINI_S + 2,
-                                    my + s["pos"][1] * MINI_S + 2), 3)
-        # animaux farceurs
-        self.draw_critters(surf, t)
+        for s_ in SUSPECTS.values():
+            if s_["floor"] == self.floor:
+                pygame.draw.circle(surf, s_["look"]["body"],
+                                   (mx + s_["pos"][0] * MINI_S + 2,
+                                    my + s_["pos"][1] * MINI_S + 2), 3)
+        # animaux farceurs (points violets)
+        for c in CRITTERS:
+            if not c["gone"] and c["floor"] == self.floor:
+                pygame.draw.rect(surf, (190, 120, 230),
+                                 (mx + c["x"] / TILE * MINI_S - 1,
+                                  my + c["y"] / TILE * MINI_S - 1, 4, 4))
 
         # enquêteur : point blanc pulsant + anneau rouge
         px = mx + self.player.rect.centerx / TILE * MINI_S
@@ -1297,10 +1302,6 @@ class Game:
             f"Témoins {len(self.heard)}/{len(SUSPECTS)}",
             True, (216, 201, 160))
         surf.blit(t5, (x0 + (w - t5.get_width()) // 2, my + mh + 52))
-        t6 = self.font_small.render("E fouiller · J journal", True, (154, 148, 168))
-        surf.blit(t6, (x0 + (w - t6.get_width()) // 2, my + mh + 76))
-        t7 = self.font_small.render("A déduire", True, (154, 148, 168))
-        surf.blit(t7, (x0 + (w - t7.get_width()) // 2, my + mh + 92))
 
     def draw_panel(self, title, lines, color):
         box = pygame.Rect(100, 150, VIEW_W - 200, 360)
@@ -1396,6 +1397,9 @@ class Game:
             draw_character(surf, cx, cy, s["look"],
                            1 if self.player.rect.centerx > cx else -1)
 
+        # animaux farceurs (dessinés dans le monde, comme les suspects)
+        self.draw_critters(surf, t)
+
         # enquêteur
         draw_player(surf, self.player)
 
@@ -1436,16 +1440,19 @@ class Game:
                 self.cam_floor = self.floor
             cam[0] += (px - cam[0]) * 0.14
             cam[1] += (py - cam[1]) * 0.14
-            vw, vh = VIEW_W / s, VIEW_H / s
+            vw = min(VIEW_W / s, map_w)
+            vh = min(VIEW_H / s, map_h)
             cx0 = min(max(cam[0] - vw / 2, 0), map_w - vw)
             cy0 = min(max(cam[1] - vh / 2, 0), map_h - vh)
-            ox, oy = 0, 0
+            ox = (VIEW_W - vw * s) / 2
+            oy = (VIEW_H - vh * s) / 2
             region = surf.subsurface((int(cx0), int(cy0),
                                       max(1, int(round(vw))), max(1, int(round(vh)))))
-            scaled = pygame.transform.smoothscale(region, (VIEW_W, VIEW_H))
-        self.screen.fill((11, 9, 18), (0, 0, VIEW_W, HEIGHT))
+            scaled = pygame.transform.smoothscale(region, (VIEW_W if vw * s >= VIEW_W else max(1, int(round(vw * s))),
+                                                           VIEW_H if vh * s >= VIEW_H else max(1, int(round(vh * s)))))
+        self.screen.fill((11, 9, 18))
         self.screen.blit(scaled, (int(ox), int(oy)))
-        self.screen.blit(self.vignette, (0, 0), (0, 0, VIEW_W, WORLD_H))
+        self.screen.blit(self.vignette, (0, int(oy)))
 
         # étiquettes des suspects présents dans la pièce (espace écran)
         for s_ in SUSPECTS.values():
@@ -1462,23 +1469,25 @@ class Game:
 
         self.draw_sidebar(t)
 
-        # HUD
+        # HUD en surimpression : bandeau haut translucide
         surf = self.screen
-        pygame.draw.rect(surf, (16, 14, 22), (0, WORLD_H, VIEW_W, HUD_H))
+        bar = pygame.Surface((VIEW_W, 44), pygame.SRCALPHA)
+        bar.fill((8, 7, 12, 180))
+        surf.blit(bar, (0, 0))
         # liseré guirlande tricolore (esprit Noël)
         fest = [(230, 90, 90), (58, 160, 80), (250, 210, 80)]
         x = 0
         i = int(t * 2)
         while x < VIEW_W:
-            pygame.draw.rect(surf, fest[i % 3], (x, WORLD_H, 24, 2))
+            pygame.draw.rect(surf, fest[i % 3], (x, 42, 24, 2))
             x += 24
             i += 1
         surf.blit(self.font.render(
             f"{FLOOR_NAMES[self.floor]} · {self.zone_at()}", True,
-            (240, 225, 190)), (12, WORLD_H + 8))
+            (240, 225, 190)), (12, 8))
         surf.blit(self.font_small.render(
-            "E fouiller/parler   J journal   A déduire   ZQSD/flèches", True,
-            (170, 160, 150)), (12, WORLD_H + 34))
+            "E fouiller  B balai  J journal  A déduire", True,
+            (170, 160, 150)), (12, 28))
         if self.banner:
             b = self.font.render(self.banner, True, (255, 240, 200))
             rect = b.get_rect(center=(VIEW_W // 2, 22))
@@ -1522,6 +1531,9 @@ class Game:
         if self.state == "play":
             if k in (pygame.K_e, pygame.K_RETURN):
                 self.interact()
+            elif k == pygame.K_b:
+                if not self.try_chase():
+                    self.banner = "Aucun animal à portée du balai."
             elif k in (pygame.K_PLUS, pygame.K_KP_PLUS, pygame.K_EQUALS):
                 self.zoom = min(self.zoom + 1, len(ZOOMS) - 1)
                 self.banner = zoom_label(self.zoom)

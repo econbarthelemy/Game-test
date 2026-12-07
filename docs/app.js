@@ -1320,9 +1320,10 @@ buildBackground(2);
 
 // --------------------------------------------- caméra immersive & mini-carte
 
-const SIDE_W = 176;                 // panneau latéral (mini-carte)
-const VIEW_W = WIDTH - SIDE_W;      // 784 : zone d'affichage de la pièce
-const VIEW_H = HEIGHT - HUD_H;      // 640
+// vue pleine taille : la mini-carte et le HUD sont des surimpressions
+// translucides -> tout le canvas sert à l'image du jeu
+const VIEW_W = WIDTH;               // 960 : toute la largeur
+const VIEW_H = HEIGHT;              // 704 : toute la hauteur
 
 // ---- une pièce à la fois : la vue montre uniquement la pièce courante
 function roomAt(f, tx, ty) {
@@ -1368,13 +1369,13 @@ function roomView() {
   }
   game.cam.x += (px - game.cam.x) * 0.14;
   game.cam.y += (py - game.cam.y) * 0.14;
-  let ox = VIEW_W / 2 - game.cam.x * s;
-  ox = Math.max(ox, VIEW_W - mapw * s);
-  ox = Math.min(ox, 0);
-  let oy = VIEW_H / 2 - game.cam.y * s;
-  oy = Math.max(oy, VIEW_H - maph * s);
-  oy = Math.min(oy, 0);
-  return { s, ox, oy };
+  // la carte (640 px de haut) est plus basse que l'ecran (704 px) :
+  // on borne le cadrage a la carte et on centre le reste
+  const vw = Math.min(VIEW_W / s, mapw);
+  const vh = Math.min(VIEW_H / s, maph);
+  const cx = Math.min(Math.max(game.cam.x, vw / 2), mapw - vw / 2);
+  const cy = Math.min(Math.max(game.cam.y, vh / 2), maph - vh / 2);
+  return { s, ox: VIEW_W / 2 - cx * s, oy: VIEW_H / 2 - cy * s };
 }
 
 function hexA(hex, a) {
@@ -1418,37 +1419,25 @@ const miniMaps = [buildMinimap(0), buildMinimap(1), buildMinimap(2)];
 
 function drawSidebar(t) {
   // panneau latéral : mini-carte de l'étage + état de l'enquête
-  const x0 = VIEW_W, w = SIDE_W;
-  const grad = ctx.createLinearGradient(x0, 0, WIDTH, 0);
-  grad.addColorStop(0, "#26121a");
-  grad.addColorStop(1, "#100a10");
-  ctx.fillStyle = grad;
-  ctx.fillRect(x0, 0, w, HEIGHT);
-  // guirlande tricolore sur le bord gauche du panneau
-  const fest = ["#e65a5a", "#3aa050", "#fad250"];
-  for (let y = 0, i = Math.floor(t / 600); y < HEIGHT; y += 10, i++) {
-    ctx.fillStyle = fest[((i % 3) + 3) % 3];
-    ctx.fillRect(x0, y, 3, 10);
-  }
+  // mini-carte en surimpression (haut, droite), fond translucide
+  const w = 128;
+  const x0 = WIDTH - w - 8;
+  const mw = MAP_W * MINI_S, mh = MAP_H * MINI_S;
+  const mx = x0 + (w - mw) / 2, my = 40;
+  ctx.fillStyle = "rgba(8,7,12,0.78)";
+  ctx.fillRect(x0 - 6, 10, w + 12, my + mh + 74);
   ctx.strokeStyle = "#8a6d3b";
-  ctx.beginPath();
-  ctx.moveTo(x0 + 4.5, 0);
-  ctx.lineTo(x0 + 4.5, HEIGHT);
-  ctx.stroke();
+  ctx.strokeRect(x0 - 5.5, 10.5, w + 11, my + mh + 73);
 
   ctx.textAlign = "center";
-  ctx.font = "bold 14px Georgia, 'Times New Roman', serif";
-  ctx.fillStyle = "#fad250";
-  ctx.fillText("3, rue Coli", x0 + w / 2, 24);
   ctx.font = "11px ui-monospace, Menlo, monospace";
   ctx.fillStyle = "#f0e8d8";
-  ctx.fillText(FLOOR_NAMES[game.floor], x0 + w / 2, 42);
+  ctx.fillText(FLOOR_NAMES[game.floor], x0 + w / 2, 26);
 
-  // mini-carte (120x80) centrée, pièce actuelle surlignée
-  const mw = MAP_W * MINI_S, mh = MAP_H * MINI_S;
-  const mx = x0 + (w - mw) / 2, my = 56;
+  // mini-carte (120x80), pièce actuelle surlignée
   ctx.fillStyle = "rgba(8,7,12,0.85)";
   ctx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
+
   ctx.drawImage(miniMaps[game.floor], mx, my);
   const room = game.room;
   if (room) {
@@ -1505,9 +1494,6 @@ function drawSidebar(t) {
                x0 + w / 2, my + mh + 44);
   ctx.fillText(`Témoins : ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                x0 + w / 2, my + mh + 60);
-  ctx.fillStyle = "#9a94a8";
-  ctx.fillText("E fouiller · J journal", x0 + w / 2, my + mh + 82);
-  ctx.fillText("A déduire", x0 + w / 2, my + mh + 96);
   ctx.textAlign = "left";
 }
 
@@ -2016,6 +2002,9 @@ function moveAxes() {
 function handleKey(code) {
   if (game.state === "play") {
     if (code === "KeyE" || code === "Enter") interact();
+    else if (code === "KeyB") {
+      if (!chaseCritter()) game.banner = "Aucun animal à portée du balai.";
+    }
     else if (code === "ZoomIn" || code === "Equal" || code === "NumpadAdd") {
       game.zoom = Math.min(game.zoom + 1, ZOOMS.length - 1);
       game.banner = zoomLabel();
@@ -2057,22 +2046,62 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => pressed.delete(e.code));
 window.addEventListener("blur", () => pressed.clear());
 
+// boutons d'action : "click" (le plus fiable sur iOS), mouvement : maintenu
+const ACTION_KEYS = new Set(["KeyE", "KeyB", "KeyJ", "KeyA", "ZoomIn", "ZoomOut"]);
 document.querySelectorAll("[data-key]").forEach((btn) => {
   const key = btn.dataset.key;
-  const down = (e) => {
-    e.preventDefault();
-    handleKey(key);
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) touchHeld.add(key);
-  };
-  const up = (e) => {
-    e.preventDefault();
-    touchHeld.delete(key);
-  };
+  if (ACTION_KEYS.has(key)) {
+    btn.addEventListener("click", (e) => { e.preventDefault(); handleKey(key); });
+    return;
+  }
+  const down = (e) => { e.preventDefault(); touchHeld.add(key); };
+  const up = (e) => { e.preventDefault(); touchHeld.delete(key); };
   btn.addEventListener("pointerdown", down);
   btn.addEventListener("pointerup", up);
   btn.addEventListener("pointerleave", up);
   btn.addEventListener("pointercancel", up);
 });
+
+// joystick tactile : glissez sur l'image (haut/bas/gauche/droite, diagonales OK)
+const joy = { on: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0, k: 1 };
+function joyClear() {
+  touchHeld.delete("ArrowLeft"); touchHeld.delete("ArrowRight");
+  touchHeld.delete("ArrowUp"); touchHeld.delete("ArrowDown");
+}
+function joyDir() {
+  joyClear();
+  const TH = 16 * joy.k;
+  if (joy.dx < -TH) touchHeld.add("ArrowLeft");
+  if (joy.dx > TH) touchHeld.add("ArrowRight");
+  if (joy.dy < -TH) touchHeld.add("ArrowUp");
+  if (joy.dy > TH) touchHeld.add("ArrowDown");
+}
+if (typeof canvas.addEventListener === "function") {
+  canvas.addEventListener("pointerdown", (e) => {
+    if (joy.on) return;
+    joy.on = true; joy.id = e.pointerId;
+    const r = canvas.getBoundingClientRect();
+    joy.k = (canvas.width || 960) / (r.width || 960);
+    joy.ox = (e.clientX - r.left) * joy.k;
+    joy.oy = (e.clientY - r.top) * joy.k;
+    joy.dx = 0; joy.dy = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!joy.on || e.pointerId !== joy.id) return;
+    const r = canvas.getBoundingClientRect();
+    joy.dx = (e.clientX - r.left) * joy.k - joy.ox;
+    joy.dy = (e.clientY - r.top) * joy.k - joy.oy;
+    joyDir();
+  });
+  const joyEnd = (e) => {
+    if (joy.on && e.pointerId !== joy.id) return;
+    joy.on = false; joy.dx = 0; joy.dy = 0;
+    joyClear();
+  };
+  canvas.addEventListener("pointerup", joyEnd);
+  canvas.addEventListener("pointercancel", joyEnd);
+}
 
 // ------------------------------------------------------------- boucle
 
@@ -2104,39 +2133,36 @@ function drawLabels() {
 }
 
 function drawHud() {
-  const y0 = MAP_H * TILE;
-  const grad = ctx.createLinearGradient(0, y0, 0, y0 + HUD_H);
-  grad.addColorStop(0, "#14121a");
-  grad.addColorStop(1, "#0c0b12");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, y0, VIEW_W, HUD_H);
+  // bandeau haut translucide : la scène occupe tout l'écran
+  ctx.fillStyle = "rgba(8,7,12,0.66)";
+  ctx.fillRect(0, 0, VIEW_W, 44);
   // liseré guirlande tricolore (esprit Noël)
   const fest = ["#e65a5a", "#3aa050", "#fad250"];
   for (let x = 0, i = 0; x < VIEW_W; x += 24, i++) {
     ctx.fillStyle = fest[i % 3];
-    ctx.fillRect(x, y0, 24, 2);
+    ctx.fillRect(x, 42, 24, 2);
   }
 
-  ctx.font = "14px ui-monospace, Menlo, monospace";
+  ctx.font = "13px ui-monospace, Menlo, monospace";
   ctx.textAlign = "left";
   ctx.fillStyle = "#d8c9a0";
-  ctx.fillText(`${FLOOR_NAMES[game.floor]} · ${zoneAt()}`, 10, y0 + 24);
-  ctx.textAlign = "left";
+  ctx.fillText(`${FLOOR_NAMES[game.floor]} · ${zoneAt()}`, 10, 18);
+  ctx.font = "11px ui-monospace, Menlo, monospace";
   ctx.fillStyle = "#9a94a8";
-  ctx.fillText("E fouiller/parler   J journal   A déduire", 10, y0 + 50);
+  ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
   if (game.banner && (game.state === "play" || game.state === "accuse")) {
     ctx.fillStyle = COLORS.GREEN;
     ctx.textAlign = "center";
-    ctx.fillText(game.banner, VIEW_W / 2, y0 + 38);
+    ctx.fillText(game.banner, VIEW_W / 2, 28);
     ctx.textAlign = "left";
   }
 }
 
 function drawPanel(title, lines, color) {
   ctx.fillStyle = "rgba(8,7,12,0.88)";
-  ctx.fillRect(0, 0, WIDTH, HEIGHT - HUD_H);
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  const bx = 30, by = 24, bw = VIEW_W - 60, bh = HEIGHT - HUD_H - 48;
+  const bx = 30, by = 24, bw = VIEW_W - 60, bh = HEIGHT - 48;
   ctx.fillStyle = "#171310";
   ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = "#8a6d3b";
@@ -2204,6 +2230,20 @@ function draw() {
   drawVignette();
   drawSidebar(t);
   drawHud();
+
+  // indicateur du joystick tactile
+  if (joy.on) {
+    ctx.strokeStyle = "rgba(255,255,255,0.25)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(joy.ox, joy.oy, 34, 0, Math.PI * 2); ctx.stroke();
+    const d = Math.min(34, Math.hypot(joy.dx, joy.dy));
+    const a = Math.atan2(joy.dy, joy.dx);
+    ctx.fillStyle = "rgba(255,255,255,0.3)";
+    ctx.beginPath();
+    ctx.arc(joy.ox + Math.cos(a) * d, joy.oy + Math.sin(a) * d, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 1;
+  }
 
   if (game.state === "dialog") {
     drawPanel("Témoignage / Découverte", ["", ...wrap(game.dialog, 64), "", "(E pour continuer)"], COLORS.GOLD);

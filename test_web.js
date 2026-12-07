@@ -168,6 +168,8 @@ G.handleKey("KeyE");
 assert(G.game.state === "dialog", "parler -> dialog");
 G.handleKey("KeyE");
 assert(G.game.state === "play", "dialog fermé");
+G.game.floor = 0;
+
 // zoom +/- : boutons et touches clavier
 assert(Array.isArray(G.ZOOMS) && G.ZOOMS.length === 4 && G.ZOOMS[0] === 0, "4 niveaux de zoom (0 = tout l'etage)");
 assert(G.game.zoom === 0, "zoom initial : vue d'ensemble");
@@ -178,6 +180,14 @@ assert(G.game.zoom === 2, "touche plus -> zoom x1.4");
 G.handleKey("ZoomOut");
 G.handleKey("Minus");
 assert(G.game.zoom === 0, "bouton moins et touche - -> retour a la vue d'ensemble");
+
+// bouton Balai (B) : chasse directe, sans passer par la fouille
+const so = G.CRITTERS.find(c => c.key === "souris");
+so.x = 10 * 32 + 16; so.y = 15 * 32 + 16; so.fleeT = 0;
+G.game.player.x = so.x - 20; G.game.player.y = so.y;
+G.handleKey("KeyB");
+assert(so.scares === 1 && G.game.state === "play", "bouton Balai (B) : coup de balai direct sur la souris");
+so.scares = 0; so.fleeT = 0;
 
 // animaux farceurs : l'araignee du grenier chassee au balai (3 coups -> deguerpit)
 const ar = G.CRITTERS.find(c => c.key === "araignee");

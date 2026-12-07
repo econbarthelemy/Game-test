@@ -54,17 +54,26 @@ côté, guirlandes, sapin, cheminée, neige…
 - Esprit Noël : étoiles des sapins et ampoules des guirlandes qui
   **scintillent**, liseré guirlande tricolore, torches et lampes chaudes.
 
-**Zoom +/−** : boutons ＋/－ sous la croix directionnelle (ou touches
-+/− du clavier) — 4 niveaux : *tout l'étage* par défaut, puis x1, x1.4,
-x1.9 où la caméra suit doucement l'enquêteur pour lire les détails
-(plinthes, papier peint rayé, veines du parquet, briques de la cheminée
-avec le feu réaligné, appuis de fenêtre).
+**Écran de jeu plein cadre** : la mini-carte (haut droite) et le bandeau
+d'étage (haut gauche) sont des surimpressions translucides — toute la
+fenêtre montre la scène.
+
+**Déplacement tactile** : plus de flèches — **glissez le doigt sur
+l'image** vers le haut/bas/gauche/droite (diagonales possibles) pour
+marcher ; un cercle montre la direction. Clavier : ZQSD/flèches.
+
+**Zoom +/−** : boutons ＋/－ à gauche des actions (ou touches +/− du
+clavier) — 4 niveaux : *tout l'étage* par défaut, puis x1, x1.4, x1.9 où
+la caméra suit doucement l'enquêteur pour lire les détails (plinthes,
+papier peint rayé, veines du parquet, briques de la cheminée avec le feu
+réaligné, appuis de fenêtre).
 
 **Animaux farceurs à chasser au balai** : une araignée au grenier, une
 souris dans la cuisine et Moustache le chat dans le séjour rôdent près de
 chez eux. Approchez-vous : l'indicateur balai apparaît, appuyez sur **E**
-pour leur donner un coup de balai. Au 3e coup, ils déguerpissent avec un
-mot pour la route (points violets sur la mini-carte tant qu'ils sont là).
+— ou utilisez le bouton **Balai (B)** — pour les chasser. Au 3e coup, ils
+déguerpissent avec un mot pour la route (points violets sur la mini-carte
+tant qu'ils sont là).
 
 6 suspects, 6 indices, 3 étages (rez-de-chaussée, 1er étage, grenier).
 Recoupez les témoignages avec les indices, puis désignez le lieu où se
@@ -77,7 +86,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=12
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=13
 ```
 
 Sur iPhone :
@@ -87,10 +96,11 @@ Sur iPhone :
 3. **Ajouter** — l'app apparaît avec son icône, en plein écran
 
 En local : `python -m http.server -d docs 8080` puis ouvrir
-`http://localhost:8080`. Contrôles tactiles sur iPhone (croix directionnelle
-+ boutons Fouiller / Journal / Déduire) ; clavier sur desktop.
+`http://localhost:8080`. Contrôles tactiles sur iPhone (glissez sur
+l'image pour marcher + boutons Balai / Fouiller / Journal / Déduire) ;
+clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=12`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=13`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
