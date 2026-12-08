@@ -77,15 +77,23 @@ chez eux. Approchez-vous : l'indicateur balai apparaît, appuyez sur **E**
 déguerpissent avec un mot pour la route (points violets sur la mini-carte
 tant qu'ils sont là).
 
+**Écran-titre + introduction BD** : le jeu s'ouvre sur un écran-titre
+(guirlandes de Noël, titre, bouton **JOUER**) puis une **introduction très
+rapide façon bande dessinée** en 3 cases : « 3, rue Coli — Nuit de
+Noël… » → « Terrible nouvelle : les six petits poissons ont disparu ! »
+→ « Menez l'enquête ! ». Un toucher (ou E/Espace) fait défiler.
+
 **Niveau bonus secret « Moustache »** : donnez un **premier coup de balai
 au chat** et l'écran est emporté dans une **boule de neige magique**
 (transition surprise, esprit Noël) → place à un niveau de plateforme façon
-rétro-cours de récré : courez avec les flèches, sautez avec **Haut / E**,
+rétro-cours de récré, en **gros plan sur l'action** (peu de ciel, caméra
+qui suit en hauteur) : courez avec les flèches, sautez avec **Haut / E**,
 **écrasez les petits chats** en leur sautant dessus (comme des Goombas !),
-attrapez les **8 cadeaux**, évitez les trous avec vos **3 cœurs**… et
-touchez **l'étoile** tout au bout : Moustache, dehors, lâche un **indice
-bonus** pour l'enquête (noté au journal, sans fausser le compteur
-d'indices). Disponible dans les deux moteurs (web et pygame).
+attrapez les **8 cadeaux**, évitez les trous avec vos **3 cœurs** (les
+sauts en diagonale sont pardonnés s'ils frôlent le rebord)… et touchez
+**l'étoile** tout au bout : Moustache, dehors, lâche un **indice bonus**
+affiché en grand et noté au journal (sans fausser le compteur d'indices).
+Disponible dans les deux moteurs (web et pygame).
 
 6 suspects, 6 indices, 3 étages (rez-de-chaussée, 1er étage, grenier).
 Recoupez les témoignages avec les indices, puis désignez le lieu où se
@@ -98,7 +106,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=19
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=20
 ```
 
 Sur iPhone :
@@ -112,7 +120,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal / Déduire) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=19`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=20`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
@@ -132,7 +140,7 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 91 assertions (logique, escalier, animaux, bonus plateforme, BFS)
+node test_web.js           # 93 assertions (titre/intro, logique, escalier, animaux, bonus, BFS)
 node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py

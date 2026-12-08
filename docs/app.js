@@ -1835,7 +1835,8 @@ const game = {
   cluesLeft: new Set(Object.keys(CLUES)),
   journal: [],
   heard: new Set(),
-  state: "play",
+  state: "title",
+  introT: 0,
   banner: "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis déduisez (A).",
   dialog: null,
   accuseIndex: 0,
@@ -1845,6 +1846,210 @@ const game = {
   roomSwitch: 0,
   view: null,
 };
+
+// ------------------------------------------------- ecran-titre + intro BD
+
+function startIntro() {
+  game.state = "intro";
+  game.introT = 0;
+}
+
+function endIntro() {
+  game.state = "play";
+  game.introT = 0;
+  game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis déduisez (A).";
+}
+
+function titleSky(g, t) {
+  const sky = g.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, "#0a0e2a");
+  sky.addColorStop(1, "#252c58");
+  g.fillStyle = sky;
+  g.fillRect(0, 0, WIDTH, HEIGHT);
+  for (let i = 0; i < 70; i++) {
+    const sx = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH;
+    const sy = (Math.sin(i * 23.7) * 0.5 + 0.5) * HEIGHT;
+    g.fillStyle = "rgba(255,255,240," + (0.25 + 0.5 * Math.abs(Math.sin(t / 700 + i))) + ")";
+    g.fillRect(sx, sy, 2, 2);
+  }
+  g.fillStyle = "#f4ecd0";
+  g.beginPath(); g.arc(WIDTH - 110, 90, 34, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#252c58";
+  g.beginPath(); g.arc(WIDTH - 124, 80, 30, 0, Math.PI * 2); g.fill();
+  // flocons
+  for (let i = 0; i < 60; i++) {
+    const fx = (Math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH + Math.sin(t / 900 + i) * 14;
+    const fy = ((i * 97) % HEIGHT + t * (0.35 + (i % 5) * 0.14)) % HEIGHT;
+    g.fillStyle = "rgba(240,246,255,0.8)";
+    g.fillRect(fx, fy, 2.5, 2.5);
+  }
+  // deux guirlandes festonnées
+  for (let row = 0; row < 2; row++) {
+    const yBase = 34 + row * 44;
+    g.strokeStyle = "rgba(70,58,34,0.95)";
+    g.lineWidth = 2;
+    g.beginPath();
+    for (let x = 0; x <= WIDTH; x += 8) {
+      const y = yBase + Math.sin((x / WIDTH) * Math.PI * 4) * 16 + row * 8;
+      if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke();
+    for (let i = 0; i <= 16; i++) {
+      const x = (i / 16) * WIDTH;
+      const y = yBase + Math.sin((x / WIDTH) * Math.PI * 4) * 16 + row * 8 + 9;
+      g.fillStyle = BULB_COLORS[(i + row * 2 + Math.floor(t / 450)) % BULB_COLORS.length];
+      g.beginPath(); g.arc(x, y, 4.2, 0, Math.PI * 2); g.fill();
+    }
+  }
+  g.lineWidth = 1;
+}
+
+function drawTitle(t) {
+  const g = ctx;
+  titleSky(g, t);
+  // petite maison silhouttée + poissons "?"
+  const hx = WIDTH / 2, hy = HEIGHT / 2 + 178;
+  g.fillStyle = "#141a30";
+  g.fillRect(hx - 60, hy - 26, 120, 46);
+  g.beginPath(); g.moveTo(hx - 70, hy - 26); g.lineTo(hx, hy - 66); g.lineTo(hx + 70, hy - 26); g.closePath(); g.fill();
+  g.fillStyle = "#fad250";
+  g.fillRect(hx - 14, hy - 14, 28, 20);
+  g.textAlign = "center";
+  g.font = "bold 50px Georgia, 'Times New Roman', serif";
+  g.fillStyle = "#fad250";
+  g.fillText("Le Mystère de la Nuit de Noël", WIDTH / 2, HEIGHT / 2 - 96);
+  g.font = "bold 30px Georgia, serif";
+  g.fillStyle = "#f0e8d8";
+  g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 52);
+  // bouton JOUER
+  const glow = 0.75 + 0.25 * Math.sin(t / 300);
+  g.fillStyle = "#2e5a34";
+  g.fillRect(WIDTH / 2 - 150, HEIGHT / 2 + 6, 300, 78);
+  g.strokeStyle = "rgba(250,210,80," + glow + ")";
+  g.lineWidth = 5;
+  g.strokeRect(WIDTH / 2 - 150, HEIGHT / 2 + 6, 300, 78);
+  g.font = "bold 42px Georgia, serif";
+  g.fillStyle = "#ffffff";
+  g.fillText("JOUER", WIDTH / 2, HEIGHT / 2 + 60);
+  g.font = "15px ui-monospace, Menlo, monospace";
+  g.fillStyle = "#9a94a8";
+  g.fillText("Touchez l'écran — ou appuyez sur E / Espace", WIDTH / 2, HEIGHT / 2 + 128);
+  g.textAlign = "left";
+  g.lineWidth = 1;
+}
+
+function introPanel(g, page, t) {
+  const k = Math.min(1, (game.introT - page * 2.4) / 0.35);
+  const pop = 0.75 + 0.25 * (1 - Math.pow(1 - k, 3));
+  g.save();
+  g.translate(WIDTH / 2, HEIGHT / 2 - 10);
+  g.rotate([-0.03, 0.025, -0.02][page]);
+  g.scale(pop, pop);
+  g.fillStyle = "#0a0a0a";
+  g.fillRect(-326, -216, 652, 432);
+  g.fillStyle = "#f5f1e6";
+  g.fillRect(-316, -206, 632, 412);
+  g.strokeStyle = "#151515";
+  g.lineWidth = 6;
+  g.strokeRect(-316, -206, 632, 412);
+  // trame BD (halftone) dans le coin
+  for (let i = 0; i < 10; i++) {
+    for (let j = 0; j < 8; j++) {
+      g.fillStyle = "rgba(21,21,21,0.14)";
+      g.beginPath();
+      g.arc(-296 + i * 12, -186 + j * 12, 2.2, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.textAlign = "center";
+  const cx = 0;
+  if (page === 0) {
+    g.font = "bold 26px Georgia, serif";
+    g.fillStyle = "#444";
+    g.fillText("Nuit de Noël…", cx, -150);
+    g.font = "bold 58px Georgia, serif";
+    g.fillStyle = "#151515";
+    g.fillText("3, rue Coli", cx, -78);
+    // maison + fenetre lumineuse
+    g.fillStyle = "#2c2c34";
+    g.fillRect(cx - 110, 10, 220, 110);
+    g.beginPath(); g.moveTo(cx - 130, 10); g.lineTo(cx, -70); g.lineTo(cx + 130, 10); g.closePath(); g.fill();
+    g.fillStyle = "#fad250";
+    g.fillRect(cx - 34, 40, 68, 52);
+    g.strokeStyle = "#151515"; g.lineWidth = 4;
+    g.strokeRect(cx - 34, 40, 68, 52);
+    g.beginPath(); g.moveTo(cx, 40); g.lineTo(cx, 92); g.moveTo(cx - 34, 66); g.lineTo(cx + 34, 66); g.stroke();
+    g.font = "bold 22px Georgia, serif";
+    g.fillStyle = "#444";
+    g.fillText("Une veille de Noël bien tranquille…", cx, 168);
+  } else if (page === 1) {
+    // burst BD "!!!"
+    g.save();
+    g.translate(cx, -110);
+    g.fillStyle = "#e65a5a";
+    g.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const r = i % 2 ? 46 : 92, a = (i * Math.PI) / 8;
+      g[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.closePath(); g.fill();
+    g.font = "bold 54px Georgia, serif";
+    g.fillStyle = "#ffffff";
+    g.fillText("!!!", 0, 18);
+    g.restore();
+    g.font = "bold 44px Georgia, serif";
+    g.fillStyle = "#151515";
+    g.fillText("Terrible nouvelle !", cx, 16);
+    g.font = "bold 30px Georgia, serif";
+    g.fillStyle = "#b3372f";
+    g.fillText("Les six petits poissons ont disparu !", cx, 66);
+    // aquarium vide + "?"
+    g.strokeStyle = "#5a86b8";
+    g.lineWidth = 5;
+    g.strokeRect(cx - 90, 100, 180, 80);
+    g.fillStyle = "rgba(140,190,240,0.25)";
+    g.fillRect(cx - 87, 103, 174, 74);
+    g.font = "bold 34px Georgia, serif";
+    g.fillStyle = "#151515";
+    g.fillText("?", cx, 152);
+    g.lineWidth = 1;
+  } else {
+    g.font = "bold 44px Georgia, serif";
+    g.fillStyle = "#151515";
+    g.fillText("Menez l'enquête !", cx, -128);
+    g.font = "bold 24px Georgia, serif";
+    g.fillStyle = "#333";
+    g.fillText("Fouillez (E), interrogez les 6 habitants,", cx, -66);
+    g.fillText("recoupez les indices… puis désignez", cx, -30);
+    g.fillText("le lieu où sont les poissons (A).", cx, 6);
+    g.fillStyle = "#b3372f";
+    g.fillText("Et méfiez-vous des animaux farceurs !", cx, 56);
+    // loupe
+    g.strokeStyle = "#151515";
+    g.lineWidth = 8;
+    g.beginPath(); g.arc(cx + 150, 118, 34, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(cx + 174, 142); g.lineTo(cx + 208, 176); g.stroke();
+    g.lineWidth = 1;
+  }
+  g.restore();
+  g.textAlign = "center";
+  g.font = "14px ui-monospace, Menlo, monospace";
+  g.fillStyle = "#8a84a0";
+  g.fillText("Touchez l'écran pour continuer", WIDTH / 2, HEIGHT - 24);
+  for (let i = 0; i < 3; i++) {
+    g.fillStyle = i === page ? "#fad250" : "#4a4a5e";
+    g.beginPath();
+    g.arc(WIDTH / 2 - 20 + i * 20, HEIGHT - 46, 4, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.textAlign = "left";
+}
+
+function drawIntro(t) {
+  titleSky(ctx, t);
+  const page = Math.min(2, Math.floor(game.introT / 2.4));
+  introPanel(ctx, page, t);
+}
 
 function reset() {
   game.player.x = START[0] * TILE + 6;
@@ -2003,6 +2208,14 @@ function moveAxes() {
 }
 
 function handleKey(code) {
+  if (game.state === "title") {
+    if (["Space", "Enter", "KeyE"].includes(code)) startIntro();
+    return;
+  }
+  if (game.state === "intro") {
+    if (["Space", "Enter", "KeyE"].includes(code)) endIntro();
+    return;
+  }
   if (code === "KeyM") {
     game.showMap = !game.showMap;
     game.banner = game.showMap ? "Mini-carte affich\u00e9e (M pour la masquer)"
@@ -2091,6 +2304,10 @@ function joyDir() {
 }
 if (typeof canvas.addEventListener === "function") {
   canvas.addEventListener("pointerdown", (e) => {
+    if (game.state === "title" || game.state === "intro") {
+      if (game.state === "title") startIntro(); else endIntro();
+      return;
+    }
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId;
     const r = canvas.getBoundingClientRect();
@@ -2150,7 +2367,7 @@ function initPlat() {
   plat.p = { x: 2 * 32, y: 13 * 32 - 28, w: 20, h: 28, vx: 0, vy: 0, onGround: false, face: 1 };
   plat.cats = PLAT.cats.map(c => ({ hx: c[0], range: c[2], x: c[0] * 32 + 4, y: c[1] * 32 + 14, dir: -1, dead: false }));
   plat.gifts = PLAT.gifts.map(g => ({ tx: g[0], ty: g[1], got: false }));
-  plat.cam = 0; plat.hearts = 3; plat.got = 0; plat.invulnT = 0;
+  plat.cam = 0; plat.camY = (PLAT.H - HEIGHT / 2.2 / 32) * 32; plat.hearts = 3; plat.got = 0; plat.invulnT = 0;
   plat.safeX = plat.p.x; plat.safeY = plat.p.y;
   game.banner = "Ecrasez les petits chats, attrapez les cadeaux, atteignez l'etoile !";
 }
@@ -2179,7 +2396,8 @@ function updatePlat() {
   p.vy = Math.min(p.vy + 0.55, 12);
   // horizontal
   p.x += p.vx;
-  for (const [cx, cy] of [[p.x, p.y], [p.x + p.w - 1, p.y], [p.x, p.y + p.h - 1], [p.x + p.w - 1, p.y + p.h - 1]]) {
+  const hy = p.vy < 0 ? p.y + 6 : p.y; // en montee : pas d'accrochage du coin de la tete
+  for (const [cx, cy] of [[p.x, hy], [p.x + p.w - 1, hy], [p.x, p.y + p.h - 1], [p.x + p.w - 1, p.y + p.h - 1]]) {
     const tx = Math.floor(cx / 32), ty = Math.floor(cy / 32);
     if (platSolid(tx, ty)) {
       if (p.vx > 0) p.x = tx * 32 - p.w; else if (p.vx < 0) p.x = (tx + 1) * 32;
@@ -2201,6 +2419,18 @@ function updatePlat() {
     }
   }
   // tombé dans un trou
+  // rattrapage du bord : un saut diagonal qui frole le rebord n'echoue plus dans le trou
+  if (!p.onGround && p.vy > 0) {
+    const fy = p.y + p.h, fty = Math.floor(fy / 32);
+    if (fy - fty * 32 <= 12) {
+      const sL = platSolid(Math.floor((p.x - 4) / 32), fty);
+      const sR = platSolid(Math.floor((p.x + p.w + 4) / 32), fty);
+      if (sR && !sL && p.vx > 0) { p.x += 8; p.y = fty * 32 - p.h; p.vy = 0; p.onGround = true;
+        if (fty === PLAT.H - 1) { plat.safeX = p.x; plat.safeY = p.y; } }
+      else if (sL && !sR && p.vx < 0) { p.x -= 8; p.y = fty * 32 - p.h; p.vy = 0; p.onGround = true;
+        if (fty === PLAT.H - 1) { plat.safeX = p.x; plat.safeY = p.y; } }
+    }
+  }
   if (p.y > (PLAT.H + 2) * 32) { p.x = plat.safeX; p.y = plat.safeY - 40; p.vy = 0; platHurt(); }
   // chats
   for (const c of plat.cats) {
@@ -2226,7 +2456,10 @@ function updatePlat() {
   if (Math.abs((p.x + 10) - (sx * 32 + 16)) < 34 && Math.abs((p.y + 14) - (sy * 32 + 16)) < 52) {
     game.state = "platwin"; plat.winT = 0;
   }
-  plat.cam = Math.max(0, Math.min(p.x + 10 - VIEW_W / 3, PLAT.W * 32 - VIEW_W));
+  const vw2 = VIEW_W / 2.2, vh2 = HEIGHT / 2.2;
+  plat.cam = Math.max(0, Math.min(p.x + 10 - vw2 * 0.42, PLAT.W * 32 - vw2));
+  const tyCam = Math.max(0, Math.min(p.y + 14 - vh2 * 0.65, PLAT.H * 32 - vh2));
+  plat.camY += (tyCam - plat.camY) * 0.12;
 }
 function finishPlat() {
   game.state = "play";
@@ -2256,7 +2489,7 @@ function drawPlat(t) {
   if (game.state === "platintro") {
     // transition surprise : boule de neige qui avale l'ecran
     g.fillStyle = "#0b0912"; g.fillRect(0, 0, WIDTH, HEIGHT);
-    const k = Math.min(1, plat.introT / 1.2);
+    const k = Math.min(1, plat.introT / 2.4);
     const cx = WIDTH / 2, cy = HEIGHT / 2;
     const grad = g.createRadialGradient(cx, cy, 10, cx, cy, 60 + 620 * k);
     grad.addColorStop(0, "rgba(245,250,255,0.95)");
@@ -2271,14 +2504,15 @@ function drawPlat(t) {
       g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.62, 3.2, 0, Math.PI * 2); g.fill();
     }
     g.textAlign = "center";
-    g.font = "bold 27px Georgia, 'Times New Roman', serif";
+    g.font = "bold 40px Georgia, 'Times New Roman', serif";
     g.fillStyle = "#26356b";
-    g.fillText("Le balai a frappe trop fort !", cx, cy - 46);
-    g.font = "16px ui-monospace, Menlo, monospace";
-    g.fillText("Moustache vous aspire dans sa boule de neige magique...", cx, cy - 14);
-    g.font = "14px ui-monospace, Menlo, monospace";
+    g.fillText("Le balai a frappe trop fort !", cx, cy - 74);
+    g.font = "bold 22px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#1c2a5e";
+    g.fillText("Moustache vous aspire dans sa boule de neige magique...", cx, cy - 24);
+    g.font = "bold 19px ui-monospace, Menlo, monospace";
     g.fillStyle = "#41509a";
-    g.fillText("Fleches = courir   Haut / E = sauter   Ecrasez les petits chats !", cx, cy + 26);
+    g.fillText("Fleches = courir   Haut / E = sauter   Ecrasez les petits chats !", cx, cy + 40);
     g.textAlign = "left";
     return;
   }
@@ -2297,9 +2531,12 @@ function drawPlat(t) {
   g.fillStyle = "#252c58";
   g.beginPath(); g.arc(WIDTH - 124, 70, 30, 0, Math.PI * 2); g.fill();
 
-  const cam = Math.max(0, Math.min(plat.cam, PLAT.W * 32 - VIEW_W));
+  const PS = 2.2, vw = VIEW_W / PS, vh = HEIGHT / PS;
+  const cam = Math.max(0, Math.min(plat.cam, PLAT.W * 32 - vw));
+  const camY = Math.max(0, Math.min(plat.camY, PLAT.H * 32 - vh));
   g.save();
-  g.translate(-cam, LVL_Y);
+  g.scale(PS, PS);
+  g.translate(-cam, -camY);
 
   // sapins lointains (decor)
   for (let tx = 3; tx < PLAT.W; tx += 11) {
@@ -2315,7 +2552,7 @@ function drawPlat(t) {
   }
 
   // sol de neige + plates-formes cadeaux
-  const t0 = Math.floor(cam / 32) - 1, t1 = t0 + VIEW_W / 32 + 3;
+  const t0 = Math.floor(cam / 32) - 1, t1 = t0 + vw / 32 + 3;
   for (let ty = 0; ty < PLAT.H; ty++) {
     for (let tx = Math.max(0, t0); tx < Math.min(PLAT.W, t1); tx++) {
       if (!platSolid(tx, ty)) continue;
@@ -2410,12 +2647,16 @@ function drawPlat(t) {
     g.fillStyle = "rgba(8,7,12," + 0.55 * k + ")";
     g.fillRect(0, 0, WIDTH, HEIGHT);
     g.textAlign = "center";
-    g.font = "bold 30px Georgia, serif";
+    g.font = "bold 42px Georgia, serif";
     g.fillStyle = "#fad250";
-    g.fillText("Bravo ! L'etoile du bonus brille...", WIDTH / 2, HEIGHT / 2 - 20 - (1 - k) * 30);
-    g.font = "17px ui-monospace, Menlo, monospace";
+    g.fillText("Bravo ! L'etoile du bonus brille...", WIDTH / 2, HEIGHT / 2 - 64 - (1 - k) * 30);
+    g.font = "bold 21px ui-monospace, Menlo, monospace";
     g.fillStyle = "#f0e8d8";
-    g.fillText("Moustache, dehors, a lache un INDICE pour l'enquete !", WIDTH / 2, HEIGHT / 2 + 18);
+    g.fillText("Moustache, dehors, a lache un INDICE pour l'enquete !", WIDTH / 2, HEIGHT / 2 - 6);
+    g.font = "bold 26px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#fad250";
+    g.fillText("INDICE : Moustache file toujours vers le GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
+    g.fillText("droit sur le vieil aquarium ! (J pour le journal)", WIDTH / 2, HEIGHT / 2 + 96);
     g.textAlign = "left";
   }
 }
@@ -2469,7 +2710,7 @@ function drawHud() {
   ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
-  ctx.fillText("v19", VIEW_W - 10, 14);
+  ctx.fillText("v20", VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
   ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                VIEW_W - 12, 28);
@@ -2511,6 +2752,8 @@ function drawPanel(title, lines, color) {
 
 function draw() {
   const t = Date.now();
+  if (game.state === "title") { drawTitle(t); return; }
+  if (game.state === "intro") { drawIntro(t); return; }
   if (game.state === "platintro" || game.state === "plat" || game.state === "platwin") { drawPlat(t); return; }
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   updateRoom();
@@ -2599,14 +2842,17 @@ function draw() {
 }
 
 function loop() {
-  if (game.state === "platintro") {
+  if (game.state === "intro") {
+    game.introT += 1 / 60;
+    if (game.introT > 7.2) endIntro();
+  } else if (game.state === "platintro") {
     plat.introT += 1 / 60;
-    if (plat.introT > 1.8) { initPlat(); game.state = "plat"; }
+    if (plat.introT > 3.2) { initPlat(); game.state = "plat"; }
   } else if (game.state === "plat") {
     updatePlat();
   } else if (game.state === "platwin") {
     plat.winT += 1 / 60;
-    if (plat.winT > 2.6) finishPlat();
+    if (plat.winT > 4.5) finishPlat();
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);

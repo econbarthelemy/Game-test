@@ -164,6 +164,9 @@ PLAT = {
 }
 
 
+PLAT_S = 2.2  # gros plan sur l'action (moins de ciel)
+
+
 def plat_solid(tx, ty):
     """Sol (rangée du bas, par tronçons) et plateformes cadeaux."""
     if ty == PLAT["H"] - 1:
@@ -1100,6 +1103,10 @@ class Game:
         self.font = pygame.font.SysFont("monospace", 16)
         self.font_big = pygame.font.SysFont("georgia", 30, bold=True)
         self.font_small = pygame.font.SysFont("monospace", 14)
+        self.font_title = pygame.font.SysFont("georgia", 40, bold=True)
+        self.font_play = pygame.font.SysFont("georgia", 42, bold=True)
+        self.font_med = pygame.font.SysFont("monospace", 22, bold=True)
+        self.font_clue = pygame.font.SysFont("monospace", 26, bold=True)
         # collisions : tuiles des rects FLOOR_WALLS moins les tuiles de portes
         self.solids_f = []
         for f in (0, 1, 2):
@@ -1149,6 +1156,9 @@ class Game:
         self.plat_flakes = []
         self.plat_sky = None
         self.reset()
+        # ecran-titre + intro BD avant la partie
+        self.state = "title"
+        self.intro_t = 0.0
 
     # -- état ---------------------------------------------------------------
 
@@ -1248,6 +1258,135 @@ class Game:
 
     # -- niveau bonus « Moustache » (plateforme) ---------------------------
 
+    # -- écran-titre + intro BD ---------------------------------------------
+
+    def start_intro(self):
+        self.state = "intro"
+        self.intro_t = 0.0
+
+    def end_intro(self):
+        self.state = "play"
+        self.intro_t = 0.0
+        self.banner = ("Retrouvez les six petits poissons disparus ! "
+                       "Fouillez (E), interrogez, puis déduisez (A).")
+
+    def _night_sky(self, t, with_garlands=False):
+        scr = self.screen
+        if self.plat_sky is None:
+            sky = pygame.Surface((VIEW_W, VIEW_H))
+            for yy in range(VIEW_H):
+                f = yy / (VIEW_H - 1)
+                pygame.draw.line(sky, (int(10 + 27 * f), int(14 + 30 * f), int(42 + 46 * f)),
+                                 (0, yy), (VIEW_W, yy))
+            self.plat_sky = sky
+        scr.blit(self.plat_sky, (0, 0))
+        for i in range(70):
+            sx = (math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH
+            sy = (math.sin(i * 23.7) * 0.5 + 0.5) * HEIGHT
+            b = 0.25 + 0.5 * abs(math.sin(t / 0.7 + i))
+            pygame.draw.rect(scr, (int(255 * b), int(255 * b), int(240 * b)), (sx, sy, 2, 2))
+        pygame.draw.circle(scr, (244, 236, 208), (WIDTH - 110, 90), 34)
+        pygame.draw.circle(scr, (37, 44, 88), (WIDTH - 124, 80), 30)
+        for i in range(60):
+            fx = (math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH + math.sin(t / 0.9 + i) * 14
+            fy = ((i * 97) % HEIGHT + t * (21 + (i % 5) * 8)) % HEIGHT
+            pygame.draw.rect(scr, (240, 246, 255), (fx, fy, 3, 3))
+        if with_garlands:
+            fest = [(230, 90, 90), (250, 210, 80), (120, 220, 120), (110, 160, 250)]
+            for row in range(2):
+                y_base = 34 + row * 44
+                pts = [(x, y_base + math.sin((x / WIDTH) * math.pi * 4) * 16 + row * 8)
+                       for x in range(0, WIDTH + 1, 8)]
+                pygame.draw.lines(scr, (70, 58, 34), False, pts, 2)
+                for i in range(17):
+                    x = i / 16 * WIDTH
+                    y = y_base + math.sin((x / WIDTH) * math.pi * 4) * 16 + row * 8 + 9
+                    pygame.draw.circle(scr, fest[(i + row * 2 + int(t / 0.45)) % 4], (int(x), int(y)), 4)
+
+    def draw_title(self, t):
+        scr = self.screen
+        self._night_sky(t, with_garlands=True)
+        cx = WIDTH // 2
+
+        def ctxt(s, font, color, y):
+            ts = font.render(s, True, color)
+            scr.blit(ts, (cx - ts.get_width() // 2, y))
+
+        hy0 = HEIGHT // 2 + 178
+        pygame.draw.rect(scr, (20, 26, 48), (cx - 60, hy0 - 26, 120, 46))
+        pygame.draw.polygon(scr, (20, 26, 48), [(cx - 70, hy0 - 26), (cx, hy0 - 66), (cx + 70, hy0 - 26)])
+        pygame.draw.rect(scr, (250, 210, 80), (cx - 14, hy0 - 14, 28, 20))
+        ctxt("Le Mystère de la Nuit de Noël", self.font_title, (250, 210, 80), HEIGHT // 2 - 122)
+        ctxt("— 3, rue Coli —", self.font_big, (240, 232, 216), HEIGHT // 2 - 66)
+        glow = 0.75 + 0.25 * math.sin(t / 0.3)
+        pygame.draw.rect(scr, (46, 90, 52), (cx - 150, HEIGHT // 2 + 6, 300, 78))
+        pygame.draw.rect(scr, (int(250 * glow), int(210 * glow), int(80 * glow)),
+                         (cx - 150, HEIGHT // 2 + 6, 300, 78), 5)
+        ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
+        ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
+             HEIGHT // 2 + 116)
+
+    def draw_intro(self, t):
+        scr = self.screen
+        scr.fill((16, 20, 38))
+        for i in range(40):
+            sx = (math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH
+            sy = (math.sin(i * 23.7) * 0.5 + 0.5) * HEIGHT
+            b = 0.2 + 0.4 * abs(math.sin(t / 0.7 + i))
+            pygame.draw.rect(scr, (int(255 * b), int(255 * b), int(240 * b)), (sx, sy, 2, 2))
+        page = min(2, int(self.intro_t / 2.4))
+        k = min(1.0, (self.intro_t - page * 2.4) / 0.35)
+        y_off = int((1 - k) * 40)
+        cx = WIDTH // 2
+        py0 = HEIGHT // 2 - 10 - 206 + y_off
+
+        def ctxt(s, font, color, y):
+            ts = font.render(s, True, color)
+            scr.blit(ts, (cx - ts.get_width() // 2, y))
+
+        pygame.draw.rect(scr, (10, 10, 10), (cx - 326, py0 - 10, 652, 432))
+        pygame.draw.rect(scr, (245, 241, 230), (cx - 316, py0, 632, 412))
+        pygame.draw.rect(scr, (21, 21, 21), (cx - 316, py0, 632, 412), 6)
+        for i in range(10):
+            for j in range(8):
+                pygame.draw.circle(scr, (208, 204, 193),
+                                   (cx - 296 + i * 12, py0 + 20 + j * 12), 2)
+        if page == 0:
+            ctxt("Nuit de Noël…", self.font_big, (68, 68, 68), py0 + 30)
+            ctxt("3, rue Coli", self.font_title, (21, 21, 21), py0 + 82)
+            pygame.draw.rect(scr, (44, 44, 52), (cx - 110, py0 + 216, 220, 110))
+            pygame.draw.polygon(scr, (44, 44, 52), [(cx - 130, py0 + 216), (cx, py0 + 136),
+                                                    (cx + 130, py0 + 216)])
+            pygame.draw.rect(scr, (250, 210, 80), (cx - 34, py0 + 246, 68, 52))
+            pygame.draw.rect(scr, (21, 21, 21), (cx - 34, py0 + 246, 68, 52), 4)
+            pygame.draw.line(scr, (21, 21, 21), (cx, py0 + 246), (cx, py0 + 298), 4)
+            pygame.draw.line(scr, (21, 21, 21), (cx - 34, py0 + 272), (cx + 34, py0 + 272), 4)
+            ctxt("Une veille de Noël bien tranquille…", self.font_med, (68, 68, 68), py0 + 348)
+        elif page == 1:
+            bx, by = cx, py0 + 96
+            pygame.draw.polygon(scr, (230, 90, 90), [
+                (bx + math.cos(i * math.pi / 8) * (46 if i % 2 else 92),
+                 by + math.sin(i * math.pi / 8) * (46 if i % 2 else 92))
+                for i in range(16)])
+            ctxt("!!!", self.font_title, (255, 255, 255), by - 26)
+            ctxt("Terrible nouvelle !", self.font_title, (21, 21, 21), py0 + 174)
+            ctxt("Les six petits poissons ont disparu !", self.font_med, (179, 55, 47), py0 + 236)
+            pygame.draw.rect(scr, (90, 134, 184), (cx - 90, py0 + 296, 180, 80), 5)
+            pygame.draw.rect(scr, (222, 236, 250), (cx - 85, py0 + 301, 170, 70))
+            ctxt("?", self.font_big, (21, 21, 21), py0 + 312)
+        else:
+            ctxt("Menez l'enquête !", self.font_title, (21, 21, 21), py0 + 40)
+            ctxt("Fouillez (E), interrogez les 6 habitants,", self.font_med, (51, 51, 51), py0 + 112)
+            ctxt("recoupez les indices… puis désignez", self.font_med, (51, 51, 51), py0 + 148)
+            ctxt("le lieu où sont les poissons (A).", self.font_med, (51, 51, 51), py0 + 184)
+            ctxt("Et méfiez-vous des animaux farceurs !", self.font_med, (179, 55, 47), py0 + 240)
+            pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
+            pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
+        ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
+        for i in range(3):
+            pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
+                               (cx - 20 + i * 20, HEIGHT - 60), 4)
+
     def start_plat_intro(self):
         self.state = "platintro"
         self.plat_intro_t = 0.0
@@ -1260,7 +1399,8 @@ class Game:
             "cats": [{"hx": c[0], "range": c[2], "x": c[0] * 32 + 4.0, "y": c[1] * 32 + 14,
                       "dir": -1, "dead": False} for c in PLAT["cats"]],
             "gifts": [{"tx": g[0], "ty": g[1], "got": False} for g in PLAT["gifts"]],
-            "cam": 0.0, "hearts": 3, "got": 0, "invuln_t": 0.0,
+            "cam": 0.0, "cam_y": (PLAT["H"] - HEIGHT / PLAT_S / 32) * 32,
+            "hearts": 3, "got": 0, "invuln_t": 0.0,
             "safe_x": 2 * 32, "safe_y": 13 * 32 - 28,
         }
         self.plat_flakes = [[random.random() * WIDTH, random.random() * HEIGHT,
@@ -1320,7 +1460,8 @@ class Game:
         qp["vy"] = min(qp["vy"] + 0.55, 12)
         # horizontal
         qp["x"] += qp["vx"]
-        for cx, cy in ((qp["x"], qp["y"]), (qp["x"] + qp["w"] - 1, qp["y"]),
+        hy = qp["y"] + 6 if qp["vy"] < 0 else qp["y"]  # en montee : pas d'accrochage du coin de la tete
+        for cx, cy in ((qp["x"], hy), (qp["x"] + qp["w"] - 1, hy),
                        (qp["x"], qp["y"] + qp["h"] - 1), (qp["x"] + qp["w"] - 1, qp["y"] + qp["h"] - 1)):
             tx, ty = int(cx // 32), int(cy // 32)
             if plat_solid(tx, ty):
@@ -1345,6 +1486,19 @@ class Game:
                     qp["y"] = (ty + 1) * 32
                 qp["vy"] = 0
                 break
+        # rattrapage du bord : un saut diagonal qui frôle le rebord n'échoue plus dans le trou
+        if not qp["ground"] and qp["vy"] > 0:
+            fy = qp["y"] + qp["h"]
+            fty = int(fy // 32)
+            if fy - fty * 32 <= 12:
+                s_l = plat_solid(int((qp["x"] - 4) // 32), fty)
+                s_r = plat_solid(int((qp["x"] + qp["w"] + 4) // 32), fty)
+                if s_r and not s_l and qp["vx"] > 0:
+                    qp["x"] += 8
+                    self._plat_land(qp, fty, pl)
+                elif s_l and not s_r and qp["vx"] < 0:
+                    qp["x"] -= 8
+                    self._plat_land(qp, fty, pl)
         # tombé dans un trou
         if qp["y"] > (PLAT["H"] + 2) * 32:
             qp["x"], qp["y"] = pl["safe_x"], pl["safe_y"] - 40
@@ -1382,7 +1536,17 @@ class Game:
                 and abs((qp["y"] + 14) - (sy * 32 + 16)) < 52):
             self.state = "platwin"
             self.plat_win_t = 0.0
-        pl["cam"] = max(0.0, min(qp["x"] + 10 - VIEW_W / 3, PLAT["W"] * 32 - VIEW_W))
+        vw2, vh2 = VIEW_W / PLAT_S, HEIGHT / PLAT_S
+        pl["cam"] = max(0.0, min(qp["x"] + 10 - vw2 * 0.42, PLAT["W"] * 32 - vw2))
+        ty_cam = max(0.0, min(qp["y"] + 14 - vh2 * 0.65, PLAT["H"] * 32 - vh2))
+        pl["cam_y"] = pl.get("cam_y", ty_cam) + (ty_cam - pl.get("cam_y", ty_cam)) * 0.12
+
+    def _plat_land(self, qp, fty, pl):
+        qp["y"] = fty * 32 - qp["h"]
+        qp["vy"] = 0.0
+        qp["ground"] = True
+        if fty == PLAT["H"] - 1:
+            pl["safe_x"], pl["safe_y"] = qp["x"], qp["y"]
 
     def plat_heart(self, x, y, s, full):
         col = (230, 90, 90) if full else (74, 48, 64)
@@ -1402,7 +1566,7 @@ class Game:
         if self.state == "platintro":
             # transition surprise : boule de neige qui avale l'écran
             scr.fill((11, 9, 18))
-            k = min(1.0, self.plat_intro_t / 1.2)
+            k = min(1.0, self.plat_intro_t / 2.4)
             cx, cy = WIDTH // 2, HEIGHT // 2
             r = 60 + 620 * k
             ball = pygame.Surface((VIEW_W, VIEW_H), pygame.SRCALPHA)
@@ -1421,11 +1585,11 @@ class Game:
                 pygame.draw.circle(scr, col,
                                    (int(cx + math.cos(a) * rr),
                                     int(cy + math.sin(a) * rr * 0.62)), 3)
-            ctxt("Le balai a frappé trop fort !", self.font_big, (38, 53, 107), cy - 62)
+            ctxt("Le balai a frappé trop fort !", self.font_title, (38, 53, 107), cy - 84)
             ctxt("Moustache vous aspire dans sa boule de neige magique...",
-                 self.font, (240, 236, 220), cy - 26)
+                 self.font_med, (28, 42, 94), cy - 34)
             ctxt("Flèches = courir   Haut / E = sauter   Écrasez les petits chats !",
-                 self.font_small, (65, 80, 154), cy + 14)
+                 self.font_med, (65, 80, 154), cy + 34)
             return
 
         # ciel de nuit + étoiles + lune
@@ -1445,37 +1609,40 @@ class Game:
         pygame.draw.circle(scr, (244, 236, 208), (WIDTH - 110, 80), 34)
         pygame.draw.circle(scr, (37, 44, 88), (WIDTH - 124, 70), 30)
 
-        cam = max(0.0, min(self.plat["cam"], PLAT["W"] * 32 - VIEW_W))
-        ox, oy = -int(cam), lvl_y
+        vw, vh = int(VIEW_W / PLAT_S), int(HEIGHT / PLAT_S)
+        cam = max(0.0, min(self.plat["cam"], PLAT["W"] * 32 - vw))
+        cam_y = max(0.0, min(self.plat.get("cam_y", 0.0), PLAT["H"] * 32 - vh))
+        ws = pygame.Surface((vw, vh), pygame.SRCALPHA)  # transparent : le ciel reste visible
+        ox, oy = -int(cam), -int(cam_y)
 
         # sapins lointains (décor)
         for tx in range(3, PLAT["W"], 11):
             bx = tx * 32 + ox
             for l in range(3):
-                pygame.draw.polygon(scr, (28, 44, 72), [
+                pygame.draw.polygon(ws, (28, 44, 72), [
                     (bx, 12 * 32 - l * 22 - 34 + oy),
                     (bx - 22 + l * 4, 12 * 32 - l * 22 + oy),
                     (bx + 22 - l * 4, 12 * 32 - l * 22 + oy)])
 
         # sol de neige + plateformes cadeaux
         t0 = int(cam // 32) - 1
-        t1 = t0 + VIEW_W // 32 + 3
+        t1 = t0 + vw // 32 + 3
         for ty in range(PLAT["H"]):
             for tx in range(max(0, t0), min(PLAT["W"], t1)):
                 if not plat_solid(tx, ty):
                     continue
                 px, py = tx * 32 + ox, ty * 32 + oy
                 if ty == PLAT["H"] - 1:
-                    scr.fill((223, 233, 251), (px, py, 32, 32))
-                    scr.fill((255, 255, 255), (px, py, 32, 7))
-                    scr.fill((184, 200, 232), (px, py + 28, 32, 4))
-                    scr.fill((200, 214, 240), (px + (tx * 7) % 5, py + 14, 3, 3))
+                    ws.fill((223, 233, 251), (px, py, 32, 32))
+                    ws.fill((255, 255, 255), (px, py, 32, 7))
+                    ws.fill((184, 200, 232), (px, py + 28, 32, 4))
+                    ws.fill((200, 214, 240), (px + (tx * 7) % 5, py + 14, 3, 3))
                 else:
-                    scr.fill((168, 64, 47), (px, py, 32, 32))
-                    scr.fill((200, 82, 60), (px + 2, py + 2, 28, 28))
-                    scr.fill((46, 122, 60), (px, py + 13, 32, 6))
-                    scr.fill((250, 210, 80), (px + 13, py, 6, 32))
-                    scr.fill((255, 255, 255), (px, py, 32, 5))
+                    ws.fill((168, 64, 47), (px, py, 32, 32))
+                    ws.fill((200, 82, 60), (px + 2, py + 2, 28, 28))
+                    ws.fill((46, 122, 60), (px, py + 13, 32, 6))
+                    ws.fill((250, 210, 80), (px + 13, py, 6, 32))
+                    ws.fill((255, 255, 255), (px, py, 32, 5))
 
         # cadeaux flottants
         for gf in self.plat["gifts"]:
@@ -1483,16 +1650,16 @@ class Game:
                 continue
             bx = gf["tx"] * 32 + 8 + ox
             by = gf["ty"] * 32 + 12 + math.sin(t / 0.25 + gf["tx"]) * 3 + oy
-            scr.fill((200, 82, 60), (bx, by, 18, 15))
-            scr.fill((250, 210, 80), (bx + 7, by, 4, 15))
-            scr.fill((250, 210, 80), (bx, by + 6, 18, 3))
+            ws.fill((200, 82, 60), (bx, by, 18, 15))
+            ws.fill((250, 210, 80), (bx + 7, by, 4, 15))
+            ws.fill((250, 210, 80), (bx, by + 6, 18, 3))
 
         # étoile du but sur son sapin
         sx, sy = PLAT["star"]
         bx, by = sx * 32 + 16 + ox, sy * 32 + 20 + oy
-        scr.fill((46, 90, 52), (bx - 3, by, 6, 52))
+        ws.fill((46, 90, 52), (bx - 3, by, 6, 52))
         for l in range(3):
-            pygame.draw.polygon(scr, (46, 90, 52), [
+            pygame.draw.polygon(ws, (46, 90, 52), [
                 (bx, by - 34 + l * 22),
                 (bx - 24 + l * 5, by + 6 + l * 22),
                 (bx + 24 - l * 5, by + 6 + l * 22)])
@@ -1503,7 +1670,7 @@ class Game:
             rr = 9 if i % 2 else 20
             a = i * math.pi / 5 - math.pi / 2 + ang
             pts.append((bx + math.cos(a) * rr, by - 44 + math.sin(a) * rr))
-        pygame.draw.polygon(scr, (int(250 * pulse + 5), int(210 * pulse + 5), int(80 * pulse + 5)), pts)
+        pygame.draw.polygon(ws, (int(250 * pulse + 5), int(210 * pulse + 5), int(80 * pulse + 5)), pts)
 
         # petits chats méchants
         for c in self.plat["cats"]:
@@ -1511,24 +1678,27 @@ class Game:
                 continue
             bob = math.sin(t / 0.09 + c["x"]) * 1.5
             cx, cy = int(c["x"]) + ox, int(c["y"] + bob) + oy
-            pygame.draw.lines(scr, (176, 106, 40), False,
+            pygame.draw.lines(ws, (176, 106, 40), False,
                               [(cx - 10, cy + 8), (cx - 20, cy), (cx - 18, cy - 8)], 2)
-            pygame.draw.ellipse(scr, (224, 146, 58), (cx - 11, cy, 26, 16))
-            pygame.draw.circle(scr, (224, 146, 58), (cx + 12, cy + 2), 7)
-            pygame.draw.polygon(scr, (224, 146, 58), [
+            pygame.draw.ellipse(ws, (224, 146, 58), (cx - 11, cy, 26, 16))
+            pygame.draw.circle(ws, (224, 146, 58), (cx + 12, cy + 2), 7)
+            pygame.draw.polygon(ws, (224, 146, 58), [
                 (cx + 7, cy - 3), (cx + 8, cy - 11), (cx + 12, cy - 4)])
-            pygame.draw.polygon(scr, (224, 146, 58), [
+            pygame.draw.polygon(ws, (224, 146, 58), [
                 (cx + 13, cy - 4), (cx + 17, cy - 11), (cx + 17, cy - 2)])
-            scr.fill((230, 90, 90), (cx + 15, cy, 2, 2))
+            ws.fill((230, 90, 90), (cx + 15, cy, 2, 2))
             step = math.sin(t / 0.08 + c["x"]) * 2
-            scr.fill((42, 42, 48), (cx - 8 + step, cy + 14, 3, 4))
-            scr.fill((42, 42, 48), (cx + 8 - step, cy + 14, 3, 4))
+            ws.fill((42, 42, 48), (cx - 8 + step, cy + 14, 3, 4))
+            ws.fill((42, 42, 48), (cx + 8 - step, cy + 14, 3, 4))
 
         # enquêteur
         qp = self.plat["p"]
         fake = SimpleNamespace(rect=pygame.Rect(int(qp["x"]) + ox, int(qp["y"]) + oy, 20, 28),
                                facing="right" if qp["face"] > 0 else "left")
-        draw_player(scr, fake)
+        draw_player(ws, fake)
+
+        scaled = pygame.transform.scale(ws, (VIEW_W, HEIGHT))
+        scr.blit(scaled, (0, 0))
 
         # flocons de neige (espace écran)
         for fl in self.plat_flakes:
@@ -1551,10 +1721,14 @@ class Game:
             ov = pygame.Surface((VIEW_W, VIEW_H), pygame.SRCALPHA)
             ov.fill((8, 7, 12, int(140 * k)))
             scr.blit(ov, (0, 0))
-            ctxt("Bravo ! L'étoile du bonus brille...", self.font_big,
-                 (250, 210, 80), HEIGHT // 2 - 52 - int((1 - k) * 30))
+            ctxt("Bravo ! L'étoile du bonus brille...", self.font_title,
+                 (250, 210, 80), HEIGHT // 2 - 96 - int((1 - k) * 30))
             ctxt("Moustache, dehors, a lâché un INDICE pour l'enquête !",
-                 self.font, (240, 232, 216), HEIGHT // 2 + 8)
+                 self.font_med, (240, 232, 216), HEIGHT // 2 - 16)
+            ctxt("INDICE : Moustache file toujours vers le GRENIER,",
+                 self.font_clue, (250, 210, 80), HEIGHT // 2 + 52)
+            ctxt("droit sur le vieil aquarium ! (J pour le journal)",
+                 self.font_clue, (250, 210, 80), HEIGHT // 2 + 88)
 
     def check_stairs(self):
         """Escalier directionnel : marcher vers le nord = monter, vers le sud = descendre."""
@@ -1697,6 +1871,12 @@ class Game:
                 surf.blit(lbl, (x - lbl.get_width() // 2, y - 34))
 
     def draw(self, t=0.0):
+        if self.state == "title":
+            self.draw_title(t)
+            return
+        if self.state == "intro":
+            self.draw_intro(t)
+            return
         if self.state in ("platintro", "plat", "platwin"):
             self.draw_plat(t)
             return
@@ -1881,6 +2061,14 @@ class Game:
         if event.type != pygame.KEYDOWN:
             return
         k = event.key
+        if self.state == "title":
+            if k in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_e):
+                self.start_intro()
+            return
+        if self.state == "intro":
+            if k in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_e):
+                self.end_intro()
+            return
         if k == pygame.K_m:
             self.show_map = not self.show_map
             self.banner = ("Mini-carte affichée (M pour la masquer)"
@@ -1941,16 +2129,20 @@ class Game:
                     running = False
                 else:
                     self.handle_key(event)
-            if self.state == "platintro":
+            if self.state == "intro":
+                self.intro_t += dt
+                if self.intro_t > 7.2:
+                    self.end_intro()
+            elif self.state == "platintro":
                 self.plat_intro_t += dt
-                if self.plat_intro_t > 1.8:
+                if self.plat_intro_t > 3.2:
                     self.init_plat()
                     self.state = "plat"
             elif self.state == "plat":
                 self.update_plat(pygame.key.get_pressed())
             elif self.state == "platwin":
                 self.plat_win_t += dt
-                if self.plat_win_t > 2.6:
+                if self.plat_win_t > 4.5:
                     self.finish_plat()
             dx = dy = 0
             if self.state == "play":

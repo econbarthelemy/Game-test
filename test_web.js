@@ -91,7 +91,11 @@ for (const [name, s] of [["montée", G.STAIR_UP], ["descente", G.STAIR_DOWN]]) {
 }
 
 // ------------------------------------------------------------ scénario de jeu
-assert(G.game.state === "play", "état initial play");
+assert(G.game.state === "title", "écran-titre au démarrage (bouton Jouer)");
+G.handleKey("Space");
+assert(G.game.state === "intro", "Jouer -> introduction BD");
+G.handleKey("Space");
+assert(G.game.state === "play", "intro passée -> enquête");
 assert(G.game.floor === 0, "départ au rez-de-chaussée");
 
 // porte d'entrée franchissable : de la cour (22,8) on atteint le lobby via (18,8)

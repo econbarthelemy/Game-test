@@ -25,7 +25,11 @@ def teleport(game, pos, floor):
 
 def main():
     game = Game()
-    assert game.state == "play"
+    assert game.state == "title", "écran-titre au démarrage"
+    key(game, pygame.K_SPACE)
+    assert game.state == "intro", "Jouer -> introduction"
+    key(game, pygame.K_SPACE)
+    assert game.state == "play", "intro passée -> jeu"
     assert game.floor == 0
     assert len(CLUES) == 6 and len(SUSPECTS) == 6
     assert len(LOCATIONS) == 4
