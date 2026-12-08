@@ -154,7 +154,7 @@ def zoom_label(i):
 # Les méchants sont des petits chats ; l'étoile du bout donne un indice bonus.
 PLAT = {
     "TILE": 32, "W": 96, "H": 15,
-    "grounds": [(0, 18), (21, 39), (42, 64), (67, 96)],
+    "grounds": [(0, 18), (20, 39), (41, 64), (66, 96)],
     "platforms": [(8, 11, 5), (24, 9, 5), (34, 7, 5), (46, 11, 5), (56, 8, 5),
                   (70, 10, 5), (80, 8, 5), (88, 10, 3)],
     "cats": [(13, 13, 3), (26, 8, 1), (30, 13, 3), (49, 13, 2), (58, 7, 1),
@@ -1455,7 +1455,7 @@ class Game:
         jump = any(keys[k] for k in (pygame.K_UP, pygame.K_z, pygame.K_w,
                                      pygame.K_SPACE, pygame.K_e))
         if jump and qp["ground"]:
-            qp["vy"] = -11.5
+            qp["vy"] = -12.2
             qp["ground"] = False
         qp["vy"] = min(qp["vy"] + 0.55, 12)
         # horizontal

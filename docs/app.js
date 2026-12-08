@@ -2340,7 +2340,7 @@ if (typeof canvas.addEventListener === "function") {
 
 const PLAT = {
   TILE: 32, W: 96, H: 15,
-  grounds: [[0, 18], [21, 39], [42, 64], [67, 96]],
+  grounds: [[0, 18], [20, 39], [41, 64], [66, 96]],
   platforms: [[8, 11, 5], [24, 9, 5], [34, 7, 5], [46, 11, 5], [56, 8, 5], [70, 10, 5], [80, 8, 5], [88, 10, 3]],
   cats: [[13, 13, 3], [26, 8, 1], [30, 13, 3], [49, 13, 2], [58, 7, 1], [72, 13, 3], [81, 7, 1], [86, 13, 3]],
   gifts: [[10, 10], [26, 8], [36, 6], [48, 10], [58, 7], [72, 9], [82, 7], [89, 9]],
@@ -2392,7 +2392,7 @@ function updatePlat() {
   if (dx !== 0) p.face = dx;
   const up = pressed.has("ArrowUp") || pressed.has("KeyW") || pressed.has("KeyZ") ||
              pressed.has("Space") || pressed.has("KeyE") || touchHeld.has("ArrowUp");
-  if (up && p.onGround) { p.vy = -11.5; p.onGround = false; }
+  if (up && p.onGround) { p.vy = -12.2; p.onGround = false; }
   p.vy = Math.min(p.vy + 0.55, 12);
   // horizontal
   p.x += p.vx;
@@ -2710,7 +2710,7 @@ function drawHud() {
   ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
-  ctx.fillText("v20", VIEW_W - 10, 14);
+  ctx.fillText("v21", VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
   ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                VIEW_W - 12, 28);

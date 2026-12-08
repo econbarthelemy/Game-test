@@ -89,8 +89,9 @@ au chat** et l'écran est emporté dans une **boule de neige magique**
 rétro-cours de récré, en **gros plan sur l'action** (peu de ciel, caméra
 qui suit en hauteur) : courez avec les flèches, sautez avec **Haut / E**,
 **écrasez les petits chats** en leur sautant dessus (comme des Goombas !),
-attrapez les **8 cadeaux**, évitez les trous avec vos **3 cœurs** (les
-sauts en diagonale sont pardonnés s'ils frôlent le rebord)… et touchez
+attrapez les **8 cadeaux**, franchissez les **fosses étroites** (2 tuiles,
+saut généreux ; les sauts en diagonale qui frôlent le rebord sont
+pardonnés) avec vos **3 cœurs**… et touchez
 **l'étoile** tout au bout : Moustache, dehors, lâche un **indice bonus**
 affiché en grand et noté au journal (sans fausser le compteur d'indices).
 Disponible dans les deux moteurs (web et pygame).
@@ -106,7 +107,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=20
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=21
 ```
 
 Sur iPhone :
@@ -120,7 +121,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal / Déduire) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=20`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=21`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
