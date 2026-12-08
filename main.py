@@ -11,6 +11,7 @@ import random
 import sys
 
 import pygame
+from types import SimpleNamespace
 
 TILE = 32
 MAP_W, MAP_H = 30, 20
@@ -147,6 +148,27 @@ ZOOMS = [0.0, 1.0, 1.4, 1.9]
 def zoom_label(i):
     v = ZOOMS[i]
     return "Zoom : tout l'étage" if v == 0 else f"Zoom x{v} — la caméra suit l'enquêteur"
+
+# ---- Niveau bonus « Moustache » (plateforme, esprit Mario rétro) ---------
+# Premier coup de balai sur le chat : boule de neige -> niveau de plateforme.
+# Les méchants sont des petits chats ; l'étoile du bout donne un indice bonus.
+PLAT = {
+    "TILE": 32, "W": 96, "H": 15,
+    "grounds": [(0, 18), (21, 39), (42, 64), (67, 96)],
+    "platforms": [(8, 11, 5), (24, 9, 5), (34, 7, 5), (46, 11, 5), (56, 8, 5),
+                  (70, 10, 5), (80, 8, 5), (88, 10, 3)],
+    "cats": [(13, 13, 3), (26, 8, 1), (30, 13, 3), (49, 13, 2), (58, 7, 1),
+             (72, 13, 3), (81, 7, 1), (86, 13, 3)],
+    "gifts": [(10, 10), (26, 8), (36, 6), (48, 10), (58, 7), (72, 9), (82, 7), (89, 9)],
+    "star": (93, 11),
+}
+
+
+def plat_solid(tx, ty):
+    """Sol (rangée du bas, par tronçons) et plateformes cadeaux."""
+    if ty == PLAT["H"] - 1:
+        return any(g0 <= tx < g1 for g0, g1 in PLAT["grounds"])
+    return any(ty == q[1] and q[0] <= tx < q[0] + q[2] for q in PLAT["platforms"])
 
 
 # Animaux farceurs : à chasser au balai (E), trois coups de balai et ils déguerpissent !
@@ -1120,6 +1142,12 @@ class Game:
         self.fade.fill((5, 4, 10))
         self.flakes = [[random.random() * WIDTH, random.random() * WORLD_H,
                         random.random() * 40 + 18] for _ in range(110)]
+        # niveau bonus « Moustache »
+        self.plat = None
+        self.plat_intro_t = 0.0
+        self.plat_win_t = 0.0
+        self.plat_flakes = []
+        self.plat_sky = None
         self.reset()
 
     # -- état ---------------------------------------------------------------
@@ -1143,6 +1171,9 @@ class Game:
         self.zoom = 0
         self.show_map = False
         reset_critters()
+        self.plat = None
+        self.plat_intro_t = 0.0
+        self.plat_win_t = 0.0
         self.update_room()
 
     # -- logique ------------------------------------------------------------
@@ -1205,6 +1236,8 @@ class Game:
             d = math.hypot(dx, dy) or 1
             c["fdx"], c["fdy"] = dx / d, dy / d
             c["flee_t"] = 0.7
+            if c["key"] == "chat" and c["scares"] == 1:
+                self.start_plat_intro()
             if c["scares"] >= 3:
                 c["gone"] = True
                 self.banner = "(coup de balai !) " + c["msgs"][2]
@@ -1212,6 +1245,316 @@ class Game:
                 self.banner = "Coup de balai ! " + c["msgs"][c["scares"] - 1]
             return True
         return False
+
+    # -- niveau bonus « Moustache » (plateforme) ---------------------------
+
+    def start_plat_intro(self):
+        self.state = "platintro"
+        self.plat_intro_t = 0.0
+        self.banner = ""
+
+    def init_plat(self):
+        self.plat = {
+            "p": {"x": 2 * 32, "y": 13 * 32 - 28, "w": 20, "h": 28, "vx": 0.0, "vy": 0.0,
+                  "ground": False, "face": 1},
+            "cats": [{"hx": c[0], "range": c[2], "x": c[0] * 32 + 4.0, "y": c[1] * 32 + 14,
+                      "dir": -1, "dead": False} for c in PLAT["cats"]],
+            "gifts": [{"tx": g[0], "ty": g[1], "got": False} for g in PLAT["gifts"]],
+            "cam": 0.0, "hearts": 3, "got": 0, "invuln_t": 0.0,
+            "safe_x": 2 * 32, "safe_y": 13 * 32 - 28,
+        }
+        self.plat_flakes = [[random.random() * WIDTH, random.random() * HEIGHT,
+                             0.35 + random.random() * 0.9, random.random() * math.pi * 2]
+                            for _ in range(70)]
+        self.banner = "Ecrasez les petits chats, attrapez les cadeaux, atteignez l'etoile !"
+
+    def plat_hurt(self):
+        pl = self.plat
+        if pl["invuln_t"] > 0:
+            return
+        pl["invuln_t"] = 1.2
+        pl["hearts"] -= 1
+        pl["p"]["vy"] = -7
+        if pl["hearts"] <= 0:
+            pl["hearts"] = 3
+            qp = pl["p"]
+            qp["x"], qp["y"] = 2 * 32, 13 * 32 - 28
+            qp["vx"] = qp["vy"] = 0.0
+            self.banner = "Moustache rit ! On recommence..."
+        else:
+            self.banner = "Aie ! Encore %d coeur%s !" % (
+                pl["hearts"], "s" if pl["hearts"] > 1 else "")
+
+    def finish_plat(self):
+        self.state = "play"
+        self.banner = "Indice bonus noté au journal (J) !"
+        self.journal.append("[BONUS etoile] Moustache file toujours vers le GRENIER, "
+                            "droit sur le vieil aquarium !")
+        chat = next(c for c in CRITTERS if c["key"] == "chat")
+        chat["x"] = chat["home"][0] * TILE + 16
+        chat["y"] = chat["home"][1] * TILE + 16
+        chat["flee_t"] = 0.8
+        chat["fdx"], chat["fdy"] = 1.0, 0.0
+        self.player.rect.center = (int(chat["x"]) - 34, int(chat["y"]) + 4)
+        self.cam = None
+        self.cam_floor = -1
+
+    def update_plat(self, keys):
+        pl = self.plat
+        qp = pl["p"]
+        if pl["invuln_t"] > 0:
+            pl["invuln_t"] -= 1 / 60
+        dx = 0
+        if keys[pygame.K_LEFT] or keys[pygame.K_q] or keys[pygame.K_a]:
+            dx -= 1
+        if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+            dx += 1
+        qp["vx"] = dx * 3.2
+        if dx:
+            qp["face"] = dx
+        jump = any(keys[k] for k in (pygame.K_UP, pygame.K_z, pygame.K_w,
+                                     pygame.K_SPACE, pygame.K_e))
+        if jump and qp["ground"]:
+            qp["vy"] = -11.5
+            qp["ground"] = False
+        qp["vy"] = min(qp["vy"] + 0.55, 12)
+        # horizontal
+        qp["x"] += qp["vx"]
+        for cx, cy in ((qp["x"], qp["y"]), (qp["x"] + qp["w"] - 1, qp["y"]),
+                       (qp["x"], qp["y"] + qp["h"] - 1), (qp["x"] + qp["w"] - 1, qp["y"] + qp["h"] - 1)):
+            tx, ty = int(cx // 32), int(cy // 32)
+            if plat_solid(tx, ty):
+                if qp["vx"] > 0:
+                    qp["x"] = tx * 32 - qp["w"]
+                elif qp["vx"] < 0:
+                    qp["x"] = (tx + 1) * 32
+                break
+        # vertical
+        qp["y"] += qp["vy"]
+        qp["ground"] = False
+        for cx, cy in ((qp["x"] + 2, qp["y"]), (qp["x"] + qp["w"] - 3, qp["y"]),
+                       (qp["x"] + 2, qp["y"] + qp["h"]), (qp["x"] + qp["w"] - 3, qp["y"] + qp["h"])):
+            tx, ty = int(cx // 32), int(cy // 32)
+            if plat_solid(tx, ty):
+                if qp["vy"] > 0:
+                    qp["y"] = ty * 32 - qp["h"]
+                    qp["ground"] = True
+                    if ty == PLAT["H"] - 1:
+                        pl["safe_x"], pl["safe_y"] = qp["x"], qp["y"]
+                else:
+                    qp["y"] = (ty + 1) * 32
+                qp["vy"] = 0
+                break
+        # tombé dans un trou
+        if qp["y"] > (PLAT["H"] + 2) * 32:
+            qp["x"], qp["y"] = pl["safe_x"], pl["safe_y"] - 40
+            qp["vx"] = qp["vy"] = 0.0
+            self.plat_hurt()
+        # petits chats
+        for c in pl["cats"]:
+            if c["dead"]:
+                continue
+            c["x"] += c["dir"] * 0.9
+            min_x = (c["hx"] - c["range"]) * 32 + 4
+            max_x = (c["hx"] + c["range"]) * 32 + 4
+            if c["x"] < min_x:
+                c["x"], c["dir"] = min_x, 1
+            if c["x"] > max_x:
+                c["x"], c["dir"] = max_x, -1
+            if (abs((qp["x"] + qp["w"] / 2) - (c["x"] + 12)) < 24
+                    and abs((qp["y"] + qp["h"]) - (c["y"] + 14)) < 22):
+                if qp["vy"] > 0 and qp["y"] + qp["h"] < c["y"] + 18:
+                    c["dead"] = True
+                    qp["vy"] = -8
+                else:
+                    self.plat_hurt()
+        # cadeaux
+        for gf in pl["gifts"]:
+            if gf["got"]:
+                continue
+            if (abs((qp["x"] + 10) - (gf["tx"] * 32 + 16)) < 26
+                    and abs((qp["y"] + 14) - (gf["ty"] * 32 + 16)) < 30):
+                gf["got"] = True
+                pl["got"] += 1
+        # étoile -> victoire
+        sx, sy = PLAT["star"]
+        if (abs((qp["x"] + 10) - (sx * 32 + 16)) < 34
+                and abs((qp["y"] + 14) - (sy * 32 + 16)) < 52):
+            self.state = "platwin"
+            self.plat_win_t = 0.0
+        pl["cam"] = max(0.0, min(qp["x"] + 10 - VIEW_W / 3, PLAT["W"] * 32 - VIEW_W))
+
+    def plat_heart(self, x, y, s, full):
+        col = (230, 90, 90) if full else (74, 48, 64)
+        pygame.draw.circle(self.screen, col, (int(x - s * 0.35), int(y - s * 0.25)), int(s * 0.38))
+        pygame.draw.circle(self.screen, col, (int(x + s * 0.35), int(y - s * 0.25)), int(s * 0.38))
+        pygame.draw.polygon(self.screen, col, [
+            (x - s * 0.72, y - s * 0.1), (x, y + s * 0.65), (x + s * 0.72, y - s * 0.1)])
+
+    def draw_plat(self, t):
+        scr = self.screen
+        lvl_y = HEIGHT - PLAT["H"] * 32
+
+        def ctxt(s, font, color, y):
+            ts = font.render(s, True, color)
+            scr.blit(ts, (WIDTH // 2 - ts.get_width() // 2, y))
+
+        if self.state == "platintro":
+            # transition surprise : boule de neige qui avale l'écran
+            scr.fill((11, 9, 18))
+            k = min(1.0, self.plat_intro_t / 1.2)
+            cx, cy = WIDTH // 2, HEIGHT // 2
+            r = 60 + 620 * k
+            ball = pygame.Surface((VIEW_W, VIEW_H), pygame.SRCALPHA)
+            steps = 28
+            for i in range(steps, 0, -1):
+                f = i / steps
+                rr = 60 + (r - 60) * f
+                a = max(0, min(255, int(280 * (1 - f) ** 1.4)))
+                col = (int(200 + 45 * (1 - f)), int(220 + 30 * (1 - f)), 255)
+                pygame.draw.circle(ball, (*col, a), (cx, cy), int(rr))
+            scr.blit(ball, (0, 0))
+            for i in range(44):
+                a = t / 0.28 + i * 0.61
+                rr = 24 + i * 8.5
+                col = (230, 90, 90) if i % 3 == 0 else (150, 190, 245)
+                pygame.draw.circle(scr, col,
+                                   (int(cx + math.cos(a) * rr),
+                                    int(cy + math.sin(a) * rr * 0.62)), 3)
+            ctxt("Le balai a frappé trop fort !", self.font_big, (38, 53, 107), cy - 62)
+            ctxt("Moustache vous aspire dans sa boule de neige magique...",
+                 self.font, (240, 236, 220), cy - 26)
+            ctxt("Flèches = courir   Haut / E = sauter   Écrasez les petits chats !",
+                 self.font_small, (65, 80, 154), cy + 14)
+            return
+
+        # ciel de nuit + étoiles + lune
+        if self.plat_sky is None:
+            sky = pygame.Surface((VIEW_W, VIEW_H))
+            for yy in range(VIEW_H):
+                f = yy / (VIEW_H - 1)
+                pygame.draw.line(sky, (int(10 + 27 * f), int(14 + 30 * f), int(42 + 46 * f)),
+                                 (0, yy), (VIEW_W, yy))
+            self.plat_sky = sky
+        scr.blit(self.plat_sky, (0, 0))
+        for i in range(60):
+            sx = (math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH
+            sy = (math.sin(i * 23.7) * 0.5 + 0.5) * lvl_y
+            b = 0.3 + 0.5 * abs(math.sin(t / 0.7 + i))
+            pygame.draw.rect(scr, (int(255 * b), int(255 * b), int(240 * b)), (sx, sy, 2, 2))
+        pygame.draw.circle(scr, (244, 236, 208), (WIDTH - 110, 80), 34)
+        pygame.draw.circle(scr, (37, 44, 88), (WIDTH - 124, 70), 30)
+
+        cam = max(0.0, min(self.plat["cam"], PLAT["W"] * 32 - VIEW_W))
+        ox, oy = -int(cam), lvl_y
+
+        # sapins lointains (décor)
+        for tx in range(3, PLAT["W"], 11):
+            bx = tx * 32 + ox
+            for l in range(3):
+                pygame.draw.polygon(scr, (28, 44, 72), [
+                    (bx, 12 * 32 - l * 22 - 34 + oy),
+                    (bx - 22 + l * 4, 12 * 32 - l * 22 + oy),
+                    (bx + 22 - l * 4, 12 * 32 - l * 22 + oy)])
+
+        # sol de neige + plateformes cadeaux
+        t0 = int(cam // 32) - 1
+        t1 = t0 + VIEW_W // 32 + 3
+        for ty in range(PLAT["H"]):
+            for tx in range(max(0, t0), min(PLAT["W"], t1)):
+                if not plat_solid(tx, ty):
+                    continue
+                px, py = tx * 32 + ox, ty * 32 + oy
+                if ty == PLAT["H"] - 1:
+                    scr.fill((223, 233, 251), (px, py, 32, 32))
+                    scr.fill((255, 255, 255), (px, py, 32, 7))
+                    scr.fill((184, 200, 232), (px, py + 28, 32, 4))
+                    scr.fill((200, 214, 240), (px + (tx * 7) % 5, py + 14, 3, 3))
+                else:
+                    scr.fill((168, 64, 47), (px, py, 32, 32))
+                    scr.fill((200, 82, 60), (px + 2, py + 2, 28, 28))
+                    scr.fill((46, 122, 60), (px, py + 13, 32, 6))
+                    scr.fill((250, 210, 80), (px + 13, py, 6, 32))
+                    scr.fill((255, 255, 255), (px, py, 32, 5))
+
+        # cadeaux flottants
+        for gf in self.plat["gifts"]:
+            if gf["got"]:
+                continue
+            bx = gf["tx"] * 32 + 8 + ox
+            by = gf["ty"] * 32 + 12 + math.sin(t / 0.25 + gf["tx"]) * 3 + oy
+            scr.fill((200, 82, 60), (bx, by, 18, 15))
+            scr.fill((250, 210, 80), (bx + 7, by, 4, 15))
+            scr.fill((250, 210, 80), (bx, by + 6, 18, 3))
+
+        # étoile du but sur son sapin
+        sx, sy = PLAT["star"]
+        bx, by = sx * 32 + 16 + ox, sy * 32 + 20 + oy
+        scr.fill((46, 90, 52), (bx - 3, by, 6, 52))
+        for l in range(3):
+            pygame.draw.polygon(scr, (46, 90, 52), [
+                (bx, by - 34 + l * 22),
+                (bx - 24 + l * 5, by + 6 + l * 22),
+                (bx + 24 - l * 5, by + 6 + l * 22)])
+        pulse = 0.75 + 0.25 * math.sin(t / 0.18)
+        ang = t / 0.9
+        pts = []
+        for i in range(10):
+            rr = 9 if i % 2 else 20
+            a = i * math.pi / 5 - math.pi / 2 + ang
+            pts.append((bx + math.cos(a) * rr, by - 44 + math.sin(a) * rr))
+        pygame.draw.polygon(scr, (int(250 * pulse + 5), int(210 * pulse + 5), int(80 * pulse + 5)), pts)
+
+        # petits chats méchants
+        for c in self.plat["cats"]:
+            if c["dead"]:
+                continue
+            bob = math.sin(t / 0.09 + c["x"]) * 1.5
+            cx, cy = int(c["x"]) + ox, int(c["y"] + bob) + oy
+            pygame.draw.lines(scr, (176, 106, 40), False,
+                              [(cx - 10, cy + 8), (cx - 20, cy), (cx - 18, cy - 8)], 2)
+            pygame.draw.ellipse(scr, (224, 146, 58), (cx - 11, cy, 26, 16))
+            pygame.draw.circle(scr, (224, 146, 58), (cx + 12, cy + 2), 7)
+            pygame.draw.polygon(scr, (224, 146, 58), [
+                (cx + 7, cy - 3), (cx + 8, cy - 11), (cx + 12, cy - 4)])
+            pygame.draw.polygon(scr, (224, 146, 58), [
+                (cx + 13, cy - 4), (cx + 17, cy - 11), (cx + 17, cy - 2)])
+            scr.fill((230, 90, 90), (cx + 15, cy, 2, 2))
+            step = math.sin(t / 0.08 + c["x"]) * 2
+            scr.fill((42, 42, 48), (cx - 8 + step, cy + 14, 3, 4))
+            scr.fill((42, 42, 48), (cx + 8 - step, cy + 14, 3, 4))
+
+        # enquêteur
+        qp = self.plat["p"]
+        fake = SimpleNamespace(rect=pygame.Rect(int(qp["x"]) + ox, int(qp["y"]) + oy, 20, 28),
+                               facing="right" if qp["face"] > 0 else "left")
+        draw_player(scr, fake)
+
+        # flocons de neige (espace écran)
+        for fl in self.plat_flakes:
+            fl[1] += fl[2]
+            fl[0] += math.sin(t / 0.9 + fl[3]) * 0.4
+            if fl[1] > HEIGHT:
+                fl[1] = -4
+                fl[0] = random.random() * WIDTH
+            pygame.draw.rect(scr, (240, 246, 255), (int(fl[0]), int(fl[1]), 3, 3))
+
+        # HUD du bonus : coeurs + cadeaux
+        for i in range(3):
+            self.plat_heart(26 + i * 26, 62, 18, i < self.plat["hearts"])
+        scr.blit(self.font.render(
+            "Cadeaux : %d/%d" % (self.plat["got"], len(PLAT["gifts"])),
+            True, (250, 210, 80)), (14, 78))
+
+        if self.state == "platwin":
+            k = min(1.0, self.plat_win_t / 0.5)
+            ov = pygame.Surface((VIEW_W, VIEW_H), pygame.SRCALPHA)
+            ov.fill((8, 7, 12, int(140 * k)))
+            scr.blit(ov, (0, 0))
+            ctxt("Bravo ! L'étoile du bonus brille...", self.font_big,
+                 (250, 210, 80), HEIGHT // 2 - 52 - int((1 - k) * 30))
+            ctxt("Moustache, dehors, a lâché un INDICE pour l'enquête !",
+                 self.font, (240, 232, 216), HEIGHT // 2 + 8)
 
     def check_stairs(self):
         """Escalier directionnel : marcher vers le nord = monter, vers le sud = descendre."""
@@ -1354,6 +1697,9 @@ class Game:
                 surf.blit(lbl, (x - lbl.get_width() // 2, y - 34))
 
     def draw(self, t=0.0):
+        if self.state in ("platintro", "plat", "platwin"):
+            self.draw_plat(t)
+            return
         # le monde est rendu hors écran, puis SEULE LA PIÈCE COURANTE est
         # affichée, agrandie pour remplir la zone de vue (une pièce = un écran)
         self.update_room()
@@ -1540,6 +1886,10 @@ class Game:
             self.banner = ("Mini-carte affichée (M pour la masquer)"
                            if self.show_map else "Mini-carte masquée (M pour l'afficher)")
             return
+        if self.state in ("platintro", "plat", "platwin"):
+            if k == pygame.K_r:
+                self.reset()
+            return
         if self.state == "play":
             if k in (pygame.K_e, pygame.K_RETURN):
                 self.interact()
@@ -1591,6 +1941,17 @@ class Game:
                     running = False
                 else:
                     self.handle_key(event)
+            if self.state == "platintro":
+                self.plat_intro_t += dt
+                if self.plat_intro_t > 1.8:
+                    self.init_plat()
+                    self.state = "plat"
+            elif self.state == "plat":
+                self.update_plat(pygame.key.get_pressed())
+            elif self.state == "platwin":
+                self.plat_win_t += dt
+                if self.plat_win_t > 2.6:
+                    self.finish_plat()
             dx = dy = 0
             if self.state == "play":
                 keys = pygame.key.get_pressed()

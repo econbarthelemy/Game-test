@@ -29,7 +29,7 @@ globalThis.__G = {
   game, handleKey, pressed, movePlayer, moveAxes, checkStairs, reset,
   SUSPECTS, CLUES, LOCATIONS, ANSWER, STAIR_UP, STAIR_DOWN,
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
-  CRITTERS, ZOOMS,
+  CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -210,6 +210,43 @@ for (let hit = 1; hit <= 3; hit++) {
 }
 assert(ar.gone === true, "apres 3 coups de balai, l'araignee deguerpit");
 G.game.floor = 0;
+
+// ---- niveau bonus Moustache : 1er coup de balai sur le chat -> boule de neige -> plateforme
+const chat = G.CRITTERS.find(c => c.key === "chat");
+chat.x = 11 * 32 + 16; chat.y = 5 * 32 + 16; chat.fleeT = 0; chat.scares = 0;
+G.game.player.x = chat.x - 20; G.game.player.y = chat.y;
+G.handleKey("KeyB");
+assert(G.game.state === "platintro", "1er coup de balai sur le chat -> boule de neige (platintro)");
+assert(chat.scares === 1, "le chat n'a subi qu'un seul coup");
+G.plat.introT = 2.0;
+G.initPlat();
+G.game.state = "plat"; // (la boucle passe platintro -> plat apres 1.8 s)
+assert(G.game.state === "plat" && G.plat.cats.length === 8 && G.plat.gifts.length === 8,
+       "niveau bonus initialise (8 petits chats, 8 cadeaux, 3 coeurs)");
+// ecraser un petit chat (stomp, comme un Goomba)
+const pp = G.plat.p, pc = G.plat.cats[0];
+pp.x = pc.x - 2; pp.y = pc.y - 40; pp.vy = 6;
+G.updatePlat();
+assert(pc.dead, "petit chat ecrase en sautant dessus");
+// attraper un cadeau
+const g0 = G.plat.gifts[0];
+pp.x = g0.tx * 32 + 6; pp.y = g0.ty * 32 + 10; pp.vy = 0;
+G.updatePlat();
+assert(g0.got && G.plat.got === 1, "cadeau de Noel ramasse");
+// etoile du bout -> victoire
+pp.x = G.PLAT.star[0] * 32; pp.y = G.PLAT.star[1] * 32; pp.vy = 0;
+G.updatePlat();
+assert(G.game.state === "platwin", "etoile atteinte -> platwin");
+G.finishPlat();
+assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS")),
+       "indice bonus ajoute au journal, retour a l'enquete");
+assert(Object.keys(G.CLUES).length - G.game.cluesLeft.size === G.game.journal.length - 1,
+       "le compteur d'indices ignore l'entree [BONUS]");
+// R pendant le bonus : reset complet
+G.startPlatIntro();
+G.handleKey("KeyR");
+assert(G.game.state === "play" && G.plat.introT === 0 && G.plat.winT === 0 && G.game.journal.length === 0,
+       "R pendant le bonus : remise a zero complete");
 
 // journal
 G.handleKey("KeyJ");

@@ -199,6 +199,7 @@ function chaseCritter() {
     c.fleeDx = dx / d; c.fleeDy = dy / d; c.fleeT = 0.7;
     game.banner = c.scares >= 3 ? "🧹 " + c.msgs[2] : "Coup de balai ! " + c.msgs[c.scares - 1];
     if (c.scares >= 3) c.gone = true;
+    if (c.key === "chat" && c.scares === 1) startPlatIntro();
     return true;
   }
   return false;
@@ -1490,7 +1491,7 @@ function drawSidebar(t) {
   ctx.fillText(room ? room.name : "", x0 + w / 2, my + mh + 22);
   ctx.font = "11px ui-monospace, Menlo, monospace";
   ctx.fillStyle = "#d8c9a0";
-  ctx.fillText(`Indices : ${game.journal.length}/${Object.keys(CLUES).length}`,
+  ctx.fillText(`Indices : ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length}`,
                x0 + w / 2, my + mh + 44);
   ctx.fillText(`Témoins : ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                x0 + w / 2, my + mh + 60);
@@ -1853,6 +1854,7 @@ function reset() {
   game.lastDy = 0;
   game.cluesLeft = new Set(Object.keys(CLUES));
   resetCritters();
+  plat.introT = 0; plat.winT = 0;
   game.journal = [];
   game.heard = new Set();
   game.state = "play";
@@ -2007,6 +2009,10 @@ function handleKey(code) {
                                : "Mini-carte masqu\u00e9e (M pour l'afficher)";
     return;
   }
+  if (game.state === "platintro" || game.state === "plat" || game.state === "platwin") {
+    if (code === "KeyR") reset();
+    return;
+  }
   if (game.state === "play") {
     if (code === "KeyE" || code === "Enter") interact();
     else if (code === "KeyB") {
@@ -2110,6 +2116,310 @@ if (typeof canvas.addEventListener === "function") {
   canvas.addEventListener("pointercancel", joyEnd);
 }
 
+// ------------------------------------- niveau bonus « Moustache » (plateforme)
+// Premier coup de balai sur le chat : boule de neige -> niveau style Mario.
+// Les mechants sont des petits chats, on ecrase en leur sautant dessus ;
+// l'etoile du bout donne un indice bonus pour l'enquete.
+
+const PLAT = {
+  TILE: 32, W: 96, H: 15,
+  grounds: [[0, 18], [21, 39], [42, 64], [67, 96]],
+  platforms: [[8, 11, 5], [24, 9, 5], [34, 7, 5], [46, 11, 5], [56, 8, 5], [70, 10, 5], [80, 8, 5], [88, 10, 3]],
+  cats: [[13, 13, 3], [26, 8, 1], [30, 13, 3], [49, 13, 2], [58, 7, 1], [72, 13, 3], [81, 7, 1], [86, 13, 3]],
+  gifts: [[10, 10], [26, 8], [36, 6], [48, 10], [58, 7], [72, 9], [82, 7], [89, 9]],
+  star: [93, 11],
+};
+const plat = {
+  p: null, cats: [], gifts: [], cam: 0, hearts: 3, got: 0,
+  introT: 0, winT: 0, invulnT: 0, safeX: 0, safeY: 0, flakes: [],
+};
+for (let i = 0; i < 70; i++) {
+  plat.flakes.push([Math.random() * WIDTH, Math.random() * HEIGHT,
+                    0.35 + Math.random() * 0.9, Math.random() * Math.PI * 2]);
+}
+function platSolid(tx, ty) {
+  if (ty === PLAT.H - 1) return PLAT.grounds.some(g => tx >= g[0] && tx < g[1]);
+  return PLAT.platforms.some(p => ty === p[1] && tx >= p[0] && tx < p[0] + p[2]);
+}
+function startPlatIntro() {
+  game.state = "platintro";
+  plat.introT = 0;
+  game.banner = "";
+}
+function initPlat() {
+  plat.p = { x: 2 * 32, y: 13 * 32 - 28, w: 20, h: 28, vx: 0, vy: 0, onGround: false, face: 1 };
+  plat.cats = PLAT.cats.map(c => ({ hx: c[0], range: c[2], x: c[0] * 32 + 4, y: c[1] * 32 + 14, dir: -1, dead: false }));
+  plat.gifts = PLAT.gifts.map(g => ({ tx: g[0], ty: g[1], got: false }));
+  plat.cam = 0; plat.hearts = 3; plat.got = 0; plat.invulnT = 0;
+  plat.safeX = plat.p.x; plat.safeY = plat.p.y;
+  game.banner = "Ecrasez les petits chats, attrapez les cadeaux, atteignez l'etoile !";
+}
+function platHurt() {
+  if (plat.invulnT > 0) return;
+  plat.invulnT = 1.2;
+  plat.hearts--;
+  plat.p.vy = -7;
+  if (plat.hearts <= 0) {
+    plat.hearts = 3;
+    plat.p.x = 2 * 32; plat.p.y = 13 * 32 - 28; plat.p.vx = 0; plat.p.vy = 0;
+    game.banner = "Moustache rit ! On recommence...";
+  } else {
+    game.banner = "Aie ! Encore " + plat.hearts + " coeur" + (plat.hearts > 1 ? "s" : "") + " !";
+  }
+}
+function updatePlat() {
+  const p = plat.p;
+  if (plat.invulnT > 0) plat.invulnT -= 1 / 60;
+  const [dx] = moveAxes();
+  p.vx = dx * 3.2;
+  if (dx !== 0) p.face = dx;
+  const up = pressed.has("ArrowUp") || pressed.has("KeyW") || pressed.has("KeyZ") ||
+             pressed.has("Space") || pressed.has("KeyE") || touchHeld.has("ArrowUp");
+  if (up && p.onGround) { p.vy = -11.5; p.onGround = false; }
+  p.vy = Math.min(p.vy + 0.55, 12);
+  // horizontal
+  p.x += p.vx;
+  for (const [cx, cy] of [[p.x, p.y], [p.x + p.w - 1, p.y], [p.x, p.y + p.h - 1], [p.x + p.w - 1, p.y + p.h - 1]]) {
+    const tx = Math.floor(cx / 32), ty = Math.floor(cy / 32);
+    if (platSolid(tx, ty)) {
+      if (p.vx > 0) p.x = tx * 32 - p.w; else if (p.vx < 0) p.x = (tx + 1) * 32;
+      break;
+    }
+  }
+  // vertical
+  p.y += p.vy;
+  p.onGround = false;
+  for (const [cx, cy] of [[p.x + 2, p.y], [p.x + p.w - 3, p.y], [p.x + 2, p.y + p.h], [p.x + p.w - 3, p.y + p.h]]) {
+    const tx = Math.floor(cx / 32), ty = Math.floor(cy / 32);
+    if (platSolid(tx, ty)) {
+      if (p.vy > 0) {
+        p.y = ty * 32 - p.h; p.onGround = true;
+        if (ty === PLAT.H - 1) { plat.safeX = p.x; plat.safeY = p.y; }
+      } else p.y = (ty + 1) * 32;
+      p.vy = 0;
+      break;
+    }
+  }
+  // tombé dans un trou
+  if (p.y > (PLAT.H + 2) * 32) { p.x = plat.safeX; p.y = plat.safeY - 40; p.vy = 0; platHurt(); }
+  // chats
+  for (const c of plat.cats) {
+    if (c.dead) continue;
+    c.x += c.dir * 0.9;
+    const minX = (c.hx - c.range) * 32 + 4, maxX = (c.hx + c.range) * 32 + 4;
+    if (c.x < minX) { c.x = minX; c.dir = 1; }
+    if (c.x > maxX) { c.x = maxX; c.dir = -1; }
+    if (Math.abs((p.x + p.w / 2) - (c.x + 12)) < 24 && Math.abs((p.y + p.h) - (c.y + 14)) < 22) {
+      if (p.vy > 0 && p.y + p.h < c.y + 18) { c.dead = true; p.vy = -8; }
+      else platHurt();
+    }
+  }
+  // cadeaux
+  for (const gf of plat.gifts) {
+    if (gf.got) continue;
+    if (Math.abs((p.x + 10) - (gf.tx * 32 + 16)) < 26 && Math.abs((p.y + 14) - (gf.ty * 32 + 16)) < 30) {
+      gf.got = true; plat.got++;
+    }
+  }
+  // etoile -> victoire
+  const [sx, sy] = PLAT.star;
+  if (Math.abs((p.x + 10) - (sx * 32 + 16)) < 34 && Math.abs((p.y + 14) - (sy * 32 + 16)) < 52) {
+    game.state = "platwin"; plat.winT = 0;
+  }
+  plat.cam = Math.max(0, Math.min(p.x + 10 - VIEW_W / 3, PLAT.W * 32 - VIEW_W));
+}
+function finishPlat() {
+  game.state = "play";
+  game.banner = "Indice bonus note au journal (J) !";
+  game.journal.push("[BONUS etoile] Moustache file toujours vers le GRENIER, droit sur le vieil aquarium !");
+  const chat = CRITTERS.find(c => c.key === "chat");
+  chat.x = chat.home[0] * TILE + 16; chat.y = chat.home[1] * TILE + 16;
+  chat.fleeT = 0.8; chat.fleeDx = 1; chat.fleeDy = 0;
+  game.player.x = chat.x - 44; game.player.y = chat.y - 6;
+  game.cam = null; game.camFloor = -1;
+}
+function platHeart(g, x, y, s, full) {
+  g.fillStyle = full ? "#e65a5a" : "#4a3040";
+  g.beginPath();
+  g.arc(x - s * 0.35, y - s * 0.25, s * 0.38, 0, Math.PI * 2);
+  g.arc(x + s * 0.35, y - s * 0.25, s * 0.38, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.moveTo(x - s * 0.72, y - s * 0.1);
+  g.lineTo(x, y + s * 0.65);
+  g.lineTo(x + s * 0.72, y - s * 0.1);
+  g.closePath(); g.fill();
+}
+function drawPlat(t) {
+  const g = ctx;
+  const LVL_Y = HEIGHT - PLAT.H * 32;
+  if (game.state === "platintro") {
+    // transition surprise : boule de neige qui avale l'ecran
+    g.fillStyle = "#0b0912"; g.fillRect(0, 0, WIDTH, HEIGHT);
+    const k = Math.min(1, plat.introT / 1.2);
+    const cx = WIDTH / 2, cy = HEIGHT / 2;
+    const grad = g.createRadialGradient(cx, cy, 10, cx, cy, 60 + 620 * k);
+    grad.addColorStop(0, "rgba(245,250,255,0.95)");
+    grad.addColorStop(0.7, "rgba(200,220,250,0.75)");
+    grad.addColorStop(1, "rgba(200,220,250,0)");
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(cx, cy, 60 + 620 * k, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 44; i++) {
+      const a = t / 280 + i * 0.61;
+      const r = 24 + i * 8.5;
+      g.fillStyle = i % 3 ? "rgba(150,190,245,0.85)" : "#e65a5a";
+      g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.62, 3.2, 0, Math.PI * 2); g.fill();
+    }
+    g.textAlign = "center";
+    g.font = "bold 27px Georgia, 'Times New Roman', serif";
+    g.fillStyle = "#26356b";
+    g.fillText("Le balai a frappe trop fort !", cx, cy - 46);
+    g.font = "16px ui-monospace, Menlo, monospace";
+    g.fillText("Moustache vous aspire dans sa boule de neige magique...", cx, cy - 14);
+    g.font = "14px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#41509a";
+    g.fillText("Fleches = courir   Haut / E = sauter   Ecrasez les petits chats !", cx, cy + 26);
+    g.textAlign = "left";
+    return;
+  }
+  // ciel de nuit + etoiles + lune
+  const sky = g.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, "#0a0e2a"); sky.addColorStop(1, "#252c58");
+  g.fillStyle = sky; g.fillRect(0, 0, WIDTH, HEIGHT);
+  for (let i = 0; i < 60; i++) {
+    const sx = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH;
+    const sy = (Math.sin(i * 23.7) * 0.5 + 0.5) * LVL_Y;
+    g.fillStyle = "rgba(255,255,240," + (0.3 + 0.5 * Math.abs(Math.sin(t / 700 + i))) + ")";
+    g.fillRect(sx, sy, 2, 2);
+  }
+  g.fillStyle = "#f4ecd0";
+  g.beginPath(); g.arc(WIDTH - 110, 80, 34, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#252c58";
+  g.beginPath(); g.arc(WIDTH - 124, 70, 30, 0, Math.PI * 2); g.fill();
+
+  const cam = Math.max(0, Math.min(plat.cam, PLAT.W * 32 - VIEW_W));
+  g.save();
+  g.translate(-cam, LVL_Y);
+
+  // sapins lointains (decor)
+  for (let tx = 3; tx < PLAT.W; tx += 11) {
+    const bx = tx * 32;
+    g.fillStyle = "#1c2c48";
+    for (let l = 0; l < 3; l++) {
+      g.beginPath();
+      g.moveTo(bx, 12 * 32 - l * 22 - 34);
+      g.lineTo(bx - 22 + l * 4, 12 * 32 - l * 22);
+      g.lineTo(bx + 22 - l * 4, 12 * 32 - l * 22);
+      g.closePath(); g.fill();
+    }
+  }
+
+  // sol de neige + plates-formes cadeaux
+  const t0 = Math.floor(cam / 32) - 1, t1 = t0 + VIEW_W / 32 + 3;
+  for (let ty = 0; ty < PLAT.H; ty++) {
+    for (let tx = Math.max(0, t0); tx < Math.min(PLAT.W, t1); tx++) {
+      if (!platSolid(tx, ty)) continue;
+      const px = tx * 32, py = ty * 32;
+      if (ty === PLAT.H - 1) {
+        g.fillStyle = "#dfe9fb"; g.fillRect(px, py, 32, 32);
+        g.fillStyle = "#ffffff"; g.fillRect(px, py, 32, 7);
+        g.fillStyle = "#b8c8e8"; g.fillRect(px, py + 28, 32, 4);
+        g.fillStyle = "#c8d6f0"; g.fillRect(px + ((tx * 7) % 5), py + 14, 3, 3);
+      } else {
+        g.fillStyle = "#a8402f"; g.fillRect(px, py, 32, 32);
+        g.fillStyle = "#c8523c"; g.fillRect(px + 2, py + 2, 28, 28);
+        g.fillStyle = "#2e7a3c"; g.fillRect(px, py + 13, 32, 6);
+        g.fillStyle = "#fad250"; g.fillRect(px + 13, py, 6, 32);
+        g.fillStyle = "#ffffff"; g.fillRect(px, py, 32, 5);
+      }
+    }
+  }
+
+  // cadeaux
+  for (const gf of plat.gifts) {
+    if (gf.got) continue;
+    const bx = gf.tx * 32 + 8, by = gf.ty * 32 + 12 + Math.sin(t / 250 + gf.tx) * 3;
+    g.fillStyle = "#c8523c"; g.fillRect(bx, by, 18, 15);
+    g.fillStyle = "#fad250"; g.fillRect(bx + 7, by, 4, 15); g.fillRect(bx, by + 6, 18, 3);
+  }
+
+  // etoile du but sur son sapin
+  {
+    const [sx, sy] = PLAT.star;
+    const bx = sx * 32 + 16, by = sy * 32 + 20;
+    g.fillStyle = "#2e5a34"; g.fillRect(bx - 3, by, 6, 52);
+    for (let l = 0; l < 3; l++) {
+      g.beginPath();
+      g.moveTo(bx, by - 34 + l * 22);
+      g.lineTo(bx - 24 + l * 5, by + 6 + l * 22);
+      g.lineTo(bx + 24 - l * 5, by + 6 + l * 22);
+      g.closePath(); g.fill();
+    }
+    const pulse = 0.75 + 0.25 * Math.sin(t / 180);
+    g.save(); g.translate(bx, by - 44); g.rotate(t / 900);
+    g.fillStyle = hexA("#fad250", pulse);
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 9 : 20, a = i * Math.PI / 5 - Math.PI / 2;
+      g[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.closePath(); g.fill();
+    g.restore();
+  }
+
+  // petits chats mechants
+  for (const c of plat.cats) {
+    if (c.dead) continue;
+    const bob = Math.sin(t / 90 + c.x) * 1.5;
+    const cx = c.x, cy = c.y + bob;
+    g.strokeStyle = "#b06a28"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(cx - 10, cy + 8); g.quadraticCurveTo(cx - 20, cy, cx - 18, cy - 8); g.stroke();
+    g.lineWidth = 1;
+    g.fillStyle = "#e0923a";
+    g.beginPath(); g.ellipse(cx + 2, cy + 8, 13, 8, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx + 12, cy + 2, 7, 0, Math.PI * 2); g.fill();
+    g.beginPath();
+    g.moveTo(cx + 7, cy - 3); g.lineTo(cx + 8, cy - 11); g.lineTo(cx + 12, cy - 4);
+    g.moveTo(cx + 13, cy - 4); g.lineTo(cx + 17, cy - 11); g.lineTo(cx + 17, cy - 2);
+    g.closePath(); g.fill();
+    g.fillStyle = "#e65a5a"; g.fillRect(cx + 15, cy, 2, 2);
+    g.fillStyle = "#2a2a30";
+    const step = Math.sin(t / 80 + c.x) * 2;
+    g.fillRect(cx - 8 + step, cy + 14, 3, 4); g.fillRect(cx + 8 - step, cy + 14, 3, 4);
+  }
+
+  // enqueteur
+  drawPlayer(g, plat.p, plat.p.face);
+
+  // flocons de neige (espace ecran)
+  g.restore();
+  for (const fl of plat.flakes) {
+    fl[1] += fl[2]; fl[0] += Math.sin(t / 900 + fl[3]) * 0.4;
+    if (fl[1] > HEIGHT) { fl[1] = -4; fl[0] = Math.random() * WIDTH; }
+    g.fillStyle = "rgba(240,246,255,0.8)";
+    g.fillRect(fl[0], fl[1], 2.5, 2.5);
+  }
+
+  // HUD du bonus : coeurs + cadeaux
+  for (let i = 0; i < 3; i++) platHeart(g, 26 + i * 26, 62, 18, i < plat.hearts);
+  g.font = "14px ui-monospace, Menlo, monospace";
+  g.fillStyle = "#fad250";
+  g.fillText("Cadeaux : " + plat.got + "/" + PLAT.gifts.length, 14, 88);
+  if (game.state === "platwin") {
+    const k = Math.min(1, plat.winT / 0.5);
+    g.fillStyle = "rgba(8,7,12," + 0.55 * k + ")";
+    g.fillRect(0, 0, WIDTH, HEIGHT);
+    g.textAlign = "center";
+    g.font = "bold 30px Georgia, serif";
+    g.fillStyle = "#fad250";
+    g.fillText("Bravo ! L'etoile du bonus brille...", WIDTH / 2, HEIGHT / 2 - 20 - (1 - k) * 30);
+    g.font = "17px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#f0e8d8";
+    g.fillText("Moustache, dehors, a lache un INDICE pour l'enquete !", WIDTH / 2, HEIGHT / 2 + 18);
+    g.textAlign = "left";
+  }
+}
+
 // ------------------------------------------------------------- boucle
 
 function drawSuspects() {
@@ -2159,9 +2469,9 @@ function drawHud() {
   ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
-  ctx.fillText("v18", VIEW_W - 10, 14);
+  ctx.fillText("v19", VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
-  ctx.fillText(`Indices ${game.journal.length}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
+  ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                VIEW_W - 12, 28);
   ctx.textAlign = "left";
   if (game.banner && (game.state === "play" || game.state === "accuse")) {
@@ -2201,6 +2511,7 @@ function drawPanel(title, lines, color) {
 
 function draw() {
   const t = Date.now();
+  if (game.state === "platintro" || game.state === "plat" || game.state === "platwin") { drawPlat(t); return; }
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   updateRoom();
   if (!game.room) {
@@ -2279,7 +2590,7 @@ function draw() {
       "",
       game.state === "win" ? SOLUTION : "Ce n'est pas ici... cherchez encore !",
       "",
-      `Indices trouvés : ${game.journal.length}/${Object.keys(CLUES).length}`,
+      `Indices trouvés : ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length}`,
       "",
       "(R pour rejouer)",
     ];
@@ -2288,7 +2599,15 @@ function draw() {
 }
 
 function loop() {
-  if (game.state === "play") {
+  if (game.state === "platintro") {
+    plat.introT += 1 / 60;
+    if (plat.introT > 1.8) { initPlat(); game.state = "plat"; }
+  } else if (game.state === "plat") {
+    updatePlat();
+  } else if (game.state === "platwin") {
+    plat.winT += 1 / 60;
+    if (plat.winT > 2.6) finishPlat();
+  } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);
     checkStairs();
