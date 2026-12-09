@@ -19,6 +19,8 @@ const sandbox = {
   Math, Date, Set, Object, String, Number, Array,
 };
 sandbox.addEventListener = noop;
+sandbox.setTimeout = () => 0;
+sandbox.clearTimeout = noop;
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
@@ -32,7 +34,7 @@ globalThis.__G = {
   CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
   INV, INV_BONUS, inv, initInv, updateInv, shootInv, hitAlien, hitPlayer, startInvIntro, finishInv,
-  HIDDEN_GIFTS, SONGS, setMusic, sfxBubble, sfxSparkle, toggleSound,
+  HIDDEN_GIFTS, SONGS, setMusic, setMusicFloor, floorSong, sfxBubble, sfxSparkle, toggleSound,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -391,11 +393,21 @@ G.game.floor = 0;
 // ------------------------------------------------------------ audio + cadeaux cachés
 assert(typeof G.setMusic === "function" && typeof G.sfxBubble === "function" &&
        typeof G.sfxSparkle === "function", "fonctions audio disponibles");
-assert(G.SONGS && G.SONGS.jingle && G.SONGS.noel && G.SONGS.plat && G.SONGS.ark &&
-       G.SONGS.inv && G.SONGS.fish, "6 musiques : jingle d'ouverture, ambiance Noël, 3 mini-jeux, victoire");
-assert(G.SONGS.fish.notes.length >= 20 && G.SONGS.noel.notes.length >= 20,
-       "mélodies « Les petits poissons dans l'eau » et Noël bien chargées");
-G.setMusic("noel");
+assert(G.SONGS && G.SONGS.jingle && G.SONGS.rdc && G.SONGS.etage1 && G.SONGS.etage2 &&
+       G.SONGS.plat && G.SONGS.ark && G.SONGS.inv && G.SONGS.fish,
+       "9 musiques : carillon, 3 ambiances d'étage, 3 mini-jeux, victoire");
+assert(G.SONGS.fish.notes.length >= 20 && G.SONGS.rdc.notes.length >= 20 &&
+       G.SONGS.etage1.notes.length >= 20 && G.SONGS.etage2.notes.length >= 20,
+       "mélodies bien chargées (victoire + 3 ambiances d'étage)");
+assert(G.SONGS.rdc.bpm === 132 && G.SONGS.etage1.bpm === 138 && G.SONGS.etage2.bpm === 144,
+       "une musique par étage, rapide et entraînante (bpm distincts)");
+assert(G.SONGS.rdc.notes.join() !== G.SONGS.etage1.notes.join() &&
+       G.SONGS.etage1.notes.join() !== G.SONGS.etage2.notes.join(),
+       "les 3 musiques d'étage ont des mélodies différentes");
+assert(typeof G.setMusicFloor === "function" && G.floorSong(0) === "rdc" &&
+       G.floorSong(1) === "etage1" && G.floorSong(2) === "etage2",
+       "transition musicale au changement d'étage (fondu + nouvelle chanson)");
+G.setMusic("rdc");
 assert(G.SONGS.plat.wave === "square" && G.SONGS.inv.wave === "sawtooth",
        "timbres des mini-jeux distincts");
 assert(G.HIDDEN_GIFTS.length === 6, "6 petits cadeaux cachés à dénicher");

@@ -347,10 +347,22 @@ def _midi(m):
 SONGS = {
     "jingle": {"once": True, "wave": "triangle", "bpm": 132,
                "notes": [(72, 0.5), (76, 0.5), (79, 0.5), (84, 1), (0, 0.25), (79, 0.5), (84, 1.5)]},
-    "noel": {"wave": "triangle", "bpm": 116,
-             "notes": [(64, 1), (64, 1), (64, 2), (64, 1), (64, 1), (64, 2), (64, 1), (67, 1), (60, 1.5), (62, 0.5), (64, 3), (0, 1),
-                       (65, 1), (65, 1), (65, 1.5), (65, 0.5), (65, 1), (64, 1), (64, 1), (64, 0.5), (64, 0.5),
-                       (64, 1), (62, 1), (62, 1), (64, 2), (62, 3), (67, 3), (0, 1)]},
+    "rdc": {"wave": "triangle", "bpm": 132,
+            "notes": [(72, 0.5), (76, 0.5), (79, 0.5), (76, 0.5), (81, 1), (79, 0.5), (76, 0.5), (72, 1),
+                      (74, 0.5), (77, 0.5), (81, 0.5), (77, 0.5), (83, 1), (81, 0.5), (77, 0.5), (74, 1),
+                      (76, 0.5), (79, 0.5), (84, 0.5), (79, 0.5), (81, 0.5), (79, 0.5), (76, 0.5), (72, 0.5),
+                      (74, 1), (71, 1), (72, 2)]},
+    "etage1": {"wave": "triangle", "bpm": 138,
+               "notes": [(67, 0.5), (71, 0.5), (74, 0.5), (71, 0.5), (76, 1), (74, 0.5), (71, 0.5),
+                         (69, 0.5), (72, 0.5), (76, 0.5), (72, 0.5), (77, 1), (76, 0.5), (72, 0.5),
+                         (71, 0.5), (74, 0.5), (79, 0.5), (74, 0.5), (76, 0.5), (74, 0.5), (71, 0.5), (67, 0.5),
+                         (69, 1), (66, 1), (67, 2)]},
+    "etage2": {"wave": "triangle", "bpm": 144,
+               "notes": [(69, 0.5), (72, 0.5), (76, 0.5), (75, 0.5), (72, 0.5), (69, 0.5), (68, 1),
+                         (69, 0.5), (72, 0.5), (77, 0.5), (76, 0.5), (72, 0.5), (69, 0.5), (71, 1),
+                         (72, 0.5), (76, 0.5), (81, 0.5), (79, 0.5), (76, 0.5), (72, 0.5), (71, 0.5), (68, 0.5),
+                         (69, 1), (71, 1), (69, 2)]},
+
     "plat": {"wave": "square", "bpm": 150,
              "notes": [(60, 0.5), (64, 0.5), (67, 0.5), (64, 0.5), (69, 0.5), (67, 0.5), (64, 0.5), (60, 0.5),
                        (62, 0.5), (65, 0.5), (69, 0.5), (65, 0.5), (71, 0.5), (69, 0.5), (65, 0.5), (62, 0.5)]},
@@ -507,18 +519,26 @@ def shade(color, f):
 
 def snow_tile(surf, x, y, rng):
     surf.fill(shade((223, 230, 239), 0.96 + rng.random() * 0.08), (x, y, TILE, TILE))
-    for _ in range(6):
-        color = (255, 255, 255) if rng.random() > 0.5 else (180, 195, 215)
-        pygame.draw.circle(surf, color, (int(x + rng.random() * TILE), int(y + rng.random() * TILE)), rng.randint(1, 2))
-
+    for _ in range(7):
+        color = (255, 255, 255) if rng.random() > 0.5 else (178, 193, 214)
+        pygame.draw.circle(surf, color,
+                           (int(x + rng.random() * TILE), int(y + rng.random() * TILE)), rng.randint(1, 2))
+    for _ in range(2):  # cristaux de givre scintillants
+        sx, sy = int(x + 5 + rng.random() * 22), int(y + 5 + rng.random() * 22)
+        pygame.draw.line(surf, (255, 255, 255), (sx - 2, sy), (sx + 2, sy))
+        pygame.draw.line(surf, (255, 255, 255), (sx, sy - 2), (sx, sy + 2))
+    surf.fill((200, 210, 228), (x, y + TILE - 5, TILE, 5))  # ombre bleutee du soir
 
 def court_tile(surf, x, y, rng):
     surf.fill(shade((141, 134, 122), 0.94 + rng.random() * 0.12), (x, y, TILE, TILE))
     surf.fill((235, 240, 248), (x, y, TILE, 5))
-    for _ in range(6):
+    if rng.random() > 0.55:  # plaque de neige pietinee
+        px, py = int(x + rng.random() * 16), int(y + 8 + rng.random() * 12)
+        pygame.draw.ellipse(surf, (222, 229, 240), (px, py, 12, 7))
+    for _ in range(7):
         color = (160, 152, 140) if rng.random() > 0.5 else (110, 104, 94)
-        pygame.draw.circle(surf, color, (int(x + rng.random() * TILE), int(y + 6 + rng.random() * (TILE - 8))), rng.randint(1, 2))
-
+        pygame.draw.circle(surf, color,
+                           (int(x + rng.random() * TILE), int(y + 6 + rng.random() * 24)), rng.randint(1, 2))
 
 def path_tile(surf, x, y, rng):
     surf.fill(shade((154, 144, 128), 0.95 + rng.random() * 0.1), (x, y, TILE, TILE))
@@ -535,48 +555,70 @@ def roof_tile(surf, x, y, ty, rng):
 
 
 def wood_tile(surf, x, y, rng, base):
-    surf.fill(shade(base, 0.9 + rng.random() * 0.2), (x, y, TILE, TILE))
-    for i in range(0, TILE + 1, 16):
-        pygame.draw.line(surf, (30, 18, 8), (x + i, y), (x + i, y + TILE))
-    seam = y + 8 + rng.randint(0, 15)
-    pygame.draw.line(surf, shade((30, 18, 8), 0.6), (x, seam), (x + TILE, seam))
-    gy = y + 4 + rng.randint(0, 6)  # veine du bois
-    pygame.draw.line(surf, (86, 60, 28), (x, gy), (x + 20, gy + 1), 1)
-    pygame.draw.line(surf, (86, 60, 28), (x + 20, gy + 1), (x + TILE, gy), 1)
-    if rng.random() > 0.75:
-        pygame.draw.circle(surf, (40, 22, 8), (int(x + 6 + rng.random() * 20), int(y + 6 + rng.random() * 20)), 2)
-
+    for i in range(2):  # deux planches par tuile, teintes variees
+        px = x + i * 16
+        surf.fill(shade(base, 0.88 + rng.random() * 0.24), (px, y, 16, TILE))
+        surf.fill(shade(base, 1.10), (px, y, 3, TILE))        # lumiere du bord
+        surf.fill(shade(base, 0.80), (px + 13, y, 2, TILE))   # ombre du joint
+        surf.fill((24, 12, 4), (px + 15, y, 1, TILE))
+        for v in range(2):  # veines du bois
+            gy = y + 3 + v * 13 + rng.randint(0, 5)
+            pygame.draw.line(surf, (98, 70, 34), (px + 1, gy), (px + 8, gy + 2), 1)
+            pygame.draw.line(surf, (98, 70, 34), (px + 8, gy + 2), (px + 15, gy - 1), 1)
+    seam = y + 10 + rng.randint(0, 13)  # separation entre longueurs de planches
+    pygame.draw.line(surf, (30, 18, 8), (x, seam), (x + TILE, seam))
+    if rng.random() > 0.7:  # noeud du bois
+        kx, ky = int(x + 4 + rng.random() * 22), int(y + 5 + rng.random() * 20)
+        pygame.draw.circle(surf, (40, 22, 8), (kx, ky), 2, 1)
+        pygame.draw.circle(surf, (40, 22, 8), (kx, ky), 1)
+    surf.fill(shade(base, 1.12), (x, y, TILE, 1))  # reflet doux
 
 def checker_tile(surf, x, y, tx, ty, light, dark):
     for i in range(2):
         for j in range(2):
-            color = light if (tx + ty + i + j) % 2 == 0 else dark
-            surf.fill(color, (x + i * 16, y + j * 16, 16, 16))
+            px, py = x + i * 16, y + j * 16
+            base = light if (tx + ty + i + j) % 2 == 0 else dark
+            surf.fill(base, (px, py, 16, 16))
+            surf.fill(shade(base, 1.13), (px, py, 16, 3))    # reflet brillant en haut
+            surf.fill(shade(base, 0.80), (px, py + 13, 16, 3))  # ombre en bas
+            surf.fill(shade(base, 1.08), (px, py, 1, 16))    # arete gauche
+            surf.fill(shade(base, 0.85), (px + 15, py, 1, 16))
     pygame.draw.rect(surf, (50, 46, 40), (x, y, TILE, TILE), 1)
     pygame.draw.line(surf, (50, 46, 40), (x + 16, y), (x + 16, y + TILE))
     pygame.draw.line(surf, (50, 46, 40), (x, y + 16), (x + TILE, y + 16))
 
-
 def stone_tile(surf, x, y, ty, rng):
     surf.fill(shade((95, 94, 104), 0.94 + rng.random() * 0.12), (x, y, TILE, TILE))
+    for _ in range(5):  # granit : taches minerales
+        color = (110, 109, 120) if rng.random() > 0.5 else (72, 71, 80)
+        pygame.draw.circle(surf, color,
+                           (int(x + rng.random() * TILE), int(y + rng.random() * TILE)), rng.randint(1, 3))
+    surf.fill((118, 117, 128), (x, y, TILE, 2))   # arete claire
+    surf.fill((64, 62, 72), (x, y + 14, TILE, 2))  # ombre
     off = (ty % 2) * 16
     pygame.draw.line(surf, (40, 38, 48), (x + (off + 16) % 32, y), (x + (off + 16) % 32, y + 16))
     pygame.draw.line(surf, (40, 38, 48), (x, y + 16), (x + TILE, y + 16))
 
-
 def wall_tile(surf, x, y, ty, rng):
     surf.fill(shade((84, 81, 92), 0.92 + rng.random() * 0.16), (x, y, TILE, TILE))
-    for i in range(0, TILE, 8):  # papier peint : fines rayures
-        surf.fill((96, 93, 104), (x + i + ((ty * 3) % 4), y, 2, TILE))
-    for _ in range(4):  # grains de plâtre
+    dx, dy = x + 16, y + 16  # motif damask discret
+    pygame.draw.line(surf, (98, 95, 106), (dx, dy - 7), (dx + 5, dy - 2), 1)
+    pygame.draw.line(surf, (98, 95, 106), (dx + 5, dy - 2), (dx, dy + 3), 1)
+    pygame.draw.line(surf, (98, 95, 106), (dx, dy + 3), (dx - 5, dy - 2), 1)
+    pygame.draw.line(surf, (98, 95, 106), (dx - 5, dy - 2), (dx, dy - 7), 1)
+    for i in range(0, TILE, 8):  # fines rayures verticales
+        surf.fill((90, 87, 98), (x + i + ((ty * 3) % 4), y, 2, TILE))
+    for _ in range(4):  # grains de platre
         color = (96, 92, 104) if rng.random() > 0.5 else (70, 66, 78)
         surf.fill(color, (x + rng.randint(2, TILE - 4), y + rng.randint(2, TILE - 8), 2, 2))
     off = ((ty * 2) % 2) * 16
     pygame.draw.line(surf, (30, 28, 38), (x, y + 16), (x + TILE, y + 16))
     pygame.draw.line(surf, (30, 28, 38), (x + (off + 16) % 32, y), (x + (off + 16) % 32, y + 16))
+    surf.fill((100, 96, 108), (x, y, TILE, 2))      # lumiere du haut
+    surf.fill((40, 36, 46), (x, y + TILE - 2, TILE, 2))  # ombre du bas
+    surf.fill((86, 72, 48), (x, y + 5, TILE, 1))    # cimaise doree
     pygame.draw.rect(surf, (58, 46, 32), (x, y + TILE - 5, TILE, 3))  # plinthe bois
     pygame.draw.line(surf, (86, 68, 46), (x, y + TILE - 5), (x + TILE, y + TILE - 5), 1)
-
 
 def hedge_tile(surf, x, y, rng):
     surf.fill(shade((43, 74, 48), 0.9 + rng.random() * 0.2), (x, y, TILE, TILE))
@@ -590,13 +632,17 @@ def door_tile(surf, x, y, wreath=False):
     surf.fill((93, 67, 38), (x, y, TILE, TILE))
     for i in range(6, TILE, 8):
         pygame.draw.line(surf, (25, 14, 4), (x + i, y), (x + i, y + TILE))
+    pygame.draw.rect(surf, (45, 26, 10), (x + 6, y + 4, TILE - 12, 9), 1)   # panneaux
+    pygame.draw.rect(surf, (45, 26, 10), (x + 6, y + 19, TILE - 12, 9), 1)
+    surf.fill((110, 82, 48), (x + 7, y + 5, TILE - 14, 1))
+    surf.fill((110, 82, 48), (x + 7, y + 20, TILE - 14, 1))
     surf.fill((58, 42, 20), (x, y, 3, TILE))
     surf.fill((58, 42, 20), (x + TILE - 3, y, 3, TILE))
+    pygame.draw.circle(surf, (202, 160, 74), (x + TILE - 7, y + 16), 2)  # poignee laiton
     if wreath:
         pygame.draw.circle(surf, (46, 106, 52), (x + 16, y + 14), 7, 5)
         pygame.draw.rect(surf, (194, 42, 42), (x + 12, y + 20, 8, 4))
         pygame.draw.rect(surf, (250, 210, 80), (x + 14, y + 12, 4, 4))
-
 
 def stair_tile(surf, x, y, up):
     surf.fill((78, 58, 36), (x, y, TILE, TILE))
@@ -925,6 +971,22 @@ def build_background(f):
         for tx in range(MAP_W):
             floor_tile(bg, f, tx, ty, rng)
 
+    # occlusion ambiante : ombre douce au pied des murs (profondeur)
+    ao_v = pygame.Surface((TILE, 11), pygame.SRCALPHA)
+    for i in range(11):
+        pygame.draw.line(ao_v, (8, 6, 16, int(80 * (1 - i / 11))), (0, i), (TILE, i))
+    ao_h = pygame.Surface((9, TILE), pygame.SRCALPHA)
+    for i in range(9):
+        pygame.draw.line(ao_h, (8, 6, 16, int(68 * (1 - i / 9))), (i, 0), (i, TILE))
+    for ty in range(MAP_H):
+        for tx in range(MAP_W):
+            if is_wall_tile(f, tx, ty):
+                continue
+            if is_wall_tile(f, tx, ty - 1):
+                bg.blit(ao_v, (tx * TILE, ty * TILE))
+            if is_wall_tile(f, tx - 1, ty):
+                bg.blit(ao_h, (tx * TILE, ty * TILE))
+
     for wf, tx, ty in WINDOW_POS:
         if wf == f:
             draw_window(bg, tx, ty, (str(tx), str(ty)) in LIT_WINDOWS[f])
@@ -1048,26 +1110,37 @@ def make_vignette():
 # ------------------------------------------------------------------ personnages
 
 def draw_character(surf, cx, cy, look, facing=0):
-    pygame.draw.ellipse(surf, (0, 0, 0), (cx - 11, cy + 6, 22, 9))
+    shadow = pygame.Surface((30, 14), pygame.SRCALPHA)  # ombre portee douce
+    pygame.draw.ellipse(shadow, (0, 0, 0, 95), (2, 2, 26, 10))
+    surf.blit(shadow, (cx - 15, cy + 4))
     pygame.draw.rect(surf, look["body"], (cx - 9, cy - 8, 18, 16), border_radius=5)
+    pygame.draw.rect(surf, shade(look["body"], 1.16), (cx - 9, cy - 8, 18, 4), border_radius=5)
+    pygame.draw.rect(surf, shade(look["body"], 0.72), (cx - 9, cy + 3, 18, 5), border_radius=5)
+    pygame.draw.rect(surf, (40, 34, 48), (cx - 9, cy - 8, 18, 16), 1, border_radius=5)
     if look.get("scarf"):  # echarpe (Louis)
         pygame.draw.rect(surf, look["scarf"], (cx - 9, cy - 4, 18, 3))
-    if look.get("bald"):  # très peu de cheveux : deux petits touffs
+        pygame.draw.rect(surf, shade(look["scarf"], 0.8), (cx + 6, cy - 2, 4, 6))
+    if look.get("bald"):  # tres peu de cheveux : deux petits touffs
         pygame.draw.rect(surf, look["hair"], (cx - 7, cy - 17, 2, 3))
         pygame.draw.rect(surf, look["hair"], (cx + 5, cy - 17, 2, 3))
     else:
         pygame.draw.circle(surf, look["hair"], (cx, cy - 16), 7)
+        pygame.draw.circle(surf, shade(look["hair"], 1.2), (cx - 2, cy - 18), 3)  # reflet
     pygame.draw.circle(surf, look["skin"], (cx, cy - 14), 7)
+    pygame.draw.circle(surf, shade(look["skin"], 1.08), (cx - 2, cy - 16), 3)  # modele
+    pygame.draw.circle(surf, (232, 150, 130), (cx - 5, cy - 11), 1)  # joues
+    pygame.draw.circle(surf, (232, 150, 130), (cx + 5, cy - 11), 1)
     if look.get("hat"):
         pygame.draw.ellipse(surf, look["hat"], (cx - 10, cy - 21, 20, 7))
         pygame.draw.circle(surf, look["hat"], (cx, cy - 21), 6)
+        pygame.draw.circle(surf, (245, 245, 240), (cx, cy - 27), 2)  # pompon
     eo = int(facing * 1.5)
     pygame.draw.circle(surf, (26, 26, 26), (cx - 3 + eo, cy - 14), 1)
     pygame.draw.circle(surf, (26, 26, 26), (cx + 3 + eo, cy - 14), 1)
+    pygame.draw.line(surf, (150, 100, 90), (cx - 1 + eo, cy - 11), (cx + 1 + eo, cy - 11))  # bouche
     if look.get("glasses"):  # lunettes rondes (Louis)
         pygame.draw.circle(surf, (21, 21, 21), (cx - 3 + eo, cy - 14), 3, 1)
         pygame.draw.circle(surf, (21, 21, 21), (cx + 3 + eo, cy - 14), 3, 1)
-
 
 def draw_clue_object(surf, key, cx, cy):
     if key == "seau":
@@ -1499,6 +1572,20 @@ class Game:
             except Exception:
                 pass
 
+    def set_music_floor(self, f):
+        """Changement d'etage : petit creux de volume puis nouvelle musique."""
+        if AUDIO["ok"]:
+            try:
+                AUDIO["chan_music"].set_volume(0.10)
+            except Exception:
+                pass
+        self.set_music(("rdc", "etage1", "etage2")[f])
+        if AUDIO["ok"]:
+            try:
+                AUDIO["chan_music"].set_volume(0.35)
+            except Exception:
+                pass
+
     def music_update(self):
         """Séquenceur musical (en ms), appelé à chaque frame."""
         if not AUDIO["ok"] or not self.music_name:
@@ -1517,6 +1604,13 @@ class Game:
                         snd = _snd(_synth(_midi(midi), key[1], song["wave"], 0.7))
                         AUDIO["notes"][key] = snd
                     AUDIO["chan_music"].play(snd)
+                    # ligne de basse : la meme note deux octaves dessous, ronde
+                    bkey = (midi - 24, max(20, int(dur * 0.85)), "sine")
+                    bsnd = AUDIO["notes"].get(bkey)
+                    if bsnd is None:
+                        bsnd = _snd(_synth(_midi(midi - 24), bkey[1], "sine", 0.5))
+                        AUDIO["notes"][bkey] = bsnd
+                    AUDIO["chan_music"].play(bsnd)
                 self.music_next += dur
                 self.music_idx += 1
                 if self.music_idx >= len(song["notes"]):
@@ -1540,7 +1634,7 @@ class Game:
     def end_intro(self):
         self.state = "play"
         self.intro_t = 0.0
-        self.set_music("noel")
+        self.set_music_floor(self.floor)
         self.banner = ("Retrouvez les six petits poissons disparus ! "
                        "Fouillez (E), interrogez, puis suivez les indices.")
 
@@ -1599,7 +1693,7 @@ class Game:
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
              HEIGHT // 2 + 116)
-        vs = self.font_small.render("v28", True, (106, 100, 128))
+        vs = self.font_small.render("v29", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
 
     def draw_intro(self, t):
@@ -1659,7 +1753,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v28", True, (106, 100, 128))
+        vs = self.font_small.render("v29", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -1706,7 +1800,7 @@ class Game:
                 pl["hearts"], "s" if pl["hearts"] > 1 else "")
 
     def finish_plat(self):
-        self.set_music("noel")
+        self.set_music_floor(self.floor)
         self.state = "play"
         self.banner = "Indice bonus noté au journal (J) !"
         self.journal.append("[BONUS etoile] Moustache file toujours vers le GRENIER, "
@@ -2020,7 +2114,7 @@ class Game:
             self.inv_win_t = 0.0
 
     def finish_inv(self):
-        self.set_music("noel")
+        self.set_music_floor(self.floor)
         self.state = "play"
         self.banner = "Indice bonus not\u00e9 au journal (J) !"
         self.journal.append("[BONUS toiles] L'araign\u00e9e, dehors, tisse sa toile au "
@@ -2319,7 +2413,7 @@ class Game:
             self.ark_win_t = 0.0
 
     def finish_ark(self):
-        self.set_music("noel")
+        self.set_music_floor(self.floor)
         self.state = "play"
         self.banner = "Indice bonus not\u00e9 au journal (J) !"
         self.journal.append("[BONUS boules] La souris, dehors, glisse : on entend des "
@@ -3188,7 +3282,7 @@ class Game:
         elif self.state == "win":
             if k == pygame.K_r:
                 self.reset()
-                self.set_music("noel")
+                self.set_music_floor(self.floor)
 
     def run(self):
         clock = pygame.time.Clock()

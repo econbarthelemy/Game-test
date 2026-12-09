@@ -46,8 +46,11 @@ côté, guirlandes, sapin, cheminée, neige…
 
 ### Sons & musiques (100 % synthétisés, aucun fichier à charger)
 
-- **Carillon de Noël** à l'ouverture du jeu (écran-titre → intro), puis
-  **musique d'ambiance de Noël** pendant l'enquête.
+- **Carillon de Noël** à l'ouverture du jeu (écran-titre → intro).
+- **Une musique par étage pendant l'enquête** : Rez-de-chaussée (132 bpm),
+  1er étage (138 bpm), 2e étage (144 bpm, plus mystérieuse) — mélodies
+  entraînantes **avec ligne de basse**, et une **transition en fondu** quand on
+  change d'étage.
 - **Une musique par mini-jeu** : plateforme (Moustache), casse-briques
   (souris), space invaders (araignée).
 - **« Les petits poissons dans l'eau »** jouée à la victoire finale.
@@ -71,6 +74,24 @@ côté, guirlandes, sapin, cheminée, neige…
 - Le compteur **« Cadeaux x/6 »** s'affiche dans le bandeau supérieur.
 - Les cadeaux ne font pas avancer l'enquête : c'est une chasse annexe, rien
   qu'pour le plaisir de Noël. Un **reset** les remet en jeu.
+
+### Qualité visuelle (v29)
+
+- **Rendu haute résolution** : le jeu se dessine en **Hi-DPI (Retina 2x)** sur
+  iPhone — tuiles, personnages et éclairage sont nets, plus jamais flous.
+- **Tuiles repensées** : parquet à planches aux teintes variées avec veines,
+  nœuds et reflets ; papier peint à motif damask avec cimaise dorée et
+  plinthes ; carrelage brillant biseauté ; pierre granitée ; neige à cristaux
+  de givre ; portes à panneaux moulurés et poignée laiton.
+- **Occlusion ambiante** : ombres douces au pied des murs pour donner de la
+  profondeur aux pièces.
+- **Éclairage enrichi** : obscurité à deux tons, halos colorés (feu
+  incandescent, guirlande dorée, clair de lune froid), cœur lumineux des
+  lampes, halo chaud de la torche du joueur.
+- **Post-FX** : vignette et fin grain de « peinture » pré-rendus (gratuits à
+  l'image), très léger voile chaud de bougie.
+- **Personnages améliorés** : contours, modelé du visage, joues, reflets dans
+  les yeux, bonnet à pompon, ombre portée douce.
 
 ### Vue d'ensemble & panneau latéral
 
@@ -173,7 +194,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=28
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=29
 ```
 
 Sur iPhone :
@@ -187,7 +208,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=28`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=29`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)

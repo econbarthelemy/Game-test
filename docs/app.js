@@ -365,9 +365,13 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v28";
+const VERSION = "v29";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
+// Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+canvas.width = WIDTH * DPR;
+canvas.height = HEIGHT * DPR;
 
 // ------------------------------------------------------------- utilitaires
 
@@ -416,20 +420,39 @@ function isBorderHedge(f, tx, ty) {
 function snowTile(g, x, y, rng) {
   g.fillStyle = shade("#dfe6ef", 0.96 + rng() * 0.08);
   g.fillRect(x, y, TILE, TILE);
-  for (let i = 0; i < 6; i++) {
-    g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.7)" : "rgba(180,195,215,0.5)";
+  for (let i = 0; i < 7; i++) {
+    g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.75)" : "rgba(178,193,214,0.5)";
     g.beginPath();
     g.arc(x + rng() * TILE, y + rng() * TILE, 1 + rng() * 1.8, 0, Math.PI * 2);
     g.fill();
   }
+  // cristaux de givre scintillants
+  g.strokeStyle = "rgba(255,255,255,0.85)";
+  for (let i = 0; i < 2; i++) {
+    const sx = x + 5 + rng() * (TILE - 10), sy = y + 5 + rng() * (TILE - 10);
+    g.beginPath();
+    g.moveTo(sx - 2, sy); g.lineTo(sx + 2, sy);
+    g.moveTo(sx, sy - 2); g.lineTo(sx, sy + 2);
+    g.stroke();
+  }
+  // ombre bleutee du soir sur la neige
+  g.fillStyle = "rgba(140,160,200,0.08)";
+  g.fillRect(x, y + TILE - 6, TILE, 6);
 }
 
 function courtTile(g, x, y, rng) {
   g.fillStyle = shade("#8d867a", 0.94 + rng() * 0.12);
   g.fillRect(x, y, TILE, TILE);
-  g.fillStyle = "rgba(235,240,248,0.5)";
+  // plaques de neige pietinee
+  g.fillStyle = "rgba(235,240,248,0.55)";
   g.fillRect(x, y, TILE, 5);
-  for (let i = 0; i < 6; i++) {
+  if (rng() > 0.55) {
+    g.fillStyle = "rgba(225,232,242,0.42)";
+    g.beginPath();
+    g.ellipse(x + 6 + rng() * 20, y + 10 + rng() * 16, 6 + rng() * 5, 3 + rng() * 3, rng() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let i = 0; i < 7; i++) {
     g.fillStyle = rng() > 0.5 ? "rgba(160,152,140,0.5)" : "rgba(110,104,94,0.5)";
     g.beginPath();
     g.arc(x + rng() * TILE, y + 6 + rng() * (TILE - 8), 1.2 + rng() * 1.6, 0, Math.PI * 2);
@@ -462,45 +485,64 @@ function roofTile(g, x, y, tx, ty, rng) {
 }
 
 function woodTile(g, x, y, rng, base) {
-  g.fillStyle = shade(base, 0.9 + rng() * 0.2);
-  g.fillRect(x, y, TILE, TILE);
-  g.strokeStyle = "rgba(30,18,8,0.45)";
-  g.lineWidth = 1;
-  for (let i = 0; i <= TILE; i += 16) {
-    g.beginPath();
-    g.moveTo(x + i + 0.5, y);
-    g.lineTo(x + i + 0.5, y + TILE);
-    g.stroke();
-  }
-  g.strokeStyle = "rgba(30,18,8,0.25)";
-  const seam = y + 8 + Math.floor(rng() * 16);
-  g.beginPath();
-  g.moveTo(x, seam + 0.5);
-  g.lineTo(x + TILE, seam + 0.5);
-  g.stroke();
-  if (rng() > 0.75) {
-    g.fillStyle = "rgba(40,22,8,0.4)";
-    g.beginPath();
-    g.arc(x + 6 + rng() * 20, y + 6 + rng() * 20, 1.6, 0, Math.PI * 2);
-    g.fill();
-  }
-  // veines du bois
-  g.strokeStyle = "rgba(255,220,170,0.07)";
+  // deux planches par tuile : teintes variees, lumiere du bord, joint ombre
   for (let i = 0; i < 2; i++) {
-    const gy = y + 4 + i * 12 + Math.floor(rng() * 6);
-    g.beginPath();
-    g.moveTo(x, gy);
-    g.quadraticCurveTo(x + 10, gy + 2, x + 20, gy - 1);
-    g.quadraticCurveTo(x + 26, gy - 2, x + TILE, gy + 1);
-    g.stroke();
+    const px = x + i * 16;
+    g.fillStyle = shade(base, 0.88 + rng() * 0.24);
+    g.fillRect(px, y, 16, TILE);
+    const gr = g.createLinearGradient(px, 0, px + 16, 0);
+    gr.addColorStop(0, "rgba(255,220,170,0.12)");
+    gr.addColorStop(0.55, "rgba(255,220,170,0.02)");
+    gr.addColorStop(1, "rgba(20,10,4,0.16)");
+    g.fillStyle = gr;
+    g.fillRect(px, y, 16, TILE);
+    // veines du bois
+    g.strokeStyle = "rgba(255,220,170,0.10)";
+    for (let v = 0; v < 2; v++) {
+      const gy = y + 3 + v * 13 + Math.floor(rng() * 5);
+      g.beginPath();
+      g.moveTo(px + 1, gy);
+      g.quadraticCurveTo(px + 7, gy + 2.5, px + 16, gy - 1.5);
+      g.stroke();
+    }
+    // joint sombre entre planches
+    g.fillStyle = "rgba(24,12,4,0.5)";
+    g.fillRect(px + 15, y, 1, TILE);
   }
+  // separation entre longueurs de planches
+  const seam = y + 10 + Math.floor(rng() * 13);
+  g.fillStyle = "rgba(24,12,4,0.35)";
+  g.fillRect(x, seam, TILE, 1);
+  // noeud du bois
+  if (rng() > 0.7) {
+    const kx = x + 4 + rng() * 22, ky = y + 5 + rng() * 20;
+    g.strokeStyle = "rgba(40,22,8,0.55)";
+    g.beginPath(); g.arc(kx, ky, 2.2, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(kx, ky, 0.9, 0, Math.PI * 2); g.stroke();
+  }
+  // reflet doux du haut de tuile
+  g.fillStyle = "rgba(255,240,210,0.05)";
+  g.fillRect(x, y, TILE, 2);
 }
 
 function checkerTile(g, x, y, tx, ty, light, dark) {
   for (let i = 0; i < 2; i++) {
     for (let j = 0; j < 2; j++) {
-      g.fillStyle = (tx + ty + i + j) % 2 === 0 ? light : dark;
-      g.fillRect(x + i * 16, y + j * 16, 16, 16);
+      const px = x + i * 16, py = y + j * 16;
+      const lightCell = (tx + ty + i + j) % 2 === 0;
+      g.fillStyle = lightCell ? light : dark;
+      g.fillRect(px, py, 16, 16);
+      // carrelage brillant : reflet en haut, ombre en bas, bords biseautes
+      const gr = g.createLinearGradient(px, py, px, py + 16);
+      gr.addColorStop(0, lightCell ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.10)");
+      gr.addColorStop(0.55, "rgba(255,255,255,0.02)");
+      gr.addColorStop(1, "rgba(0,0,0,0.18)");
+      g.fillStyle = gr;
+      g.fillRect(px, py, 16, 16);
+      g.fillStyle = "rgba(255,255,255,0.13)";
+      g.fillRect(px, py, 16, 1);
+      g.fillStyle = "rgba(0,0,0,0.18)";
+      g.fillRect(px, py + 15, 16, 1);
     }
   }
   g.strokeStyle = "rgba(50,46,40,0.7)";
@@ -519,6 +561,18 @@ function bathTile(g, x, y, tx, ty) {
 function stoneTile(g, x, y, tx, ty, rng) {
   g.fillStyle = shade("#5f5e68", 0.94 + rng() * 0.12);
   g.fillRect(x, y, TILE, TILE);
+  // granit : taches minerales
+  for (let i = 0; i < 5; i++) {
+    g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.09)";
+    g.beginPath();
+    g.arc(x + rng() * TILE, y + rng() * TILE, 1 + rng() * 2.2, 0, Math.PI * 2);
+    g.fill();
+  }
+  // pierres biseautees : arete claire en haut, ombre en bas
+  g.fillStyle = "rgba(255,255,255,0.10)";
+  g.fillRect(x, y, TILE, 1.5);
+  g.fillStyle = "rgba(0,0,0,0.25)";
+  g.fillRect(x, y + 14.5, TILE, 1.5);
   g.strokeStyle = "rgba(40,38,48,0.8)";
   g.lineWidth = 1;
   const off = (ty % 2) * 16;
@@ -528,22 +582,34 @@ function stoneTile(g, x, y, tx, ty, rng) {
   g.moveTo(x + 0.5, y + 16);
   g.lineTo(x + TILE + 0.5, y + 16);
   g.stroke();
-  g.fillStyle = "rgba(255,255,255,0.05)";
-  g.fillRect(x, y, TILE, 2);
 }
 
 function wallTile(g, x, y, tx, ty, rng) {
   g.fillStyle = shade("#54515c", 0.92 + rng() * 0.16);
   g.fillRect(x, y, TILE, TILE);
-  // papier peint : fines rayures + grains de plâtre
+  // papier peint : motif damask discret
+  const dx = x + 16, dy = y + 16;
+  g.strokeStyle = "rgba(255,255,255,0.055)";
+  g.beginPath();
+  g.moveTo(dx, dy - 7);
+  g.quadraticCurveTo(dx + 6, dy - 2, dx, dy + 3);
+  g.quadraticCurveTo(dx - 6, dy - 2, dx, dy - 7);
+  g.stroke();
+  g.fillStyle = "rgba(255,255,255,0.045)";
+  g.beginPath();
+  g.arc(dx, dy - 1, 1.5, 0, Math.PI * 2);
+  g.fill();
+  // fines rayures verticales
   for (let i = 0; i < TILE; i += 8) {
-    g.fillStyle = "rgba(255,255,255,0.045)";
+    g.fillStyle = "rgba(255,255,255,0.04)";
     g.fillRect(x + i + ((ty * 3) % 4), y, 2, TILE);
   }
+  // grains de platre
   for (let i = 0; i < 4; i++) {
     g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.07)";
     g.fillRect(x + Math.floor(rng() * (TILE - 2)), y + 2 + Math.floor(rng() * (TILE - 8)), 2, 2);
   }
+  // lattes du mur
   g.strokeStyle = "rgba(30,28,38,0.85)";
   g.lineWidth = 1;
   g.beginPath();
@@ -551,10 +617,14 @@ function wallTile(g, x, y, tx, ty, rng) {
   g.moveTo(x + (((ty * 2) % 2) * 16 + 16) % 32 + 0.5, y);
   g.lineTo(x + (((ty * 2) % 2) * 16 + 16) % 32 + 0.5, y + 16);
   g.stroke();
+  // lumiere du haut / ombre du bas
   g.fillStyle = "rgba(255,255,255,0.07)";
   g.fillRect(x, y, TILE, 2);
   g.fillStyle = "rgba(0,0,0,0.18)";
   g.fillRect(x, y + TILE - 2, TILE, 2);
+  // cimaise doree discrete
+  g.fillStyle = "rgba(202,160,74,0.10)";
+  g.fillRect(x, y + 5, TILE, 1);
   // plinthe bois
   g.fillStyle = "#3a2e20";
   g.fillRect(x, y + TILE - 5, TILE, 3);
@@ -584,9 +654,20 @@ function doorTile(g, x, y, wreath) {
     g.moveTo(x + i, y); g.lineTo(x + i, y + TILE);
     g.stroke();
   }
+  // deux panneaux moulures avec arete claire
+  g.strokeStyle = "rgba(20,10,2,0.55)";
+  g.strokeRect(x + 6.5, y + 4.5, TILE - 13, 8);
+  g.strokeRect(x + 6.5, y + 19.5, TILE - 13, 8);
+  g.fillStyle = "rgba(255,220,170,0.12)";
+  g.fillRect(x + 7, y + 5, TILE - 14, 1);
+  g.fillRect(x + 7, y + 20, TILE - 14, 1);
   g.fillStyle = "#3a2a14";
   g.fillRect(x, y, 3, TILE);
   g.fillRect(x + TILE - 3, y, 3, TILE);
+  g.fillStyle = "#caa04a"; // poignee laiton
+  g.beginPath();
+  g.arc(x + TILE - 7, y + 16, 1.6, 0, Math.PI * 2);
+  g.fill();
   if (wreath) {
     g.strokeStyle = "#2e6a34";
     g.lineWidth = 5;
@@ -1200,8 +1281,8 @@ function drawRoofBeams(g) {
 
 const bgCanvases = [0, 1, 2].map(() => {
   const c = document.createElement("canvas");
-  c.width = WIDTH;
-  c.height = HEIGHT - HUD_H;
+  c.width = WIDTH * DPR;             // fonds pre-rendus en haute resolution
+  c.height = (HEIGHT - HUD_H) * DPR;
   return c;
 });
 
@@ -1232,10 +1313,32 @@ function floorTileFor(g, f, tx, ty, rng) {
 
 function buildBackground(f) {
   const g = bgCanvases[f].getContext("2d");
+  g.scale(DPR, DPR); // on dessine en unites jeu, le canevas est en pixels physiques
   const rng = mulberry32(20241201 + f * 77);
 
   for (let ty = 0; ty < MAP_H; ty++) {
     for (let tx = 0; tx < MAP_W; tx++) floorTileFor(g, f, tx, ty, rng);
+  }
+
+  // occlusion ambiante : ombre douce au pied des murs (profondeur)
+  for (let ty = 0; ty < MAP_H; ty++) {
+    for (let tx = 0; tx < MAP_W; tx++) {
+      if (isWallTileF(f, tx, ty)) continue;
+      if (isWallTileF(f, tx, ty - 1)) {
+        const gr = g.createLinearGradient(0, ty * TILE, 0, ty * TILE + 11);
+        gr.addColorStop(0, "rgba(8,6,16,0.34)");
+        gr.addColorStop(1, "rgba(8,6,16,0)");
+        g.fillStyle = gr;
+        g.fillRect(tx * TILE, ty * TILE, TILE, 11);
+      }
+      if (isWallTileF(f, tx - 1, ty)) {
+        const gr = g.createLinearGradient(tx * TILE, 0, tx * TILE + 9, 0);
+        gr.addColorStop(0, "rgba(8,6,16,0.28)");
+        gr.addColorStop(1, "rgba(8,6,16,0)");
+        g.fillStyle = gr;
+        g.fillRect(tx * TILE, ty * TILE, 9, TILE);
+      }
+    }
   }
 
   // fenêtres
@@ -1587,7 +1690,11 @@ function drawLighting(f, t, px, py) {
   const lights = LIGHTS_F[f];
   g.globalCompositeOperation = "source-over";
   g.clearRect(0, 0, WIDTH, HEIGHT - HUD_H);
-  g.fillStyle = f === 0 ? "rgba(6,8,24,0.5)" : "rgba(8,6,20,0.55)";
+  // obscurite en deux tons : dense vers le plafond, plus douce vers le bas
+  const dk = g.createLinearGradient(0, 0, 0, HEIGHT - HUD_H);
+  if (f === 0) { dk.addColorStop(0, "rgba(5,7,22,0.56)"); dk.addColorStop(1, "rgba(6,8,24,0.42)"); }
+  else { dk.addColorStop(0, "rgba(7,5,18,0.62)"); dk.addColorStop(1, "rgba(8,6,20,0.46)"); }
+  g.fillStyle = dk;
   g.fillRect(0, 0, WIDTH, HEIGHT - HUD_H);
 
   g.globalCompositeOperation = "destination-out";
@@ -1610,57 +1717,117 @@ function drawLighting(f, t, px, py) {
 
   ctx.drawImage(lightCanvas, 0, 0);
 
+  // halos colories : feu incandescent, guirlande doree, clair de lune froid
   ctx.globalCompositeOperation = "lighter";
   for (const L of lights) {
     const r = L.r * (1 + 0.07 * Math.sin(t / 100 + L.phase));
+    const col = L.warm >= 0.7 ? "255,140,50" : L.warm >= 0.4 ? "255,185,85" : "170,205,255";
     const grad = ctx.createRadialGradient(L.pos[0], L.pos[1], 0, L.pos[0], L.pos[1], r * 0.7);
-    grad.addColorStop(0, `rgba(255,170,70,${0.16 * L.warm})`);
-    grad.addColorStop(1, "rgba(255,170,70,0)");
+    grad.addColorStop(0, `rgba(${col},${0.06 + 0.16 * L.warm})`);
+    grad.addColorStop(1, `rgba(${col},0)`);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(L.pos[0], L.pos[1], r * 0.7, 0, Math.PI * 2);
     ctx.fill();
+    if (L.warm >= 0.7) { // coeur incandescent des lampes tres chaudes
+      const core = ctx.createRadialGradient(L.pos[0], L.pos[1], 0, L.pos[0], L.pos[1], r * 0.24);
+      core.addColorStop(0, "rgba(255,210,130,0.22)");
+      core.addColorStop(1, "rgba(255,210,130,0)");
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(L.pos[0], L.pos[1], r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+  // halo chaud de la torche du joueur
+  const ph = ctx.createRadialGradient(px, py, 0, px, py, 150);
+  ph.addColorStop(0, "rgba(255,200,120,0.13)");
+  ph.addColorStop(1, "rgba(255,200,120,0)");
+  ctx.fillStyle = ph;
+  ctx.beginPath();
+  ctx.arc(px, py, 150, 0, Math.PI * 2);
+  ctx.fill();
   ctx.globalCompositeOperation = "source-over";
 }
 
-function drawVignette() {
-  const grad = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.3, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.75);
+// vignette + grain pre-rendus une seule fois (post-FX gratuits a l'image)
+const vignetteCanvas = document.createElement("canvas");
+vignetteCanvas.width = VIEW_W;
+vignetteCanvas.height = VIEW_H;
+(function buildVignette() {
+  const g = vignetteCanvas.getContext("2d");
+  const grad = g.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.3, VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.75);
   grad.addColorStop(0, "rgba(5,5,15,0)");
   grad.addColorStop(1, "rgba(5,5,15,0.45)");
-  ctx.fillStyle = grad;
+  g.fillStyle = grad;
+  g.fillRect(0, 0, VIEW_W, VIEW_H);
+  // fin grain de "peinture"
+  for (let i = 0; i < 2400; i++) {
+    g.fillStyle = i % 2 ? "rgba(255,220,170,0.014)" : "rgba(10,8,24,0.018)";
+    g.fillRect(Math.random() * VIEW_W, Math.random() * VIEW_H, 1.4, 1.4);
+  }
+})();
+
+function drawVignette() {
+  ctx.drawImage(vignetteCanvas, 0, 0, VIEW_W, VIEW_H);
+  // tres leger voile chaud, comme un interieur eclaire a la bougie
+  ctx.fillStyle = "rgba(255,175,90,0.028)";
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 }
 
-// ------------------------------------------------------------- personnages & animations
-
 function drawCharacter(g, cx, cy, look, facing) {
-  g.fillStyle = "rgba(0,0,0,0.35)";
+  const eo = facing * 1.5;
+  // ombre portee douce (gradient radial)
+  const sh = g.createRadialGradient(cx, cy + 10, 1, cx, cy + 10, 13);
+  sh.addColorStop(0, "rgba(0,0,0,0.42)");
+  sh.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = sh;
   g.beginPath();
-  g.ellipse(cx, cy + 10, 11, 4.5, 0, 0, Math.PI * 2);
+  g.ellipse(cx, cy + 10, 13, 5.5, 0, 0, Math.PI * 2);
   g.fill();
 
-  g.fillStyle = look.body;
+  // corps : degrade de tissu + contour
+  const bgd = g.createLinearGradient(cx - 9, cy - 8, cx + 9, cy + 8);
+  bgd.addColorStop(0, shade(look.body, 1.15));
+  bgd.addColorStop(0.55, look.body);
+  bgd.addColorStop(1, shade(look.body, 0.68));
+  g.fillStyle = bgd;
   g.beginPath();
   g.roundRect(cx - 9, cy - 8, 18, 16, 5);
   g.fill();
+  g.strokeStyle = "rgba(15,10,20,0.55)";
+  g.lineWidth = 1.2;
+  g.stroke();
+  g.lineWidth = 1;
   if (look.scarf) { // echarpe (Louis)
     g.fillStyle = look.scarf;
     g.fillRect(cx - 9, cy - 4, 18, 3);
+    g.fillStyle = shade(look.scarf, 0.8);
+    g.fillRect(cx + 6, cy - 2, 4, 6);
   }
 
-  g.fillStyle = look.skin;
+  // tete : modele du visage
+  const skg = g.createRadialGradient(cx - 2, cy - 16, 1, cx, cy - 14, 8);
+  skg.addColorStop(0, shade(look.skin, 1.08));
+  skg.addColorStop(1, shade(look.skin, 0.88));
+  g.fillStyle = skg;
   g.beginPath();
   g.arc(cx, cy - 14, 7, 0, Math.PI * 2);
   g.fill();
+  g.strokeStyle = "rgba(15,10,20,0.4)";
+  g.stroke();
 
   g.fillStyle = look.hair;
-  if (look.bald) { // très peu de cheveux : deux petits touffs
+  if (look.bald) { // tres peu de cheveux : deux petits touffs
     g.fillRect(cx - 7, cy - 16, 2, 3);
     g.fillRect(cx + 5, cy - 16, 2, 3);
   } else {
     g.beginPath();
     g.arc(cx, cy - 16, 7, Math.PI * 0.95, Math.PI * 2.05);
+    g.fill();
+    g.fillStyle = "rgba(255,255,255,0.10)"; // reflet des cheveux
+    g.beginPath();
+    g.arc(cx - 2, cy - 18, 3.5, Math.PI, Math.PI * 1.9);
     g.fill();
   }
 
@@ -1672,14 +1839,30 @@ function drawCharacter(g, cx, cy, look, facing) {
     g.beginPath();
     g.arc(cx, cy - 21, 6, Math.PI, 0);
     g.fill();
+    g.fillStyle = "rgba(245,245,240,0.9)"; // pompon du bonnet
+    g.beginPath();
+    g.arc(cx, cy - 27, 2.4, 0, Math.PI * 2);
+    g.fill();
   }
 
-  const eo = facing * 1.5;
+  // joues + yeux + bouche
+  g.fillStyle = "rgba(226,120,100,0.28)";
+  g.beginPath();
+  g.arc(cx - 4.6 + eo * 0.5, cy - 11.5, 1.7, 0, Math.PI * 2);
+  g.arc(cx + 4.6 + eo * 0.5, cy - 11.5, 1.7, 0, Math.PI * 2);
+  g.fill();
   g.fillStyle = "#1a1a1a";
   g.beginPath();
   g.arc(cx - 2.5 + eo, cy - 14, 1.2, 0, Math.PI * 2);
   g.arc(cx + 2.5 + eo, cy - 14, 1.2, 0, Math.PI * 2);
   g.fill();
+  g.fillStyle = "rgba(255,255,255,0.85)"; // reflet dans les yeux
+  g.fillRect(cx - 3 + eo, cy - 15, 1, 1);
+  g.fillRect(cx + 2 + eo, cy - 15, 1, 1);
+  g.strokeStyle = "rgba(90,50,40,0.7)";
+  g.beginPath();
+  g.arc(cx + eo * 0.5, cy - 11.5, 2, 0.15 * Math.PI, 0.85 * Math.PI);
+  g.stroke();
   if (look.glasses) { // lunettes rondes (Louis)
     g.strokeStyle = "#151515";
     g.beginPath();
@@ -1922,7 +2105,7 @@ function startIntro() {
 function endIntro() {
   game.state = "play";
   game.introT = 0;
-  setMusic("noel");
+  setMusicFloor(game.floor);
   game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis suivez les indices.";
 }
 
@@ -2133,7 +2316,7 @@ function reset() {
   game.cluesLeft = new Set(Object.keys(CLUES));
   game.giftsFound = new Set();
   game.stepT = 0;
-  setMusic("noel");
+  setMusicFloor(game.floor);
   resetCritters();
   plat.introT = 0; plat.winT = 0;
   ark.introT = 0; ark.winT = 0;
@@ -2424,7 +2607,7 @@ if (typeof canvas.addEventListener === "function") {
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId;
     const r = canvas.getBoundingClientRect();
-    joy.k = (canvas.width || 960) / (r.width || 960);
+    joy.k = WIDTH / (r.width || 960); // canvas.width est en pixels physiques (DPR)
     joy.ox = (e.clientX - r.left) * joy.k;
     joy.oy = (e.clientY - r.top) * joy.k;
     joy.dx = 0; joy.dy = 0;
@@ -2473,7 +2656,7 @@ function toggleSound() {
   if (masterG) masterG.gain.value = game.muted ? 0 : 1;
   if (!game.muted) {
     if (AC && AC.state === "suspended") AC.resume().catch(() => {});
-    if (game.state !== "title") setMusic("noel"); // on relance l'ambiance
+    if (game.state !== "title") setMusicFloor(game.floor); // on relance l'ambiance
     game.banner = "Son activé !";
   } else {
     game.banner = "Son coupé (bouton Son pour réactiver)";
@@ -2526,9 +2709,19 @@ function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { 
 const NOTE = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const SONGS = {
   jingle: { once: true, wave: "triangle", bpm: 132, notes: [[72, 0.5], [76, 0.5], [79, 0.5], [84, 1], [0, 0.25], [79, 0.5], [84, 1.5]] },
-  noel: { wave: "triangle", bpm: 116, notes: [[64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 3], [0, 1],
-                                               [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5],
-                                               [64, 1], [62, 1], [62, 1], [64, 2], [62, 3], [67, 3], [0, 1]] },
+  rdc: { wave: "triangle", bpm: 132, notes: [[72, 0.5], [76, 0.5], [79, 0.5], [76, 0.5], [81, 1], [79, 0.5], [76, 0.5], [72, 1],
+                                             [74, 0.5], [77, 0.5], [81, 0.5], [77, 0.5], [83, 1], [81, 0.5], [77, 0.5], [74, 1],
+                                             [76, 0.5], [79, 0.5], [84, 0.5], [79, 0.5], [81, 0.5], [79, 0.5], [76, 0.5], [72, 0.5],
+                                             [74, 1], [71, 1], [72, 2]] },
+  etage1: { wave: "triangle", bpm: 138, notes: [[67, 0.5], [71, 0.5], [74, 0.5], [71, 0.5], [76, 1], [74, 0.5], [71, 0.5],
+                                                [69, 0.5], [72, 0.5], [76, 0.5], [72, 0.5], [77, 1], [76, 0.5], [72, 0.5],
+                                                [71, 0.5], [74, 0.5], [79, 0.5], [74, 0.5], [76, 0.5], [74, 0.5], [71, 0.5], [67, 0.5],
+                                                [69, 1], [66, 1], [67, 2]] },
+  etage2: { wave: "triangle", bpm: 144, notes: [[69, 0.5], [72, 0.5], [76, 0.5], [75, 0.5], [72, 0.5], [69, 0.5], [68, 1],
+                                                [69, 0.5], [72, 0.5], [77, 0.5], [76, 0.5], [72, 0.5], [69, 0.5], [71, 1],
+                                                [72, 0.5], [76, 0.5], [81, 0.5], [79, 0.5], [76, 0.5], [72, 0.5], [71, 0.5], [68, 0.5],
+                                                [69, 1], [71, 1], [69, 2]] },
+
   plat: { wave: "square", bpm: 150, notes: [[60, 0.5], [64, 0.5], [67, 0.5], [64, 0.5], [69, 0.5], [67, 0.5], [64, 0.5], [60, 0.5],
                                             [62, 0.5], [65, 0.5], [69, 0.5], [65, 0.5], [71, 0.5], [69, 0.5], [65, 0.5], [62, 0.5]] },
   ark: { wave: "square", bpm: 126, notes: [[57, 0.5], [64, 0.5], [69, 0.5], [64, 0.5], [60, 0.5], [67, 0.5], [72, 0.5], [67, 0.5]] },
@@ -2553,8 +2746,12 @@ function schedMusic() {
     const [midi, beats] = song.notes[musicIdx];
     const dur = beats * beat;
     if (midi > 0) {
+      const at = musicNext - AC.currentTime;
       tone(NOTE(midi), Math.min(dur * 0.92, 1.3),
-           { type: song.wave, vol: 1, at: musicNext - AC.currentTime, dest: musicG });
+           { type: song.wave, vol: 1, at, dest: musicG });
+      // ligne de basse : la meme note deux octaves dessous, ronde et discrete
+      tone(NOTE(midi - 24), Math.min(dur * 0.85, 1.2),
+           { type: "sine", vol: 0.55, at, dest: musicG });
     }
     musicNext += dur;
     musicIdx++;
@@ -2563,6 +2760,27 @@ function schedMusic() {
       musicIdx = 0;
     }
   }
+}
+// une musique par etage + transition douce (fondu) au changement d'etage
+function floorSong(f) { return f === 0 ? "rdc" : f === 1 ? "etage1" : "etage2"; }
+let floorMusicPending = null;
+function setMusicFloor(f) {
+  if (!AC) { setMusic(floorSong(f)); return; }
+  try {
+    musicG.gain.cancelScheduledValues(AC.currentTime);
+    musicG.gain.setValueAtTime(musicG.gain.value, AC.currentTime);
+    musicG.gain.linearRampToValueAtTime(0.0001, AC.currentTime + 0.32);
+  } catch (_) {}
+  if (floorMusicPending) clearTimeout(floorMusicPending);
+  floorMusicPending = setTimeout(() => {
+    floorMusicPending = null;
+    setMusic(floorSong(f));
+    try {
+      musicG.gain.cancelScheduledValues(AC.currentTime);
+      musicG.gain.setValueAtTime(0.0001, AC.currentTime);
+      musicG.gain.linearRampToValueAtTime(0.17, AC.currentTime + 0.45);
+    } catch (_) {}
+  }, 350);
 }
 
 // cadeaux cachés : trouvés en fouillant (E) aux bons endroits
@@ -2716,7 +2934,7 @@ function finishPlat() {
   chat.fleeT = 0.8; chat.fleeDx = 1; chat.fleeDy = 0;
   game.player.x = chat.x - 44; game.player.y = chat.y - 6;
   game.cam = null; game.camFloor = -1;
-  setMusic("noel");
+  setMusicFloor(game.floor);
 }
 function platHeart(g, x, y, s, full) {
   g.fillStyle = full ? "#e65a5a" : "#4a3040";
@@ -3098,13 +3316,13 @@ function finishArk() {
   game.state = "play";
   game.banner = "Indice bonus not\u00e9 au journal (J) !";
   game.journal.push("[BONUS boules] La souris, dehors, glisse : on entend des bulles au GRENIER, c\u00f4t\u00e9 l'aquarium !");
-  setMusic("noel");
+  setMusicFloor(game.floor);
   const so = CRITTERS.find(c => c.key === "souris");
   so.x = so.home[0] * TILE + 16; so.y = so.home[1] * TILE + 16;
   so.fleeT = 0.8; so.fleeDx = 1; so.fleeDy = 0;
   game.player.x = so.x - 44; game.player.y = so.y - 6;
   game.cam = null; game.camFloor = -1;
-  setMusic("noel");
+  setMusicFloor(game.floor);
 }
 function drawArk(t) {
   const g = ctx;
@@ -3441,7 +3659,7 @@ function finishInv() {
   ar.fleeT = 0.8; ar.fleeDx = 1; ar.fleeDy = 0;
   game.player.x = ar.x - 44; game.player.y = ar.y - 6;
   game.cam = null; game.camFloor = -1;
-  setMusic("noel");
+  setMusicFloor(game.floor);
 }
 function drawInv(t) {
   const g = ctx;
@@ -3739,6 +3957,7 @@ function drawPanel(title, lines, color) {
 
 function draw() {
   const t = Date.now();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); // base Hi-DPI pour tout le rendu ecran
   if (game.state === "title") { drawTitle(t); return; }
   if (game.state === "intro") { drawIntro(t); return; }
   if (game.state === "platintro" || game.state === "plat" || game.state === "platwin") { drawPlat(t); return; }
@@ -3760,12 +3979,12 @@ function draw() {
 
   // ---- monde : uniquement la pièce courante (clip + zoom)
   ctx.save();
-  ctx.setTransform(view.s, 0, 0, view.s, view.ox, view.oy);
+  ctx.setTransform(view.s * DPR, 0, 0, view.s * DPR, view.ox * DPR, view.oy * DPR);
   ctx.beginPath();
   ctx.rect(0, 0, MAP_W * TILE, MAP_H * TILE);
   ctx.clip();
   ctx.imageSmoothingEnabled = view.s < 1; // lissage uniquement au dézoom
-  ctx.drawImage(bgCanvases[game.floor], 0, 0);
+  ctx.drawImage(bgCanvases[game.floor], 0, 0, MAP_W * TILE, MAP_H * TILE);
 
   drawGarlands(ctx, t);
   drawTwinkles(ctx, t);
