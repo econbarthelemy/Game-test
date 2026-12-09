@@ -59,47 +59,49 @@ FLOOR_ZONES = [
 ]
 
 SUSPECTS = {
-    "suzette": {
-        "name": "Tatie Suzette", "floor": 0, "pos": (11, 15),
-        "look": {"body": (138, 58, 90), "hair": (207, 198, 186), "skin": (232, 185, 138)},
-        "testimony": ("Tatie Suzette : « Ma marmite mijote pour le réveillon, mais il n'y a "
-                      "que des choux et des marrons dedans ! Par contre, j'ai vu Léon passer "
-                      "tout fiévreux avec un grand seau... »"),
+    "pauline": {
+        "name": "Pauline (40 ans)", "floor": 0, "pos": (11, 15),
+        "look": {"body": (138, 58, 90), "hair": (90, 58, 30), "skin": (232, 185, 138)},
+        "testimony": ("Pauline : « Je préparais la bûche au volant de la cuisine quand "
+                      "Louis est passé en coup de vent avec le grand seau... Il disait "
+                      "qu'il allait \"sauver une créature\". »"),
     },
-    "marius": {
-        "name": "Oncle Marius", "floor": 0, "pos": (10, 4),
-        "look": {"body": (46, 74, 114), "hair": (138, 131, 120), "skin": (216, 168, 120), "hat": (34, 54, 78)},
-        "testimony": ("Oncle Marius : « Je réchauffais mes pieds devant la cheminée. Par la "
+    "jean": {
+        "name": "Jean (40 ans)", "floor": 0, "pos": (10, 4),
+        "look": {"body": (46, 74, 114), "hair": (184, 176, 164), "skin": (216, 168, 120), "bald": True},
+        "testimony": ("Jean : « Je réchauffais mes pieds devant la cheminée. Par la "
                       "fenêtre, j'ai vu des petites traces de pas dans la neige... elles "
                       "allaient vers l'étang gelé du jardin. »"),
     },
-    "eglantine": {
-        "name": "Tante Églantine", "floor": 0, "pos": (16, 3),
-        "look": {"body": (122, 58, 138), "hair": (90, 58, 30), "skin": (232, 185, 138)},
-        "testimony": ("Tante Églantine : « J'ai dressé la table toute la soirée. J'ai entendu "
-                      "un bruit de seau dans le couloir, et j'ai trouvé des paillettes dorées "
-                      "qui brillaient sur les marches de l'escalier. »"),
+    "martin": {
+        "name": "Martin (18 ans)", "floor": 0, "pos": (16, 3),
+        "look": {"body": (106, 122, 74), "hair": (42, 32, 24), "skin": (223, 168, 120), "hat": (85, 100, 47)},
+        "testimony": ("Martin : « En patrouille dans le couloir, j'ai entendu un bruit de "
+                      "seau et des gouttes sur les marches. Un militaire ne se trompe pas : "
+                      "il y a eu un passage ! »"),
     },
-    "leon": {
-        "name": "Léon le neveu", "floor": 1, "pos": (10, 4),
-        "look": {"body": (58, 106, 58), "hair": (200, 122, 42), "skin": (232, 185, 138)},
-        "testimony": ("Léon : « Moi ? Rien du tout ! J'ai lu dans ma chambre toute la soirée ! "
-                      "... Bon, d'accord, j'ai un livre sur les poissons sur mon bureau. "
-                      "Mais c'est un livre de la bibliothèque, c'est pas moi ! »"),
+    "agathe": {
+        "name": "Agathe (15 ans)", "floor": 1, "pos": (10, 4),
+        "look": {"body": (194, 42, 106), "hair": (232, 201, 106), "skin": (232, 185, 138)},
+        "testimony": ("Agathe : « La la la~ Je chantais des cantiques dans ma chambre ! "
+                      "Entre deux couplets, j'ai entendu un glou-glou et une petite voix : "
+                      "\"ils auront plus chaud là-haut\"... »"),
     },
-    "gaspard": {
-        "name": "Gaspard le cousin", "floor": 2, "pos": (15, 4),
-        "look": {"body": (160, 106, 42), "hair": (36, 26, 32), "skin": (223, 168, 120)},
-        "testimony": ("Gaspard : « J'écrivais mes vœux au bureau. Léon est entré trempé, tout "
-                      "excité, et il a murmuré : \"ils auront plus chaud là-haut\"... "
-                      "Il n'y a que le grenier là-haut ! »"),
+    "edouard": {
+        "name": "Édouard (13 ans)", "floor": 2, "pos": (15, 4),
+        "look": {"body": (232, 232, 240), "hair": (42, 42, 48), "skin": (232, 185, 138)},
+        "testimony": ("Édouard : « Riposte ! Je m'entraînais à l'escrime à la salle "
+                      "de jeux. J'ai failli tomber sur la boîte de l'aquarium, VIDE, avec "
+                      "une traînée d'eau qui filait vers le grenier ! »"),
     },
-    "coline": {
-        "name": "Mémé Coline", "floor": 2, "pos": (15, 15),
-        "look": {"body": (110, 42, 48), "hair": (232, 226, 210), "skin": (232, 201, 160)},
-        "testimony": ("Mémé Coline : « Je tricotais au grenier près de la fenêtre. Ce matin, "
-                      "glou-glou... glou-glou... Et dans le vieil aquarium de Léon, six "
-                      "petites bouilles rouges nageaient ! Chut... ne le grondez pas. »"),
+    "louis": {
+        "name": "Louis (9 ans)", "floor": 2, "pos": (15, 15),
+        "look": {"body": (42, 42, 58), "hair": (26, 26, 32), "skin": (232, 185, 138),
+                 "scarf": (138, 26, 26), "glasses": True},
+        "testimony": ("Louis : « Vous avez trouvé... C'est moi ! Avec mon sortilège de "
+                      "Repelimoissons, j'ai mis les six poissons dans le vieil aquarium, "
+                      "caché SOUS la grande table du grenier. Ils seront au chaud pour "
+                      "Noël ! »"),
     },
 }
 
@@ -115,31 +117,25 @@ CLUES = {
     },
     "traces": {
         "name": "Traces mouillées", "floor": 1, "pos": (14, 10),
-        "text": "De petites traces de pas mouillées traversent le couloir... elles montent vers l'escalier du 2e étage.",
+        "text": "De petites traces de pas mouillées traversent le couloir... elles montent deux par deux les marches, droit vers le GRENIER !",
     },
     "livre": {
-        "name": "Livre de Léon", "floor": 1, "pos": (11, 3),
-        "text": "Sur le bureau : « Les poissons d'eau froide et l'hiver ». Le marque-page est à la page « Comment garder l'eau tiède ».",
+        "name": "Grimoire de sorts", "floor": 1, "pos": (11, 3),
+        "text": "Sur le bureau : « Soins des créatures aquatiques », un livre de sorts emprunté à la bibliothèque. La page « Garder l'eau tiède » est marquée.",
     },
     "paillettes": {
-        "name": "Paillettes dorées", "floor": 1, "pos": (9, 5),
-        "text": "Des paillettes de nourriture pour poissons scintillent sur le tapis de la chambre de Léon.",
+        "name": "Traînée de paillettes", "floor": 1, "pos": (9, 5),
+        "text": "Des paillettes de nourriture à poissons forment une traînée qui serpente... jusqu'à la GRANDE TABLE du grenier : fouillez SOUS la table !",
     },
     "aquarium": {
         "name": "Boîte d'aquarium", "floor": 2, "pos": (15, 6),
-        "text": ("Dans la salle de jeux : la boîte cadeau de Léon est vide, c'était un "
+        "text": ("Dans la salle de jeux : la boîte cadeau de Louis est vide, c'était un "
                  "aquarium... Des gouttes d'eau forment une petite traînée vers le grenier !"),
     },
 }
 
-# Fin de partie : choisir un LIEU (et non une personne).
-LOCATIONS = [
-    "Sous la glace de l'étang",
-    "Dans la marmite de Tatie Suzette",
-    "Dans la baignoire de la salle de bain",
-    "Dans l'aquarium du grenier",
-]
-ANSWER = 3
+# La grande table du grenier : l'aquarium est caché dessous (fouillez avec E).
+TABLE = (10.8 * TILE, 5 * TILE + 6)
 
 # Zoom : 0 = tout l'étage tient à l'écran ; sinon la caméra suit l'enquêteur
 ZOOMS = [0.0, 1.0, 1.4, 1.9]
@@ -244,9 +240,9 @@ def update_critters(dt):
             d = math.hypot(ddx, ddy) or 1
             c["x"] += ddx / d * c["speed"] * dt
             c["y"] += ddy / d * c["speed"] * dt
-SOLUTION = ("Les six petits poissons nagent dans l'aquarium du grenier ! Léon les a sortis "
-            "de l'étang gelé avec son seau pour les sauver du froid... et il a oublié de le "
-            "dire à tout le monde.")
+SOLUTION = ("Les six petits poissons nagent dans le vieil aquarium caché sous la grande "
+            "table du grenier ! Louis les a sortis de l'étang gelé avec son seau pour les "
+            "sauver du froid... et il a oublié de le dire à tout le monde.")
 
 LIGHTS_F = [
     [
@@ -703,6 +699,20 @@ def draw_aquarium_big(surf, cx, cy):
     pygame.draw.rect(surf, (188, 216, 232), (cx - 28, cy - 20, 56, 36), 2)
 
 
+def draw_hidden_table(surf, cx, cy):
+    """La grande table du grenier : le vieil aquarium est caché dessous !"""
+    pygame.draw.ellipse(surf, (36, 30, 26), (cx - 42, cy + 28, 84, 10))
+    pygame.draw.rect(surf, (93, 67, 38), (cx - 32, cy + 2, 7, 30))   # pieds
+    pygame.draw.rect(surf, (93, 67, 38), (cx + 25, cy + 2, 7, 30))
+    pygame.draw.rect(surf, (122, 42, 42), (cx - 42, cy - 12, 84, 12))  # nappe
+    pygame.draw.rect(surf, (143, 53, 53), (cx - 42, cy - 12, 84, 4))
+    for dx in (-28, -8, 14, 30):  # motifs dorés
+        pygame.draw.rect(surf, (250, 210, 80), (cx + dx, cy - 9, 5, 3))
+    pygame.draw.rect(surf, (74, 52, 32), (cx - 40, cy, 80, 4))     # dessous
+    pygame.draw.rect(surf, (122, 42, 42), (cx - 42, cy + 4, 8, 12))  # nappe courte
+    pygame.draw.rect(surf, (122, 42, 42), (cx + 34, cy + 4, 8, 12))
+
+
 def draw_painting(surf, tx, ty, seed):
     rng = random.Random(seed)
     x, y = tx * TILE + 5, ty * TILE + 8
@@ -847,7 +857,7 @@ def build_background(f):
         draw_boxes(bg, 11, 3, 72)
         draw_boxes(bg, 9, 8, 73)
         draw_armchair(bg, int(11.4 * TILE), int(7.4 * TILE))
-        draw_aquarium_big(bg, int(10.8 * TILE), 5 * TILE)
+        draw_hidden_table(bg, int(10.8 * TILE), 5 * TILE + 6)
         draw_toys(bg, 16, 2, 61)
         pygame.draw.rect(bg, (138, 106, 68), (int(14.4 * TILE), int(5.2 * TILE), 52, 20))
         pygame.draw.rect(bg, (93, 67, 38), (int(14.4 * TILE), int(5.2 * TILE), 52, 5))
@@ -906,7 +916,13 @@ def make_vignette():
 def draw_character(surf, cx, cy, look, facing=0):
     pygame.draw.ellipse(surf, (0, 0, 0), (cx - 11, cy + 6, 22, 9))
     pygame.draw.rect(surf, look["body"], (cx - 9, cy - 8, 18, 16), border_radius=5)
-    pygame.draw.circle(surf, look["hair"], (cx, cy - 16), 7)
+    if look.get("scarf"):  # echarpe (Louis)
+        pygame.draw.rect(surf, look["scarf"], (cx - 9, cy - 4, 18, 3))
+    if look.get("bald"):  # très peu de cheveux : deux petits touffs
+        pygame.draw.rect(surf, look["hair"], (cx - 7, cy - 17, 2, 3))
+        pygame.draw.rect(surf, look["hair"], (cx + 5, cy - 17, 2, 3))
+    else:
+        pygame.draw.circle(surf, look["hair"], (cx, cy - 16), 7)
     pygame.draw.circle(surf, look["skin"], (cx, cy - 14), 7)
     if look.get("hat"):
         pygame.draw.ellipse(surf, look["hat"], (cx - 10, cy - 21, 20, 7))
@@ -914,6 +930,9 @@ def draw_character(surf, cx, cy, look, facing=0):
     eo = int(facing * 1.5)
     pygame.draw.circle(surf, (26, 26, 26), (cx - 3 + eo, cy - 14), 1)
     pygame.draw.circle(surf, (26, 26, 26), (cx + 3 + eo, cy - 14), 1)
+    if look.get("glasses"):  # lunettes rondes (Louis)
+        pygame.draw.circle(surf, (21, 21, 21), (cx - 3 + eo, cy - 14), 3, 1)
+        pygame.draw.circle(surf, (21, 21, 21), (cx + 3 + eo, cy - 14), 3, 1)
 
 
 def draw_clue_object(surf, key, cx, cy):
@@ -1189,11 +1208,11 @@ class Game:
         self.clues_left = set(CLUES)
         self.journal = []
         self.heard = set()
-        self.state = "play"          # play/dialog/journal/accuse/win/lose
+        self.state = "play"          # play/dialog/journal/win
         self.banner = ("Retrouvez les six petits poissons disparus ! "
-                       "Fouillez (E), interrogez, puis déduisez (A).")
+                       "Fouillez (E), interrogez, puis suivez les indices.")
         self.dialog = None
-        self.accuse_index = 0
+        self.fish_found = False
         self.room = None
         self.room_name = ""
         self.room_floor = 0
@@ -1258,6 +1277,16 @@ class Game:
                 self.state = "dialog"
                 self.banner = "Témoignage noté dans le journal (J)."
                 return
+        if not self.fish_found and self.floor == 2:
+            px, py = self.player.rect.center
+            if abs(px - TABLE[0]) < 44 and abs(py - TABLE[1]) < 44:
+                self.fish_found = True
+                self.journal.append(
+                    "[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! "
+                    "Les six petits poissons y nagent au chaud... Joyeux Noël !")
+                self.state = "win"
+                self.banner = "Vous avez trouvé les poissons !"
+                return
         if self.try_chase():
             return
         self.banner = "Rien à fouiller ici."
@@ -1301,7 +1330,7 @@ class Game:
         self.state = "play"
         self.intro_t = 0.0
         self.banner = ("Retrouvez les six petits poissons disparus ! "
-                       "Fouillez (E), interrogez, puis déduisez (A).")
+                       "Fouillez (E), interrogez, puis suivez les indices.")
 
     def _night_sky(self, t, with_garlands=False):
         scr = self.screen
@@ -1410,8 +1439,8 @@ class Game:
         else:
             ctxt("Menez l'enquête !", self.font_title, (21, 21, 21), py0 + 40)
             ctxt("Fouillez (E), interrogez les 6 habitants,", self.font_med, (51, 51, 51), py0 + 112)
-            ctxt("recoupez les indices… puis désignez", self.font_med, (51, 51, 51), py0 + 148)
-            ctxt("le lieu où sont les poissons (A).", self.font_med, (51, 51, 51), py0 + 184)
+            ctxt("recoupez les indices… ils mènent au", self.font_med, (51, 51, 51), py0 + 148)
+            ctxt("GRENIER : fouillez SOUS la grande table !", self.font_med, (51, 51, 51), py0 + 184)
             ctxt("Et méfiez-vous des animaux farceurs !", self.font_med, (179, 55, 47), py0 + 240)
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
@@ -2528,12 +2557,6 @@ class Game:
         elif not on_stair:
             self.stair_lock = False
 
-    def accuse(self):
-        if self.accuse_index == ANSWER:
-            self.state = "win"
-        else:
-            self.state = "lose"
-
     # -- rendu --------------------------------------------------------------
 
     def draw_sidebar(self, t):
@@ -2687,12 +2710,22 @@ class Game:
                 if zone_name_at(0, tx, ty) in OUTSIDE:
                     surf.blit(spr, (fl[0], fl[1]))
 
-        # les six poissons nagent dans le grand aquarium (grenier)
-        if self.floor == 2:
-            cx, cy = 10.8 * TILE, 5 * TILE - 2
+        # l'aquarium, déniché SOUS la grande table du grenier (une fois fouillé)
+        if self.floor == 2 and not self.fish_found and self.state == "play":
+            pxh, pyh = self.player.rect.center
+            if math.hypot(pxh - TABLE[0], pyh - TABLE[1]) < 90:
+                hint = self.font_small.render(
+                    "(E) fouiller sous la table", True, (250, 210, 80))
+                surf.blit(hint, (int(TABLE[0]) - hint.get_width() // 2,
+                                 int(TABLE[1]) - 34))
+        if self.floor == 2 and self.fish_found:
+            cx, cy = TABLE[0], TABLE[1] + 16
+            pygame.draw.rect(surf, (150, 200, 220), (cx - 26, cy - 8, 52, 22))
+            pygame.draw.rect(surf, (160, 138, 90), (cx - 26, cy + 8, 52, 6))
+            pygame.draw.rect(surf, (188, 216, 232), (cx - 26, cy - 8, 52, 22), 2)
             for k in range(6):
-                fx = cx + math.cos(t * 1.3 + k * 1.1) * 22
-                fy = cy + math.sin(t * 1.7 + k * 2.0) * 10
+                fx = cx + math.cos(t * 1.3 + k * 1.1) * 20
+                fy = cy + 2 + math.sin(t * 1.7 + k * 2.0) * 5
                 draw_fish(surf, fx, fy, k)
 
         # indices non trouvés (l'étang fait partie du décor)
@@ -2801,7 +2834,7 @@ class Game:
             f"{FLOOR_NAMES[self.floor]} · {self.zone_at()}", True,
             (240, 225, 190)), (12, 8))
         surf.blit(self.font_small.render(
-            "E fouiller  B balai  J journal  A déduire  M carte", True,
+            "E fouiller  B balai  J journal  M carte", True,
             (170, 160, 150)), (12, 28))
         ct = self.font_small.render(
             f"Indices {len(CLUES) - len(self.clues_left)}/{len(CLUES)} · "
@@ -2824,21 +2857,10 @@ class Game:
             lines = self.journal[-13:] or ["Journal vide."]
             self.draw_panel("Journal d'enquête", lines + ["", "(J pour fermer)"],
                             (150, 150, 170))
-        elif self.state == "accuse":
-            lines = ["Où sont les six petits poissons ?", ""]
-            for i, loc in enumerate(LOCATIONS):
-                mark = ">" if i == self.accuse_index else " "
-                lines.append(f"  {mark} {loc}")
-            lines += ["", "Gauche/Droite : choisir   E : valider   A : revenir"]
-            self.draw_panel("Déduire", lines, (220, 170, 90))
         elif self.state == "win":
-            self.draw_panel("Joyeux Noël !",
+            self.draw_panel("BRAVO, les poissons sont retrouvés !",
                             wrap(SOLUTION, 52) + ["", "R pour rejouer."],
                             (110, 200, 120))
-        elif self.state == "lose":
-            self.draw_panel("Raté…",
-                            ["Ce n'est pas là. Reprenez l'enquête !", "",
-                             "R pour rejouer."], (220, 110, 100))
 
         pygame.display.flip()
 
@@ -2908,9 +2930,6 @@ class Game:
                 self.banner = zoom_label(self.zoom)
             elif k == pygame.K_j:
                 self.state = "journal"
-            elif k == pygame.K_a:
-                self.state = "accuse"
-                self.banner = "Où sont les poissons ? (gauche/droite + E)"
         elif self.state == "dialog":
             if k in (pygame.K_e, pygame.K_RETURN, pygame.K_SPACE):
                 self.dialog = None
@@ -2918,16 +2937,7 @@ class Game:
         elif self.state == "journal":
             if k in (pygame.K_j, pygame.K_e, pygame.K_ESCAPE):
                 self.state = "play"
-        elif self.state == "accuse":
-            if k == pygame.K_LEFT:
-                self.accuse_index = (self.accuse_index - 1) % len(LOCATIONS)
-            elif k == pygame.K_RIGHT:
-                self.accuse_index = (self.accuse_index + 1) % len(LOCATIONS)
-            elif k in (pygame.K_e, pygame.K_RETURN):
-                self.accuse()
-            elif k == pygame.K_a:
-                self.state = "play"
-        elif self.state in ("win", "lose"):
+        elif self.state == "win":
             if k == pygame.K_r:
                 self.reset()
 

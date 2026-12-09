@@ -75,35 +75,35 @@ const OUTSIDE = { "Jardin": 1, "Cour": 1 };
 
 // ------------------------------------------------------------- personnages
 const SUSPECTS = {
-  suzette: {
-    name: "Tatie Suzette", floor: 0, pos: [11, 15],
-    look: { body: "#8a3a5a", hair: "#cfc6ba", skin: "#e8b98a" },
-    testimony: "Tatie Suzette : « Ma marmite mijote pour le réveillon, mais je vous jure qu'il n'y a que des choux et des marrons dedans ! Par contre, j'ai vu Léon passer tout fiévreux avec un grand seau... »",
+  pauline: {
+    name: "Pauline (40 ans)", floor: 0, pos: [11, 15],
+    look: { body: "#8a3a5a", hair: "#5a3a1e", skin: "#e8b98a" },
+    testimony: "Pauline : « Je préparais la bûche au volant de la cuisine quand Louis est passé en coup de vent avec le grand seau... Il disait qu'il allait \"sauver une créature\". »",
   },
-  marius: {
-    name: "Oncle Marius", floor: 0, pos: [10, 4],
-    look: { body: "#2e4a72", hair: "#8a8378", skin: "#d8a878", hat: "#22364e" },
-    testimony: "Oncle Marius : « Je réchauffais mes pieds devant la cheminée. Par la fenêtre, j'ai vu des petites traces de pas dans la neige... elles allaient vers l'étang gelé du jardin. »",
+  jean: {
+    name: "Jean (40 ans)", floor: 0, pos: [10, 4],
+    look: { body: "#2e4a72", hair: "#b8b0a4", skin: "#d8a878", bald: true },
+    testimony: "Jean : « Je réchauffais mes pieds devant la cheminée. Par la fenêtre, j'ai vu des petites traces de pas dans la neige... elles allaient vers l'étang gelé du jardin. »",
   },
-  eglantine: {
-    name: "Tante Églantine", floor: 0, pos: [16, 3],
-    look: { body: "#7a3a8a", hair: "#5a3a1e", skin: "#e8b98a" },
-    testimony: "Tante Églantine : « J'ai dressé la table toute la soirée. J'ai entendu un bruit de seau dans le couloir, et j'ai trouvé des paillettes dorées qui brillaient sur les marches de l'escalier. »",
+  martin: {
+    name: "Martin (18 ans)", floor: 0, pos: [16, 3],
+    look: { body: "#6a7a4a", hair: "#2a2018", skin: "#dfa878", hat: "#55642f" },
+    testimony: "Martin : « En patrouille dans le couloir, j'ai entendu un bruit de seau et des gouttes sur les marches. Un militaire ne se trompe pas : il y a eu un passage ! »",
   },
-  leon: {
-    name: "Léon le neveu", floor: 1, pos: [10, 4],
-    look: { body: "#3a6a3a", hair: "#c87a2a", skin: "#e8b98a" },
-    testimony: "Léon : « Moi ? Rien du tout ! J'ai lu dans ma chambre toute la soirée ! ... Bon, d'accord, j'ai un livre sur les poissons sur mon bureau. Mais c'est un livre de la bibliothèque, c'est pas moi ! »",
+  agathe: {
+    name: "Agathe (15 ans)", floor: 1, pos: [10, 4],
+    look: { body: "#c22a6a", hair: "#e8c96a", skin: "#e8b98a" },
+    testimony: "Agathe : « La la la~ Je chantais des cantiques dans ma chambre ! Entre deux couplets, j'ai entendu un glou-glou et une petite voix : \"ils auront plus chaud là-haut\"... »",
   },
-  gaspard: {
-    name: "Gaspard le cousin", floor: 2, pos: [15, 4],
-    look: { body: "#a06a2a", hair: "#241a20", skin: "#dfa878" },
-    testimony: "Gaspard : « J'écrivais mes vœux au bureau. Léon est entré trempé, tout excité, et il a murmuré : \"ils auront plus chaud là-haut\"... Il n'y a que le grenier là-haut ! »",
+  edouard: {
+    name: "Édouard (13 ans)", floor: 2, pos: [15, 4],
+    look: { body: "#e8e8f0", hair: "#2a2a30", skin: "#e8b98a" },
+    testimony: "Édouard : « Riposte ! Je m'entraînais à l'escrime à la salle de jeux. J'ai failli tomber sur la boîte de l'aquarium, VIDE, avec une traînée d'eau qui filait vers le grenier ! »",
   },
-  coline: {
-    name: "Mémé Coline", floor: 2, pos: [15, 15],
-    look: { body: "#6e2a30", hair: "#e8e2d2", skin: "#e8c9a0" },
-    testimony: "Mémé Coline : « Je tricotais au grenier près de la fenêtre. Ce matin, glou-glou... glou-glou... Et dans le vieil aquarium de Léon, six petites bouilles rouges nageaient ! Chut... ne le grondez pas. »",
+  louis: {
+    name: "Louis (9 ans)", floor: 2, pos: [15, 15],
+    look: { body: "#2a2a3a", hair: "#1a1a20", skin: "#e8b98a", scarf: "#8a1a1a", glasses: true },
+    testimony: "Louis : « Vous avez trouvé... C'est moi ! Avec mon sortilège de Repelimoissons, j'ai mis les six poissons dans le vieil aquarium, caché SOUS la grande table du grenier. Ils seront au chaud pour Noël ! »",
   },
 };
 
@@ -118,19 +118,19 @@ const CLUES = {
   },
   traces: {
     name: "Traces mouillées", floor: 1, pos: [14, 10],
-    text: "De petites traces de pas mouillées traversent le couloir... elles montent vers l'escalier du 2e étage.",
+    text: "De petites traces de pas mouillées traversent le couloir... elles montent deux par deux les marches, droit vers le GRENIER !",
   },
   livre: {
-    name: "Livre de Léon", floor: 1, pos: [11, 3],
-    text: "Sur le bureau : « Les poissons d'eau froide et l'hiver ». Le marque-page est à la page « Comment garder l'eau tiède ».",
+    name: "Grimoire de sorts", floor: 1, pos: [11, 3],
+    text: "Sur le bureau : « Soins des créatures aquatiques », un livre de sorts emprunté à la bibliothèque. La page « Garder l'eau tiède » est marquée.",
   },
   paillettes: {
-    name: "Paillettes dorées", floor: 1, pos: [9, 5],
-    text: "Des paillettes de nourriture pour poissons scintillent sur le tapis de la chambre de Léon.",
+    name: "Traînée de paillettes", floor: 1, pos: [9, 5],
+    text: "Des paillettes de nourriture à poissons forment une traînée qui serpente... jusqu'à la GRANDE TABLE du grenier : fouillez SOUS la table !",
   },
   aquarium: {
     name: "Boîte d'aquarium", floor: 2, pos: [15, 6],
-    text: "Dans la salle de jeux : la boîte cadeau de Léon est vide, c'était un aquarium... Des gouttes d'eau forment une petite traînée vers le grenier !",
+    text: "Dans la salle de jeux : la boîte cadeau de Louis est vide, c'était un aquarium... Des gouttes d'eau forment une petite traînée vers le grenier !",
   },
 };
 
@@ -264,14 +264,9 @@ function drawCritters(g, t) {
   }
 }
 
-const LOCATIONS = [
-  "Sous la glace de l'étang",
-  "Dans la marmite de Tatie Suzette",
-  "Dans la baignoire de la salle de bain",
-  "Dans l'aquarium du grenier",
-];
-const ANSWER = 3;
-const SOLUTION = "Les six petits poissons nagent dans l'aquarium du grenier ! Léon les a sortis de l'étang gelé avec son seau pour les sauver du froid... et il a oublié de le dire à tout le monde.";
+// La grande table du grenier : l'aquarium est caché dessous (fouillez avec E).
+const TABLE = { x: 10.8 * TILE, y: 5 * TILE + 6 };
+const SOLUTION = "Les six petits poissons nagent dans le vieil aquarium caché sous la grande table du grenier ! Louis les a sortis de l'étang gelé avec son seau pour les sauver du froid... et il a oublié de le dire à tout le monde.";
 
 const START = [22, 8]; // dans la cour, devant la porte d'entrée
 
@@ -1112,6 +1107,41 @@ function drawAquariumBig(g, cx, cy) {
   g.lineWidth = 1;
 }
 
+function drawHiddenTable(g, cx, cy) {
+  // la grande table du grenier : le vieil aquarium est caché dessous !
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.beginPath(); g.ellipse(cx, cy + 32, 42, 6, 0, 0, Math.PI * 2); g.fill();
+  // pieds
+  g.fillStyle = "#5d4326";
+  g.fillRect(cx - 32, cy + 2, 7, 30);
+  g.fillRect(cx + 25, cy + 2, 7, 30);
+  // plateau + nappe rougeâtre à motifs dorés
+  g.fillStyle = "#7a2a2a";
+  g.fillRect(cx - 42, cy - 12, 84, 12);
+  g.fillStyle = "#8f3535";
+  g.fillRect(cx - 42, cy - 12, 84, 4);
+  g.fillStyle = "#fad250";
+  for (const dx of [-28, -8, 14, 30]) g.fillRect(cx + dx, cy - 9, 5, 3);
+  // dessous du plateau
+  g.fillStyle = "#4a3420";
+  g.fillRect(cx - 40, cy, 80, 4);
+  // nappe courte sur les côtés
+  g.fillStyle = "#7a2a2a";
+  g.fillRect(cx - 42, cy + 4, 8, 12);
+  g.fillRect(cx + 34, cy + 4, 8, 12);
+}
+
+function drawTableHint(g) {
+  // indicateur au-dessus de la table quand on approche
+  if (game.floor !== 2 || game.fishFound || game.state !== "play") return;
+  if (Math.hypot(game.player.x + 10 - TABLE.x, game.player.y + 10 - TABLE.y) > 90) return;
+  g.fillStyle = "#fad250";
+  g.font = "bold 10px ui-monospace, Menlo, monospace";
+  g.textAlign = "center";
+  g.fillText("(E) fouiller sous la table", TABLE.x, TABLE.y - 20);
+  g.textAlign = "left";
+}
+
 function drawPainting(g, tx, ty, seed) {
   const rng = mulberry32(seed);
   const x = tx * TILE + 5, y = ty * TILE + 8, w = 22, h = 16;
@@ -1299,7 +1329,7 @@ function buildBackground(f) {
     drawBoxes(g, 11, 3, 72);
     drawBoxes(g, 9, 8, 73);
     drawArmchair(g, 11.4 * TILE, 7.4 * TILE);
-    drawAquariumBig(g, 10.8 * TILE, 5 * TILE);
+    drawHiddenTable(g, 10.8 * TILE, 5 * TILE + 6);
     // salle de jeux : coffre à jouets, tapis de jeu, aquarium VIDE sur sa table
     drawToys(g, 16, 2, 61);
     g.fillStyle = "#8a6a44";
@@ -1612,6 +1642,10 @@ function drawCharacter(g, cx, cy, look, facing) {
   g.beginPath();
   g.roundRect(cx - 9, cy - 8, 18, 16, 5);
   g.fill();
+  if (look.scarf) { // echarpe (Louis)
+    g.fillStyle = look.scarf;
+    g.fillRect(cx - 9, cy - 4, 18, 3);
+  }
 
   g.fillStyle = look.skin;
   g.beginPath();
@@ -1619,9 +1653,14 @@ function drawCharacter(g, cx, cy, look, facing) {
   g.fill();
 
   g.fillStyle = look.hair;
-  g.beginPath();
-  g.arc(cx, cy - 16, 7, Math.PI * 0.95, Math.PI * 2.05);
-  g.fill();
+  if (look.bald) { // très peu de cheveux : deux petits touffs
+    g.fillRect(cx - 7, cy - 16, 2, 3);
+    g.fillRect(cx + 5, cy - 16, 2, 3);
+  } else {
+    g.beginPath();
+    g.arc(cx, cy - 16, 7, Math.PI * 0.95, Math.PI * 2.05);
+    g.fill();
+  }
 
   if (look.hat) {
     g.fillStyle = look.hat;
@@ -1639,6 +1678,14 @@ function drawCharacter(g, cx, cy, look, facing) {
   g.arc(cx - 2.5 + eo, cy - 14, 1.2, 0, Math.PI * 2);
   g.arc(cx + 2.5 + eo, cy - 14, 1.2, 0, Math.PI * 2);
   g.fill();
+  if (look.glasses) { // lunettes rondes (Louis)
+    g.strokeStyle = "#151515";
+    g.beginPath();
+    g.arc(cx - 2.5 + eo, cy - 14, 2.7, 0, Math.PI * 2);
+    g.moveTo(cx + 2.5 + eo, cy - 14);
+    g.arc(cx + 2.5 + eo, cy - 14, 2.7, 0, Math.PI * 2);
+    g.stroke();
+  }
 }
 
 function drawPlayer(g, p, facing) {
@@ -1712,13 +1759,21 @@ function drawClue(g, key, t) {
 }
 
 function drawFish(g, t) {
-  // les 6 poissons nagent dans l'aquarium du grenier (étage 2)
-  if (game.floor !== 2) return;
-  const cx = 10.8 * TILE, cy = 5 * TILE + 6;
+  // l'aquarium, déniché SOUS la grande table du grenier (une fois fouillé)
+  if (game.floor !== 2 || !game.fishFound) return;
+  const cx = TABLE.x, cy = TABLE.y + 16;
+  g.fillStyle = "rgba(150,200,220,0.85)";
+  g.fillRect(cx - 26, cy - 8, 52, 22);
+  g.fillStyle = "#a08a5a";
+  g.fillRect(cx - 26, cy + 8, 52, 6);
+  g.strokeStyle = "#bcd8e8";
+  g.lineWidth = 2;
+  g.strokeRect(cx - 26, cy - 8, 52, 22);
+  g.lineWidth = 1;
   const cols = ["#e65a5a", "#f0a046", "#fad250", "#78dc78", "#6ea0fa", "#be78e6"];
   for (let i = 0; i < 6; i++) {
     const fx = cx - 20 + ((Math.sin(t / 900 + i * 1.7) * 0.5 + 0.5) * 40);
-    const fy = cy - 14 + ((Math.sin(t / 700 + i * 2.3) * 0.5 + 0.5) * 22);
+    const fy = cy + 2 + Math.sin(t / 700 + i * 2.3) * 5;
     const dir = Math.cos(t / 900 + i * 1.7) > 0 ? 1 : -1;
     g.fillStyle = cols[i];
     g.beginPath();
@@ -1734,7 +1789,7 @@ function drawFish(g, t) {
   // bulles
   g.fillStyle = "rgba(220,240,250,0.6)";
   for (let i = 0; i < 3; i++) {
-    const by = cy - ((t / 30 + i * 40) % 44);
+    const by = cy + 12 - ((t / 30 + i * 14) % 18);
     g.beginPath();
     g.arc(cx + 10 - i * 9, by, 1.6, 0, Math.PI * 2);
     g.fill();
@@ -1839,9 +1894,9 @@ const game = {
   heard: new Set(),
   state: "title",
   introT: 0,
-  banner: "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis déduisez (A).",
+  banner: "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis suivez les indices.",
   dialog: null,
-  accuseIndex: 0,
+  fishFound: false,
   facing: 1,
   room: null,
   roomFloor: 0,
@@ -1859,7 +1914,7 @@ function startIntro() {
 function endIntro() {
   game.state = "play";
   game.introT = 0;
-  game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis déduisez (A).";
+  game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis suivez les indices.";
 }
 
 function titleSky(g, t) {
@@ -2022,8 +2077,8 @@ function introPanel(g, page, t) {
     g.font = "bold 24px Georgia, serif";
     g.fillStyle = "#333";
     g.fillText("Fouillez (E), interrogez les 6 habitants,", cx, -66);
-    g.fillText("recoupez les indices… puis désignez", cx, -30);
-    g.fillText("le lieu où sont les poissons (A).", cx, 6);
+    g.fillText("recoupez les indices… ils mènent au", cx, -30);
+    g.fillText("GRENIER : fouillez SOUS la grande table !", cx, 6);
     g.fillStyle = "#b3372f";
     g.fillText("Et méfiez-vous des animaux farceurs !", cx, 56);
     // loupe
@@ -2067,9 +2122,9 @@ function reset() {
   game.journal = [];
   game.heard = new Set();
   game.state = "play";
-  game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis déduisez (A).";
+  game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis suivez les indices.";
   game.dialog = null;
-  game.accuseIndex = 0;
+  game.fishFound = false;
   game.facing = 1;
   game.room = null;
   game.roomFloor = 0;
@@ -2162,19 +2217,17 @@ function interact() {
       return;
     }
   }
-  if (chaseCritter()) return;
-  game.banner = "Rien à fouiller ici.";
-}
-
-// Fin de partie : choisir le LIEU où sont les poissons.
-function accuse() {
-  if (game.accuseIndex === ANSWER) {
+  if (!game.fishFound && game.floor === 2 &&
+      Math.abs(game.player.x + 10 - TABLE.x) < 44 &&
+      Math.abs(game.player.y + 10 - TABLE.y) < 44) {
+    game.fishFound = true;
+    game.journal.push("[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! Les six petits poissons y nagent au chaud... Joyeux Noël !");
     game.state = "win";
     game.banner = "Vous avez trouvé les poissons !";
-  } else {
-    game.state = "lose";
-    game.banner = "Ce n'est pas là... les poissons frissonnent encore quelque part.";
+    return;
   }
+  if (chaseCritter()) return;
+  game.banner = "Rien à fouiller ici.";
 }
 
 function wrap(text, width) {
@@ -2268,10 +2321,6 @@ function handleKey(code) {
       game.banner = zoomLabel();
     }
     else if (code === "KeyJ") game.state = "journal";
-    else if (code === "KeyA") {
-      game.state = "accuse";
-      game.banner = "Où sont les poissons ? (◀ ▶ + Fouiller)";
-    }
   } else if (game.state === "dialog") {
     if (code === "KeyE" || code === "Enter" || code === "Space") {
       game.state = "play";
@@ -2279,15 +2328,7 @@ function handleKey(code) {
     }
   } else if (game.state === "journal") {
     if (code === "KeyJ") game.state = "play";
-  } else if (game.state === "accuse") {
-    if (code === "ArrowLeft") game.accuseIndex = (game.accuseIndex - 1 + LOCATIONS.length) % LOCATIONS.length;
-    else if (code === "ArrowRight") game.accuseIndex = (game.accuseIndex + 1) % LOCATIONS.length;
-    else if (code === "KeyE" || code === "Enter") accuse();
-    else if (code === "KeyA") {
-      game.state = "play";
-      game.banner = "";
-    }
-  } else if (game.state === "win" || game.state === "lose") {
+  } else if (game.state === "win") {
     if (code === "KeyR") reset();
   }
 }
@@ -2301,7 +2342,7 @@ window.addEventListener("keyup", (e) => pressed.delete(e.code));
 window.addEventListener("blur", () => pressed.clear());
 
 // boutons d'action : "click" (le plus fiable sur iOS), mouvement : maintenu
-const ACTION_KEYS = new Set(["KeyE", "KeyB", "KeyJ", "KeyA", "ZoomIn", "ZoomOut"]);
+const ACTION_KEYS = new Set(["KeyE", "KeyB", "KeyJ", "ZoomIn", "ZoomOut"]);
 document.querySelectorAll("[data-key]").forEach((btn) => {
   const key = btn.dataset.key;
   if (ACTION_KEYS.has(key)) {
@@ -3464,15 +3505,15 @@ function drawHud() {
   ctx.fillText(`${FLOOR_NAMES[game.floor]} · ${zoneAt()}`, 10, 18);
   ctx.font = "11px ui-monospace, Menlo, monospace";
   ctx.fillStyle = "#9a94a8";
-  ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
+  ctx.fillText("E fouiller · B balai · J journal", 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
-  ctx.fillText("v24", VIEW_W - 10, 14);
+  ctx.fillText("v25", VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
   ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                VIEW_W - 12, 28);
   ctx.textAlign = "left";
-  if (game.banner && (game.state === "play" || game.state === "accuse")) {
+  if (game.banner && game.state === "play") {
     ctx.fillStyle = COLORS.GREEN;
     ctx.textAlign = "center";
     ctx.fillText(game.banner, VIEW_W / 2, 28);
@@ -3542,6 +3583,7 @@ function draw() {
   drawFireAnim(ctx, t);
   drawSnow(ctx, t);
   drawFish(ctx, t);
+  drawTableHint(ctx);
 
   for (const key of game.cluesLeft) drawClue(ctx, key, t);
 
@@ -3579,24 +3621,16 @@ function draw() {
     if (game.journal.length === 0) lines.push("Aucun indice pour l'instant.");
     lines.push(...game.journal, "", "(J pour fermer)");
     drawPanel("Journal d'enquête", lines, COLORS.GOLD);
-  } else if (game.state === "accuse") {
-    const lines = ["", "Alors, où sont passés les six petits poissons ?"];
-    LOCATIONS.forEach((loc, i) => {
-      lines.push(`${i === game.accuseIndex ? ">" : " "} ${loc}`);
-    });
-    lines.push("", "(Fouiller = valider, A pour revenir)");
-    drawPanel("Où sont les poissons ?", lines, COLORS.RED);
-  } else if (game.state === "win" || game.state === "lose") {
-    const title = game.state === "win" ? "BRAVO, les poissons sont retrouvés !" : "Raté...";
+  } else if (game.state === "win") {
     const lines = [
       "",
-      game.state === "win" ? SOLUTION : "Ce n'est pas ici... cherchez encore !",
+      SOLUTION,
       "",
       `Indices trouvés : ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length}`,
       "",
       "(R pour rejouer)",
     ];
-    drawPanel(title, lines, game.state === "win" ? COLORS.GREEN : COLORS.RED);
+    drawPanel("BRAVO, les poissons sont retrouvés !", lines, COLORS.GREEN);
   }
 }
 

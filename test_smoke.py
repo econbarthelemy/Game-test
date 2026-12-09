@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import pygame  # noqa: E402
 
-from main import ANSWER, CLUES, LOCATIONS, STAIR_DOWN, STAIR_UP  # noqa: E402
+from main import CLUES, STAIR_DOWN, STAIR_UP  # noqa: E402
 from main import SUSPECTS, TILE, Game  # noqa: E402
 
 
@@ -32,7 +32,6 @@ def main():
     assert game.state == "play", "intro passée -> jeu"
     assert game.floor == 0
     assert len(CLUES) == 6 and len(SUSPECTS) == 6
-    assert len(LOCATIONS) == 4
 
     # Rendu de base (les 3 étages)
     for f in (0, 1, 2):
@@ -102,26 +101,21 @@ def main():
     key(game, pygame.K_e)
     assert game.state == "play" and game.banner == "Rien à fouiller ici."
 
-    # Déduction : mauvais lieu -> défaite, puis R -> rejouer
-    key(game, pygame.K_a)
-    assert game.state == "accuse"
-    key(game, pygame.K_e)  # index 0 != ANSWER
-    assert game.state == "lose"
-    key(game, pygame.K_r)
-    assert game.state == "play" and len(game.clues_left) == 6
-
-    # Déduction : bon lieu (ANSWER) -> victoire
-    key(game, pygame.K_a)
-    while game.accuse_index != ANSWER:
-        key(game, pygame.K_RIGHT)
+    # Fin de partie : fouiller SOUS la grande table du grenier
+    assert not game.fish_found, "l'aquarium est caché au début"
+    teleport(game, (10, 5), 2)
     key(game, pygame.K_e)
-    assert game.state == "win", "bon lieu -> victoire"
+    assert game.state == "win" and game.fish_found, "fouiller sous la table -> victoire"
     key(game, pygame.K_r)
+    assert game.state == "play" and not game.fish_found and len(game.clues_left) == 6
+
+    # La touche A ne fait plus rien (déduction retirée)
+    key(game, pygame.K_a)
     assert game.state == "play"
 
     game.draw()
     pygame.quit()
-    print("OK: smoke test passed (escalier, 6 indices, 6 suspects, déduction)")
+    print("OK: smoke test passed (escalier, 6 indices, 6 suspects, table du grenier)")
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ let src = fs.readFileSync("docs/app.js", "utf8");
 src += `
 globalThis.__G = {
   game, handleKey, pressed, movePlayer, moveAxes, checkStairs, reset,
-  SUSPECTS, CLUES, LOCATIONS, ANSWER, STAIR_UP, STAIR_DOWN,
+  SUSPECTS, CLUES, TABLE, SOLUTION, STAIR_UP, STAIR_DOWN,
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
   CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
@@ -365,23 +365,19 @@ assert(G.game.state === "journal", "journal ouvert");
 G.handleKey("KeyJ");
 assert(G.game.state === "play", "journal fermé");
 
-// fin de partie : choisir le LIEU (et non une personne)
-G.handleKey("KeyA");
-assert(G.game.state === "accuse", "écran « Où sont les poissons ? »");
-assert(G.LOCATIONS.length === 4 && G.ANSWER === 3, "4 lieux proposés, réponse = aquarium du grenier");
-while (G.game.accuseIndex !== G.ANSWER) G.handleKey("ArrowRight");
+// fin de partie : fouiller SOUS la grande table du grenier
+G.game.floor = 2;
+G.game.player.x = G.TABLE.x - 30; G.game.player.y = G.TABLE.y - 20;
+assert(!G.game.fishFound, "l'aquarium est caché au début");
 G.handleKey("KeyE");
-assert(G.game.state === "win", "bon lieu -> win");
+assert(G.game.state === "win" && G.game.fishFound, "fouiller sous la table -> win (poissons trouvés)");
+assert(G.game.journal.some(l => l.includes("TROUVÉ")), "l'entrée [TROUVÉ] est notée au journal");
 G.handleKey("KeyR");
-assert(G.game.state === "play" && G.game.journal.length === 0 && G.game.cluesLeft.size === Object.keys(G.CLUES).length, "reset complet");
-
-// mauvais lieu -> lose
+assert(G.game.state === "play" && !G.game.fishFound && G.game.journal.length === 0 &&
+       G.game.cluesLeft.size === Object.keys(G.CLUES).length, "reset complet");
+// plus d'écran de déduction (touche A retirée)
 G.handleKey("KeyA");
-const wrong = (G.ANSWER + 1) % G.LOCATIONS.length;
-while (G.game.accuseIndex !== wrong) G.handleKey("ArrowRight");
-G.handleKey("KeyE");
-assert(G.game.state === "lose", "mauvais lieu -> lose");
-G.handleKey("KeyR");
-assert(G.game.state === "play", "rejouer après défaite");
+assert(G.game.state === "play", "plus d'écran « Où sont les poissons ? » (A retirée)");
+G.game.floor = 0;
 
 console.log(`\nOK: ${n} assertions passées`);

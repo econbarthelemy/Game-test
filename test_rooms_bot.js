@@ -27,7 +27,7 @@ src += `
 globalThis.__G = {
   game, handleKey, pressed, movePlayer, moveAxes, checkStairs, reset,
   updateRoom, roomAt, playerTile,
-  SUSPECTS, CLUES, LOCATIONS, ANSWER, STAIR_UP, STAIR_DOWN,
+  SUSPECTS, CLUES, STAIR_UP, STAIR_DOWN,
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF,
 };`;
 vm.runInContext(src, sandbox);

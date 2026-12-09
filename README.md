@@ -34,9 +34,11 @@ Vous êtes l'enquêteur (manteau rouge, bonnet vert) dans une maison de
 côté, guirlandes, sapin, cheminée, neige…
 
 - **ZQSD / WASD / flèches** : se déplacer
-- **E** : fouiller les indices et interroger les 6 personnes
+- **E** : fouiller les indices et interroger les 6 habitants
 - **J** : journal d'enquête
-- **A** : déduire — choisir un **lieu** parmi les cachettes possibles
+- **Fin de partie** : les indices mènent au **grenier** — fouillez **SOUS la
+  grande table** (l'aquarium y est caché !) : partie gagnée dès la découverte,
+  sans écran de déduction
 - **Escalier directionnel** : marchez vers le **nord** dans l'escalier pour
   **monter**, vers le **sud** pour **descendre** (traverser à l'horizontale ne
   fait rien) — toutes les pièces des 3 étages restent accessibles
@@ -124,9 +126,16 @@ entièrement déchirée → l'araignée, dehors, lâche un **indice bonus**
 affiché en grand et noté au journal. Disponible dans les deux moteurs
 (web et pygame).
 
-6 suspects, 6 indices, 3 étages (rez-de-chaussée, 1er étage, grenier).
-Recoupez les témoignages avec les indices, puis désignez le lieu où se
-cachent les poissons. Une mauvaise déduction termine la partie.
+6 habitants, 6 indices, 3 étages (rez-de-chaussée, 1er étage, grenier).
+Recoupez les témoignages avec les indices : l'un parle du **grenier**, un
+autre dit de **fouiller sous la table**. Le jeu se termine quand vous fouillez
+**sous la grande table du grenier** : l'**aquarium** avec les six poissons s'y
+trouve ! **Pauline** (40 ans, brune, en cuisine), **Jean** (40 ans, peu de
+cheveux, au séjour), **Martin** (militaire de 18 ans, à la salle à manger),
+**Agathe** (15 ans, chante tout le temps, chambre 2), **Édouard** (13 ans, en
+tenue d'escrime, salle de jeux) et **Louis** (9 ans, déguisé en Harry Potter,
+chambre 5) — chacun a son apparence dessinée (lunettes et écharpe pour Louis,
+casquette pour Martin, veste blanche d'escrime pour Édouard…).
 
 ## Version web / iPhone (PWA)
 
@@ -135,7 +144,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=24
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=25
 ```
 
 Sur iPhone :
@@ -146,10 +155,10 @@ Sur iPhone :
 
 En local : `python -m http.server -d docs 8080` puis ouvrir
 `http://localhost:8080`. Contrôles tactiles sur iPhone (croix directionnelle
-ou glissez sur l'image + boutons Balai / Fouiller / Journal / Déduire) ;
+ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=24`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=25`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
@@ -169,7 +178,7 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 118 assertions (titre/intro, logique, escalier, animaux, bonus, BFS)
+node test_web.js           # 117 assertions (titre/intro, logique, escalier, animaux, bonus, table du grenier, BFS)
 node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py
