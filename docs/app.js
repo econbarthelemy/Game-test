@@ -2224,9 +2224,20 @@ function handleKey(code) {
                                : "Mini-carte masqu\u00e9e (M pour l'afficher)";
     return;
   }
-  if (game.state === "platintro" || game.state === "plat" || game.state === "platwin" ||
-      game.state === "arkintro" || game.state === "arkwin") {
+  if (game.state === "platintro" || game.state === "plat" ||
+      game.state === "arkintro" || game.state === "ark") {
     if (code === "KeyR") reset();
+    if (game.state === "ark" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootArk();
+    return;
+  }
+  if (game.state === "platwin") {
+    if (code === "KeyR") reset();
+    else if (["Space", "KeyE", "Enter"].includes(code)) finishPlat();
+    return;
+  }
+  if (game.state === "arkwin") {
+    if (code === "KeyR") reset();
+    else if (["Space", "KeyE", "Enter"].includes(code)) finishArk();
     return;
   }
   if (game.state === "ark") {
@@ -2316,6 +2327,8 @@ if (typeof canvas.addEventListener === "function") {
       if (game.state === "title") startIntro(); else endIntro();
       return;
     }
+    if (game.state === "platwin") { finishPlat(); return; }
+    if (game.state === "arkwin") { finishArk(); return; }
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId;
     const r = canvas.getBoundingClientRect();
@@ -2664,7 +2677,10 @@ function drawPlat(t) {
     g.font = "bold 26px ui-monospace, Menlo, monospace";
     g.fillStyle = "#fad250";
     g.fillText("INDICE : Moustache file toujours vers le GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
-    g.fillText("droit sur le vieil aquarium ! (J pour le journal)", WIDTH / 2, HEIGHT / 2 + 96);
+    g.fillText("droit sur le vieil aquarium !", WIDTH / 2, HEIGHT / 2 + 96);
+    g.font = "bold 17px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#9a94a8";
+    g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
     g.textAlign = "left";
   }
 }
@@ -3009,7 +3025,10 @@ function drawArk(t) {
     g.font = "bold 26px ui-monospace, Menlo, monospace";
     g.fillStyle = "#fad250";
     g.fillText("INDICE : on entend des bulles au GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
-    g.fillText("c\u00f4t\u00e9 l'aquarium ! (J pour le journal)", WIDTH / 2, HEIGHT / 2 + 96);
+    g.fillText("c\u00f4t\u00e9 l'aquarium !", WIDTH / 2, HEIGHT / 2 + 96);
+    g.font = "bold 17px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#9a94a8";
+    g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
     g.textAlign = "left";
   }
 }
@@ -3063,7 +3082,7 @@ function drawHud() {
   ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
-  ctx.fillText("v22", VIEW_W - 10, 14);
+  ctx.fillText("v23", VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
   ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                VIEW_W - 12, 28);
@@ -3206,7 +3225,7 @@ function loop() {
     updatePlat();
   } else if (game.state === "platwin") {
     plat.winT += 1 / 60;
-    if (plat.winT > 4.5) finishPlat();
+    if (plat.winT > 9.0) finishPlat();
   } else if (game.state === "arkintro") {
     ark.introT += 1 / 60;
     if (ark.introT > 3.2) { initArk(); game.state = "ark"; }
@@ -3214,7 +3233,7 @@ function loop() {
     updateArk();
   } else if (game.state === "arkwin") {
     ark.winT += 1 / 60;
-    if (ark.winT > 4.5) finishArk();
+    if (ark.winT > 9.0) finishArk();
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);

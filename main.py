@@ -1821,8 +1821,10 @@ class Game:
                  self.font_med, (240, 232, 216), HEIGHT // 2 - 16)
             ctxt("INDICE : on entend des bulles au GRENIER,", self.font_clue,
                  (250, 210, 80), HEIGHT // 2 + 46)
-            ctxt("c\u00f4t\u00e9 l'aquarium ! (J pour le journal)", self.font_clue,
+            ctxt("c\u00f4t\u00e9 l'aquarium !", self.font_clue,
                  (250, 210, 80), HEIGHT // 2 + 78)
+            ctxt("(J pour le journal \u00b7 E : continuer)", self.font_small,
+                 (154, 148, 168), HEIGHT // 2 + 118)
 
     def update_plat(self, keys):
         pl = self.plat
@@ -2112,8 +2114,10 @@ class Game:
                  self.font_med, (240, 232, 216), HEIGHT // 2 - 16)
             ctxt("INDICE : Moustache file toujours vers le GRENIER,",
                  self.font_clue, (250, 210, 80), HEIGHT // 2 + 52)
-            ctxt("droit sur le vieil aquarium ! (J pour le journal)",
+            ctxt("droit sur le vieil aquarium !",
                  self.font_clue, (250, 210, 80), HEIGHT // 2 + 88)
+            ctxt("(J pour le journal \u00b7 E : continuer)", self.font_small,
+                 (154, 148, 168), HEIGHT // 2 + 122)
 
     def check_stairs(self):
         """Escalier directionnel : marcher vers le nord = monter, vers le sud = descendre."""
@@ -2462,9 +2466,23 @@ class Game:
             self.banner = ("Mini-carte affichée (M pour la masquer)"
                            if self.show_map else "Mini-carte masquée (M pour l'afficher)")
             return
-        if self.state in ("platintro", "plat", "platwin", "arkintro", "arkwin"):
+        if self.state in ("platintro", "plat", "arkintro", "ark"):
             if k == pygame.K_r:
                 self.reset()
+            if self.state == "ark" and k in (pygame.K_SPACE, pygame.K_e, pygame.K_b, pygame.K_RETURN):
+                self.shoot_ark()
+            return
+        if self.state == "platwin":
+            if k == pygame.K_r:
+                self.reset()
+            elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
+                self.finish_plat()
+            return
+        if self.state == "arkwin":
+            if k == pygame.K_r:
+                self.reset()
+            elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
+                self.finish_ark()
             return
         if self.state == "ark":
             if k == pygame.K_r:
@@ -2536,7 +2554,7 @@ class Game:
                 self.update_plat(pygame.key.get_pressed())
             elif self.state == "platwin":
                 self.plat_win_t += dt
-                if self.plat_win_t > 4.5:
+                if self.plat_win_t > 9.0:
                     self.finish_plat()
             elif self.state == "arkintro":
                 self.ark_intro_t += dt
@@ -2547,7 +2565,7 @@ class Game:
                 self.update_ark(pygame.key.get_pressed())
             elif self.state == "arkwin":
                 self.ark_win_t += dt
-                if self.ark_win_t > 4.5:
+                if self.ark_win_t > 9.0:
                     self.finish_ark()
             dx = dy = 0
             if self.state == "play":
