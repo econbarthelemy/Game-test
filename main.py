@@ -172,6 +172,11 @@ ARK_GIFTS = {(2, 2): "canon", (2, 9): "canon2", (4, 5): "pad2",
               (4, 1): "canon", (0, 6): "pad2"}
 ARK_EXPLO = {(0, 2), (1, 4), (1, 7), (3, 3), (3, 8), (5, 0), (5, 6), (5, 11)}
 
+# Niveau bonus "araignee" (space invaders) : 32 araignees, 3 aliens bonus.
+INV = {"ROWS": 4, "COLS": 8, "CW": 56, "CH": 34, "GX": 8, "GY": 14,
+       "TOP": 110, "LEFT": 228, "LINE": HEIGHT - 170}
+INV_BONUS = {(0, 2): "double", (0, 5): "triple", (1, 4): "shield"}
+
 
 def plat_solid(tx, ty):
     """Sol (rangée du bas, par tronçons) et plateformes cadeaux."""
@@ -1164,6 +1169,10 @@ class Game:
         self.ark_win_t = 0.0
         self.ark_flakes = []
         self.ark_sky = None
+        self.inv = None
+        self.inv_intro_t = 0.0
+        self.inv_win_t = 0.0
+        self.inv_sky = None
         self.plat_flakes = []
         self.plat_sky = None
         self.reset()
@@ -1200,6 +1209,10 @@ class Game:
         self.ark_win_t = 0.0
         self.ark_flakes = []
         self.ark_sky = None
+        self.inv = None
+        self.inv_intro_t = 0.0
+        self.inv_win_t = 0.0
+        self.inv_sky = None
         self.update_room()
 
     # -- logique ------------------------------------------------------------
@@ -1266,6 +1279,8 @@ class Game:
                 self.start_plat_intro()
             if c["key"] == "souris" and c["scares"] == 1:
                 self.start_ark_intro()
+            if c["key"] == "araignee" and c["scares"] == 1:
+                self.start_inv_intro()
             if c["scares"] >= 3:
                 c["gone"] = True
                 self.banner = "(coup de balai !) " + c["msgs"][2]
@@ -1556,6 +1571,383 @@ class Game:
                                                   "bonus": br["bonus"]})
                     if br["kind"] == "x":
                         q.append((c2, r2))
+
+    # -- niveau bonus \u00ab araign\u00e9e \u00bb (invasion / space invaders) -------------
+    # Premier coup de balai sur l'araign\u00e9e : elle tisse sa toile -> invaders.
+    # Bonhomme de neige lanceur, araign\u00e9es qui descendent ; cadeaux : rouge =
+    # tir double, or = tir triple, bleu = bouclier ; l'indice est pour l'enqu\u00eate.
+
+    def start_inv_intro(self):
+        self.state = "invintro"
+        self.inv_intro_t = 0.0
+        self.banner = ""
+
+    def init_inv(self):
+        aliens = []
+        for r in range(INV["ROWS"]):
+            for c in range(INV["COLS"]):
+                kind = "reine" if r == 0 else ("araignee" if r < 3 else "bebe")
+                aliens.append({"cx": c, "cy": r, "kind": kind, "alive": True,
+                               "bonus": INV_BONUS.get((r, c))})
+        self.inv = {"aliens": aliens, "left": len(aliens),
+                    "p": {"x": WIDTH / 2, "w": 46},
+                    "fx": 0.0, "fy": 0.0, "dir": 1,
+                    "shots": [], "bombs": [], "drops": [],
+                    "bunkers": [{"x": 180, "hp": 6}, {"x": WIDTH / 2, "hp": 6},
+                                {"x": WIDTH - 180, "hp": 6}],
+                    "hearts": 3, "gun": 0, "gun_t": 0,
+                    "shield": False, "shield_t": 0,
+                    "cool": 0, "hurt_t": 0.0}
+        self.banner = ("Eclatez les toiles ! Rouge = tir double, "
+                       "or = tir triple, bleu = bouclier.")
+
+    def alien_xy(self, a):
+        return (INV["LEFT"] + self.inv["fx"] + a["cx"] * (INV["CW"] + INV["GX"]),
+                INV["TOP"] + self.inv["fy"] + a["cy"] * (INV["CH"] + INV["GY"]))
+
+    def shoot_inv(self):
+        if self.inv["cool"] > 0:
+            return
+        self.inv["cool"] = 18
+        py = HEIGHT - 78
+        px = self.inv["p"]["x"]
+        if self.inv["gun"] == 0:
+            self.inv["shots"].append({"x": px, "y": py, "vx": 0.0})
+        elif self.inv["gun"] == 1:
+            self.inv["shots"].append({"x": px - 12, "y": py, "vx": 0.0})
+            self.inv["shots"].append({"x": px + 12, "y": py, "vx": 0.0})
+        else:
+            self.inv["shots"].append({"x": px, "y": py, "vx": 0.0})
+            self.inv["shots"].append({"x": px - 14, "y": py + 6, "vx": -1.6})
+            self.inv["shots"].append({"x": px + 14, "y": py + 6, "vx": 1.6})
+
+    def hit_alien(self, a):
+        if not a["alive"]:
+            return False
+        a["alive"] = False
+        self.inv["left"] -= 1
+        if a["bonus"]:
+            ax, ay = self.alien_xy(a)
+            self.inv["drops"].append({"x": ax + INV["CW"] / 2,
+                                      "y": ay + INV["CH"] / 2, "kind": a["bonus"]})
+        return True
+
+    def hit_player(self):
+        if self.inv["hurt_t"] > 0:
+            return
+        self.inv["hurt_t"] = 1.2
+        self.inv["hearts"] -= 1
+        if self.inv["hearts"] <= 0:
+            self.init_inv()
+            self.banner = "L'araign\u00e9e rit ! On recommence..."
+        else:
+            self.banner = ("Aie ! Encore " + str(self.inv["hearts"]) + " coeur"
+                           + ("s" if self.inv["hearts"] > 1 else "") + " !")
+
+    def update_inv(self, keys):
+        if self.state != "inv":
+            return
+        invd = self.inv
+        total = INV["ROWS"] * INV["COLS"]
+        # bonhomme de neige lanceur
+        dx = 0
+        if keys[pygame.K_LEFT] or keys[pygame.K_q] or keys[pygame.K_a]:
+            dx -= 1
+        if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+            dx += 1
+        invd["p"]["x"] = max(26 + invd["p"]["w"] / 2,
+                             min(invd["p"]["x"] + dx * 5, WIDTH - 26 - invd["p"]["w"] / 2))
+        if invd["cool"] > 0:
+            invd["cool"] -= 1
+        if invd["gun_t"] > 0:
+            invd["gun_t"] -= 1
+            if invd["gun_t"] == 0:
+                invd["gun"] = 0
+        if invd["shield_t"] > 0:
+            invd["shield_t"] -= 1
+            if invd["shield_t"] == 0:
+                invd["shield"] = False
+        if invd["hurt_t"] > 0:
+            invd["hurt_t"] -= 1 / 60
+        # la toile avance et descend
+        speed = 0.45 + (1 - invd["left"] / total) * 2.6
+        invd["fx"] += invd["dir"] * speed
+        min_x = INV["LEFT"] + invd["fx"]
+        max_x = min_x + (INV["COLS"] - 1) * (INV["CW"] + INV["GX"]) + INV["CW"]
+        if min_x < 24 or max_x > WIDTH - 24:
+            invd["dir"] *= -1
+            invd["fy"] += 16
+        # invasion : la toile touche le sol -> repoussee et un coeur en moins
+        for a in invd["aliens"]:
+            if not a["alive"]:
+                continue
+            _, ay = self.alien_xy(a)
+            if ay + INV["CH"] > INV["LINE"]:
+                invd["fy"] = 0
+                self.hit_player()
+                break
+        # les araignees lachent des gouttes de soie
+        if random.random() < 0.012 + (1 - invd["left"] / total) * 0.02:
+            alive = [a for a in invd["aliens"] if a["alive"]]
+            if alive:
+                a = random.choice(alive)
+                ax, ay = self.alien_xy(a)
+                invd["bombs"].append({"x": ax + INV["CW"] / 2, "y": ay + INV["CH"]})
+        # boules de neige
+        for s in list(invd["shots"]):
+            s["x"] += s["vx"]
+            s["y"] -= 8
+            if s["y"] < 60 or s["x"] < 0 or s["x"] > WIDTH:
+                invd["shots"].remove(s)
+                continue
+            for a in invd["aliens"]:
+                if not a["alive"]:
+                    continue
+                ax, ay = self.alien_xy(a)
+                if (ax - 3 <= s["x"] <= ax + INV["CW"] + 3
+                        and ay - 3 <= s["y"] <= ay + INV["CH"] + 3):
+                    self.hit_alien(a)
+                    if s in invd["shots"]:
+                        invd["shots"].remove(s)
+                    break
+        # gouttes de soie -> bunkers de neige / bonhomme de neige
+        by = HEIGHT - 140
+        for b in list(invd["bombs"]):
+            b["y"] += 3.2 + (1 - invd["left"] / total)
+            if b["y"] > HEIGHT + 10:
+                invd["bombs"].remove(b)
+                continue
+            blocked = False
+            for bk in invd["bunkers"]:
+                if bk["hp"] <= 0:
+                    continue
+                w = 20 + bk["hp"] * 5
+                h = 8 + bk["hp"] * 2.2
+                if abs(b["x"] - bk["x"]) < w and by - h < b["y"] < by + h:
+                    bk["hp"] -= 1
+                    blocked = True
+                    break
+            if blocked:
+                invd["bombs"].remove(b)
+                continue
+            if (invd["hurt_t"] <= 0 and abs(b["x"] - invd["p"]["x"]) < invd["p"]["w"] / 2 + 6
+                    and HEIGHT - 92 < b["y"] < HEIGHT - 40):
+                if invd["shield"]:
+                    invd["shield"] = False
+                    invd["shield_t"] = 0
+                else:
+                    self.hit_player()
+                invd["bombs"].remove(b)
+        # cadeaux qui tombent -> attrapes par le bonhomme de neige
+        for d in list(invd["drops"]):
+            d["y"] += 2.2
+            if d["y"] > HEIGHT + 20:
+                invd["drops"].remove(d)
+                continue
+            if (abs(d["x"] - invd["p"]["x"]) < invd["p"]["w"] / 2 + 14
+                    and abs(d["y"] - (HEIGHT - 58)) < 22):
+                if d["kind"] == "double":
+                    invd["gun"], invd["gun_t"] = 1, 720
+                elif d["kind"] == "triple":
+                    invd["gun"], invd["gun_t"] = 2, 720
+                elif d["kind"] == "shield":
+                    invd["shield"], invd["shield_t"] = True, 720
+                invd["drops"].remove(d)
+                self.banner = ("Tir double !" if d["kind"] == "double"
+                               else "Tir triple !" if d["kind"] == "triple"
+                               else "Bouclier !")
+        # victoire : toile entierement deecharree
+        if invd["left"] <= 0:
+            self.state = "invwin"
+            self.inv_win_t = 0.0
+
+    def finish_inv(self):
+        self.state = "play"
+        self.banner = "Indice bonus not\u00e9 au journal (J) !"
+        self.journal.append("[BONUS toiles] L'araign\u00e9e, dehors, tisse sa toile au "
+                            "GRENIER : des bulles d'AQUARIUM s'y accrochent !")
+        ar = next(c for c in CRITTERS if c["key"] == "araignee")
+        ar["x"] = ar["home"][0] * TILE + 16
+        ar["y"] = ar["home"][1] * TILE + 16
+        ar["flee_t"] = 0.8
+        ar["fdx"], ar["fdy"] = 1.0, 0.0
+        self.player.rect.center = (int(ar["x"]) - 34, int(ar["y"]) + 4)
+        self.cam = None
+        self.cam_floor = -1
+
+    def draw_inv(self, t):
+        scr = self.screen
+
+        def ctxt(s, font, color, y):
+            ts = font.render(s, True, color)
+            scr.blit(ts, (WIDTH // 2 - ts.get_width() // 2, y))
+
+        if self.state == "invintro":
+            # transition surprise : la toile se tisse sur l'ecran
+            scr.fill((11, 9, 18))
+            k = min(1.0, self.inv_intro_t / 2.4)
+            cx, cy = WIDTH // 2, HEIGHT // 2
+            for i in range(16):
+                a = i * math.pi / 8
+                pygame.draw.line(scr, (215, 215, 230),
+                                 (cx, cy),
+                                 (cx + math.cos(a) * 700 * k, cy + math.sin(a) * 700 * k), 1)
+            for s2 in range(1, 8):
+                rr = 90 * s2 * k
+                if rr < 8:
+                    continue
+                pts = []
+                for i in range(17):
+                    a = i * math.pi / 8
+                    r2 = rr * (0.86 + 0.14 * (i % 2))
+                    pts.append((cx + math.cos(a) * r2, cy + math.sin(a) * r2 * 0.9))
+                pygame.draw.lines(scr, (215, 215, 230), True, pts, 1)
+            # petite araignee qui descend au centre
+            sy = cy - 120 + 130 * k
+            pygame.draw.line(scr, (201, 194, 214), (cx, cy - 150), (cx, sy - 9), 1)
+            pygame.draw.ellipse(scr, (44, 36, 48), (cx - 12, sy - 9, 24, 18))
+            pygame.draw.circle(scr, (44, 36, 48), (cx, int(sy - 10)), 6)
+            for s3 in (-2, -1, 1, 2):
+                pygame.draw.lines(scr, (74, 66, 82), False, [
+                    (cx, sy), (cx + s3 * 10, sy - 7 + abs(s3)), (cx + s3 * 16, sy + 8)], 2)
+            ctxt("L'araign\u00e9e n'a pas aim\u00e9 le balai !", self.font_title, (232, 226, 240), cy - 200)
+            ctxt("Elle tisse sa toile sur tout le grenier...", self.font_med, (207, 200, 220), cy + 184)
+            ctxt("Eclatez les toiles ! Cadeaux : rouge = tir double (E),",
+                 self.font_med, (168, 159, 188), cy + 222)
+            ctxt("or = tir triple, bleu = bouclier. Ne les laissez pas descendre !",
+                 self.font_med, (168, 159, 188), cy + 252)
+            return
+
+        # grenier : bois sombre, poutres, guirlande, coin de toile
+        if self.inv_sky is None:
+            sky = pygame.Surface((VIEW_W, VIEW_H))
+            for yy in range(VIEW_H):
+                f = yy / (VIEW_H - 1)
+                pygame.draw.line(sky, (int(23 + 16 * f), int(16 + 11 * f), int(25 - 11 * f)),
+                                 (0, yy), (VIEW_W, yy))
+            self.inv_sky = sky
+        scr.blit(self.inv_sky, (0, 0))
+        pygame.draw.rect(scr, (44, 32, 24), (0, 0, WIDTH, 24))
+        pygame.draw.rect(scr, (44, 32, 24), (0, 86, WIDTH, 10))
+        for x in range(40, WIDTH, 160):
+            pygame.draw.rect(scr, (32, 23, 17), (x, 24, 10, 62))
+        fest = ((230, 90, 90), (58, 160, 80), (250, 210, 80))
+        for i, x in enumerate(range(10, WIDTH, 46)):
+            pygame.draw.circle(scr, fest[i % 3],
+                               (x, int(40 + math.sin(x / 90) * 6)), 4)
+        for i in range(1, 5):
+            pygame.draw.arc(scr, (200, 200, 215), (0, 0, i * 92, i * 92), 0, math.pi / 2, 1)
+        for i in range(26):
+            px = (math.sin(i * 71.3) * 0.5 + 0.5) * WIDTH
+            py = (math.sin(i * 37.7) * 0.5 + 0.5) * HEIGHT
+            b = 0.08 + 0.14 * abs(math.sin(t / 0.9 + i))
+            pygame.draw.rect(scr, (int(255 * b) + 40, int(240 * b) + 30, 30),
+                             (px, py, 2, 2))
+        # araignees de la toile
+        for a in self.inv["aliens"]:
+            if not a["alive"]:
+                continue
+            ax, ay = self.alien_xy(a)
+            s = 0.72 if a["kind"] == "bebe" else (1.1 if a["kind"] == "reine" else 1.0)
+            cx2 = ax + INV["CW"] / 2
+            cy2 = ay + INV["CH"] / 2 + math.sin(t / 0.3 + a["cx"]) * 2
+            pygame.draw.line(scr, (215, 215, 230), (cx2, ay - 12), (cx2, cy2 - 12 * s), 1)
+            leg_col = (201, 154, 46) if a["kind"] == "reine" else (74, 66, 82)
+            for leg in (-2, -1, 1, 2):
+                pygame.draw.lines(scr, leg_col, False, [
+                    (cx2, cy2),
+                    (cx2 + leg * 10 * s, cy2 - 7 * s + math.sin(t / 0.2 + leg + a["cx"]) * 2),
+                    (cx2 + leg * 15 * s, cy2 + 8 * s)], 2)
+            body = ((217, 169, 46) if a["kind"] == "reine"
+                    else (106, 98, 114) if a["kind"] == "bebe" else (60, 52, 68))
+            pygame.draw.ellipse(scr, body, (cx2 - 13 * s, cy2 + 3 * s - 10 * s,
+                                            26 * s, 20 * s))
+            pygame.draw.circle(scr, body, (int(cx2), int(cy2 - 9 * s)), int(6 * s))
+            pygame.draw.circle(scr, (255, 90, 90),
+                               (int(cx2 - 2.5 * s), int(cy2 - 10 * s)), 2)
+            pygame.draw.circle(scr, (255, 90, 90),
+                               (int(cx2 + 2.5 * s), int(cy2 - 10 * s)), 2)
+            if a["bonus"]:
+                halo = ((230, 90, 90) if a["bonus"] == "double"
+                        else (250, 210, 80) if a["bonus"] == "triple" else (90, 176, 230))
+                pygame.draw.circle(scr, halo, (int(cx2), int(cy2)), int(21 * s), 2)
+        # gouttes de soie
+        for b in self.inv["bombs"]:
+            pygame.draw.line(scr, (215, 215, 230),
+                             (b["x"], b["y"] - 18), (b["x"], b["y"] - 5), 1)
+            pygame.draw.circle(scr, (201, 194, 214), (int(b["x"]), int(b["y"])), 4)
+        # bunkers de neige
+        by = HEIGHT - 140
+        for bk in self.inv["bunkers"]:
+            if bk["hp"] <= 0:
+                continue
+            w = 20 + bk["hp"] * 5
+            h = 8 + bk["hp"] * 2.2
+            pygame.draw.polygon(scr, (238, 243, 250), [
+                (bk["x"] - w, by + h), (bk["x"], by - h), (bk["x"] + w, by + h)])
+            if bk["hp"] < 6:
+                pygame.draw.line(scr, (130, 150, 180),
+                                 (bk["x"] - 6, by - h * 0.4), (bk["x"] + 2, by + h * 0.4), 1)
+        # boules de neige
+        for s4 in self.inv["shots"]:
+            pygame.draw.circle(scr, (246, 249, 255), (int(s4["x"]), int(s4["y"])), 4)
+        # cadeaux qui tombent
+        drop_cols = {"double": (230, 90, 90), "triple": (217, 178, 58), "shield": (90, 176, 230)}
+        for d in self.inv["drops"]:
+            ddx, ddy = int(d["x"]), int(d["y"])
+            pygame.draw.rect(scr, drop_cols.get(d["kind"], (217, 178, 58)),
+                             (ddx - 10, ddy - 8, 20, 16))
+            pygame.draw.rect(scr, (255, 255, 255), (ddx - 2, ddy - 8, 4, 16))
+            pygame.draw.rect(scr, (255, 255, 255), (ddx - 10, ddy - 2, 20, 4))
+        # bonhomme de neige lanceur
+        px2 = self.inv["p"]["x"]
+        py2 = HEIGHT - 58
+        blink = self.inv["hurt_t"] > 0 and int(t * 10) % 2 == 0
+        if not blink:
+            pygame.draw.rect(scr, (138, 133, 120), (px2 - 4, py2 - 48, 8, 16))
+            pygame.draw.circle(scr, (242, 245, 250), (int(px2), int(py2)), 16)
+            pygame.draw.circle(scr, (242, 245, 250), (int(px2), int(py2 - 22)), 11)
+            pygame.draw.rect(scr, (192, 57, 43), (px2 - 9, py2 - 28, 18, 4))
+            pygame.draw.circle(scr, (192, 57, 43), (int(px2), int(py2 - 27)), 9)
+            pygame.draw.circle(scr, (32, 36, 44), (int(px2 - 4), int(py2 - 24)), 2)
+            pygame.draw.circle(scr, (32, 36, 44), (int(px2 + 4), int(py2 - 24)), 2)
+            pygame.draw.polygon(scr, (224, 138, 58), [
+                (px2, py2 - 21), (px2 + 9, py2 - 19), (px2, py2 - 17)])
+        if self.inv["shield"]:
+            pygame.draw.circle(scr, (90, 176, 230),
+                               (int(px2), int(py2 - 16)),
+                               int(36 + math.sin(t * 6.6) * 2), 3)
+        # HUD : coeurs, toiles restantes, bonus actifs
+        for i in range(3):
+            self.plat_heart(26 + i * 26, 62, 18, i < self.inv["hearts"])
+        ts = self.font_small.render("Toiles : " + str(self.inv["left"]) + "/"
+                                    + str(INV["ROWS"] * INV["COLS"]), True, (240, 232, 216))
+        scr.blit(ts, (100, 56))
+        bonus_txt = ""
+        if self.inv["gun"] == 1:
+            bonus_txt = "Tir double (E)"
+        elif self.inv["gun"] == 2:
+            bonus_txt = "Tir triple (E)"
+        if self.inv["shield"]:
+            bonus_txt += ("  \u00b7  " if bonus_txt else "") + "Bouclier !"
+        if bonus_txt:
+            ts = self.font_small.render(bonus_txt, True, (250, 210, 80))
+            scr.blit(ts, (WIDTH - ts.get_width() - 14, 56))
+        if self.state == "invwin":
+            k = min(1.0, self.inv_win_t / 0.5)
+            ov = pygame.Surface((VIEW_W, VIEW_H), pygame.SRCALPHA)
+            ov.fill((8, 7, 12, int(140 * k)))
+            scr.blit(ov, (0, 0))
+            ctxt("Bravo ! La toile est d\u00e9chir\u00e9e...", self.font_play,
+                 (250, 210, 80), HEIGHT // 2 - 96)
+            ctxt("L'araign\u00e9e, dehors, a l\u00e2ch\u00e9 un INDICE pour l'enqu\u00eate !",
+                 self.font_med, (240, 232, 216), HEIGHT // 2 - 16)
+            ctxt("INDICE : sa toile accroche des bulles... au GRENIER,", self.font_clue,
+                 (250, 210, 80), HEIGHT // 2 + 46)
+            ctxt("c\u00f4t\u00e9 l'AQUARIUM !", self.font_clue,
+                 (250, 210, 80), HEIGHT // 2 + 78)
+            ctxt("(J pour le journal \u00b7 E : continuer)", self.font_small,
+                 (154, 148, 168), HEIGHT // 2 + 118)
 
     def update_ark(self, keys):
         if self.state != "ark":
@@ -2272,6 +2664,9 @@ class Game:
         if self.state in ("arkintro", "ark", "arkwin"):
             self.draw_ark(t)
             return
+        if self.state in ("invintro", "inv", "invwin"):
+            self.draw_inv(t)
+            return
         # le monde est rendu hors écran, puis SEULE LA PIÈCE COURANTE est
         # affichée, agrandie pour remplir la zone de vue (une pièce = un écran)
         self.update_room()
@@ -2466,11 +2861,14 @@ class Game:
             self.banner = ("Mini-carte affichée (M pour la masquer)"
                            if self.show_map else "Mini-carte masquée (M pour l'afficher)")
             return
-        if self.state in ("platintro", "plat", "arkintro", "ark"):
+        if self.state in ("platintro", "plat", "arkintro", "ark",
+                          "invintro", "inv"):
             if k == pygame.K_r:
                 self.reset()
             if self.state == "ark" and k in (pygame.K_SPACE, pygame.K_e, pygame.K_b, pygame.K_RETURN):
                 self.shoot_ark()
+            if self.state == "inv" and k in (pygame.K_SPACE, pygame.K_e, pygame.K_b, pygame.K_RETURN):
+                self.shoot_inv()
             return
         if self.state == "platwin":
             if k == pygame.K_r:
@@ -2483,6 +2881,12 @@ class Game:
                 self.reset()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_ark()
+            return
+        if self.state == "invwin":
+            if k == pygame.K_r:
+                self.reset()
+            elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
+                self.finish_inv()
             return
         if self.state == "ark":
             if k == pygame.K_r:
@@ -2567,6 +2971,17 @@ class Game:
                 self.ark_win_t += dt
                 if self.ark_win_t > 9.0:
                     self.finish_ark()
+            elif self.state == "invintro":
+                self.inv_intro_t += dt
+                if self.inv_intro_t > 3.2:
+                    self.init_inv()
+                    self.state = "inv"
+            elif self.state == "inv":
+                self.update_inv(pygame.key.get_pressed())
+            elif self.state == "invwin":
+                self.inv_win_t += dt
+                if self.inv_win_t > 9.0:
+                    self.finish_inv()
             dx = dy = 0
             if self.state == "play":
                 keys = pygame.key.get_pressed()

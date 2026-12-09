@@ -31,6 +31,7 @@ globalThis.__G = {
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
   CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
+  INV, INV_BONUS, inv, initInv, updateInv, shootInv, hitAlien, hitPlayer, startInvIntro, finishInv,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -256,17 +257,66 @@ assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS bou
 assert(so.x === 10 * 32 + 16 && so.y === 15 * 32 + 16, "la souris est rentree chez elle");
 so.scares = 0; so.fleeT = 0;
 
-// animaux farceurs : l'araignee du grenier chassee au balai (3 coups -> deguerpit)
+// ---- niveau bonus araignee : 1er coup de balai -> toile qui se tisse -> space invaders
 const ar = G.CRITTERS.find(c => c.key === "araignee");
 assert(G.CRITTERS.length === 3 && ar && ar.floor === 2, "3 animaux farceurs, araignee au grenier");
 assert(!ar.gone && ar.scares === 0, "araignee presente au debut");
 G.game.floor = 2;
-for (let hit = 1; hit <= 3; hit++) {
+ar.x = 10 * 32 + 16; ar.y = 3 * 32 + 16; ar.fleeT = 0;
+G.game.player.x = ar.x - 20; G.game.player.y = ar.y - 10;
+G.handleKey("KeyE");
+assert(ar.scares === 1 && G.game.state === "invintro", "1er coup de balai sur l'araignee -> la toile se tisse (invintro)");
+ar.fleeT = 0;
+G.inv.introT = 2.0;
+G.initInv();
+G.game.state = "inv"; // (la boucle passe invintro -> inv apres 3.2 s)
+assert(G.inv.aliens.length === 32 && G.inv.left === 32 && G.inv.hearts === 3,
+       "toile de 32 araignees (reine, araignees, bebes), 3 coeurs");
+assert(Object.keys(G.INV_BONUS).length === 3, "3 cadeaux bonus caches dans la toile");
+// toucher une araignee porteuse -> cadeau qui tombe
+const ali = G.inv.aliens.find(a => a.bonus === "double");
+assert(G.hitAlien(ali, "test") && G.inv.left === 31 && G.inv.drops.length === 1,
+       "araignee touchee -> un cadeau se détaché de la toile");
+// attraper le cadeau -> tir double
+G.inv.drops[0].x = G.inv.p.x; G.inv.drops[0].y = 704 - 58;
+G.updateInv();
+assert(G.inv.gun === 1 && G.inv.gunT > 0, "cadeau rouge attrape -> tir double 12 s");
+// tir double = 2 boules de neige
+G.inv.cool = 0;
+const beforeShots = G.inv.shots.length;
+G.shootInv();
+assert(G.inv.shots.length === beforeShots + 2, "tir double : 2 boules de neige");
+// bouclier absorbe une goutte de soie, sinon un coeur en moins
+G.inv.shield = true; G.inv.shieldT = 600;
+G.inv.bombs.push({ x: G.inv.p.x, y: 704 - 60 });
+G.updateInv();
+assert(!G.inv.shield && G.inv.hearts === 3, "bouclier absorbe la goutte de soie");
+G.inv.bombs.push({ x: G.inv.p.x, y: 704 - 60 });
+G.updateInv();
+assert(G.inv.hearts === 2, "sans bouclier : un coeur en moins");
+// invasion : 0 coeur -> la toile recommence (32 araignees)
+G.inv.hurtT = 0; G.inv.hearts = 1;
+G.hitPlayer();
+assert(G.inv.hearts === 3 && G.inv.left === 32, "0 coeur -> l'araignee rit, la toile recommence");
+// bord d'ecran : rebond + descente vers le sol
+G.inv.fx = 999;
+G.updateInv();
+assert(G.inv.dir === -1 && G.inv.fy > 0, "la toile rebondit au bord et descend");
+// victoire
+G.inv.aliens = []; G.inv.left = 0;
+G.updateInv();
+assert(G.game.state === "invwin", "toile entierement dechieree -> invwin");
+G.finishInv();
+assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS toiles")),
+       "indice de l'araignee ajoute au journal, retour a l'enquete");
+assert(ar.x === 10 * 32 + 16 && ar.y === 3 * 32 + 16, "l'araignee est rentree chez elle");
+// coups de balai 2 et 3 : cette fois elle deguerpit simplement
+ar.scares = 1; ar.fleeT = 0;
+for (let hit = 2; hit <= 3; hit++) {
   ar.x = 10 * 32 + 16; ar.y = 3 * 32 + 16; ar.fleeT = 0;
   G.game.player.x = ar.x - 20; G.game.player.y = ar.y - 10;
   G.handleKey("KeyE");
-  assert(ar.scares === hit && G.game.state === "play", "araignee effrayee (coup " + hit + "), pas de dialogue");
-  if (hit < 3) assert(ar.fleeT > 0, "l'araignee decanille");
+  assert(ar.scares === hit && G.game.state === "play", "araignee effrayee (coup " + hit + "), pas d'invasion");
 }
 assert(ar.gone === true, "apres 3 coups de balai, l'araignee deguerpit");
 G.game.floor = 0;

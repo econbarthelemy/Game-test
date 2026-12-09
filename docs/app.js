@@ -201,6 +201,7 @@ function chaseCritter() {
     if (c.scares >= 3) c.gone = true;
     if (c.key === "chat" && c.scares === 1) startPlatIntro();
     if (c.key === "souris" && c.scares === 1) startArkIntro();
+    if (c.key === "araignee" && c.scares === 1) startInvIntro();
     return true;
   }
   return false;
@@ -2062,6 +2063,7 @@ function reset() {
   resetCritters();
   plat.introT = 0; plat.winT = 0;
   ark.introT = 0; ark.winT = 0;
+  inv.introT = 0; inv.winT = 0;
   game.journal = [];
   game.heard = new Set();
   game.state = "play";
@@ -2225,9 +2227,11 @@ function handleKey(code) {
     return;
   }
   if (game.state === "platintro" || game.state === "plat" ||
-      game.state === "arkintro" || game.state === "ark") {
+      game.state === "arkintro" || game.state === "ark" ||
+      game.state === "invintro" || game.state === "inv") {
     if (code === "KeyR") reset();
     if (game.state === "ark" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootArk();
+    if (game.state === "inv" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootInv();
     return;
   }
   if (game.state === "platwin") {
@@ -2238,6 +2242,11 @@ function handleKey(code) {
   if (game.state === "arkwin") {
     if (code === "KeyR") reset();
     else if (["Space", "KeyE", "Enter"].includes(code)) finishArk();
+    return;
+  }
+  if (game.state === "invwin") {
+    if (code === "KeyR") reset();
+    else if (["Space", "KeyE", "Enter"].includes(code)) finishInv();
     return;
   }
   if (game.state === "ark") {
@@ -2329,6 +2338,7 @@ if (typeof canvas.addEventListener === "function") {
     }
     if (game.state === "platwin") { finishPlat(); return; }
     if (game.state === "arkwin") { finishArk(); return; }
+    if (game.state === "invwin") { finishInv(); return; }
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId;
     const r = canvas.getBoundingClientRect();
@@ -3033,6 +3043,381 @@ function drawArk(t) {
   }
 }
 
+// ------------------------------------- niveau bonus \u00ab araign\u00e9e \u00bb (invasion)
+// Premier coup de balai sur l'araign\u00e9e : elle tisse sa toile -> niveau type
+// Space Invaders de No\u00ebl. Un bonhomme de neige lanceur d\u00e9fend le grenier
+// contre des araign\u00e9es qui descendent ; cadeaux qui tombent :
+// rouge = tir double, or = tir triple, bleu = bouclier. L'indice est pour
+// l'enqu\u00eate.
+
+const INV = {
+  ROWS: 4, COLS: 8, CW: 56, CH: 34, GX: 8, GY: 14, TOP: 110, LEFT: 228,
+  LINE: HEIGHT - 170,
+};
+const INV_BONUS = { "0,2": "double", "0,5": "triple", "1,4": "shield" };
+const inv = {
+  p: null, aliens: [], shots: [], bombs: [], drops: [], bunkers: [],
+  left: 0, fx: 0, fy: 0, dir: 1, hearts: 3,
+  gun: 0, gunT: 0, shield: false, shieldT: 0, cool: 0, hurtT: 0,
+  introT: 0, winT: 0,
+};
+function startInvIntro() {
+  game.state = "invintro";
+  inv.introT = 0;
+  game.banner = "";
+}
+function initInv() {
+  inv.aliens = [];
+  for (let r = 0; r < INV.ROWS; r++) {
+    for (let c = 0; c < INV.COLS; c++) {
+      const kind = r === 0 ? "reine" : (r < 3 ? "araignee" : "bebe");
+      inv.aliens.push({ cx: c, cy: r, kind, alive: true, bonus: INV_BONUS[r + "," + c] || null });
+    }
+  }
+  inv.left = inv.aliens.length;
+  inv.p = { x: WIDTH / 2, w: 46 };
+  inv.fx = 0; inv.fy = 0; inv.dir = 1;
+  inv.shots = []; inv.bombs = []; inv.drops = [];
+  inv.bunkers = [{ x: 180, hp: 6 }, { x: WIDTH / 2, hp: 6 }, { x: WIDTH - 180, hp: 6 }];
+  inv.hearts = 3; inv.gun = 0; inv.gunT = 0; inv.shield = false; inv.shieldT = 0;
+  inv.cool = 0; inv.hurtT = 0;
+  game.banner = "Eclatez les toiles ! Rouge = tir double, or = tir triple, bleu = bouclier.";
+}
+function alienXY(a) {
+  return [INV.LEFT + inv.fx + a.cx * (INV.CW + INV.GX),
+          INV.TOP + inv.fy + a.cy * (INV.CH + INV.GY)];
+}
+function shootInv() {
+  if (inv.cool > 0) return;
+  inv.cool = 18;
+  const py = HEIGHT - 78;
+  if (inv.gun === 0) {
+    inv.shots.push({ x: inv.p.x, y: py, vx: 0 });
+  } else if (inv.gun === 1) {
+    inv.shots.push({ x: inv.p.x - 12, y: py, vx: 0 });
+    inv.shots.push({ x: inv.p.x + 12, y: py, vx: 0 });
+  } else {
+    inv.shots.push({ x: inv.p.x, y: py, vx: 0 });
+    inv.shots.push({ x: inv.p.x - 14, y: py + 6, vx: -1.6 });
+    inv.shots.push({ x: inv.p.x + 14, y: py + 6, vx: 1.6 });
+  }
+}
+function hitAlien(a, src) {
+  if (!a.alive) return false;
+  a.alive = false;
+  inv.left--;
+  if (a.bonus) {
+    const [ax, ay] = alienXY(a);
+    inv.drops.push({ x: ax + INV.CW / 2, y: ay + INV.CH / 2, kind: a.bonus });
+  }
+  return true;
+}
+function hitPlayer() {
+  if (inv.hurtT > 0) return;
+  inv.hurtT = 1.2;
+  inv.hearts--;
+  if (inv.hearts <= 0) {
+    initInv();
+    game.banner = "L'araign\u00e9e rit ! On recommence...";
+  } else {
+    game.banner = "Aie ! Encore " + inv.hearts + " coeur" + (inv.hearts > 1 ? "s" : "") + " !";
+  }
+}
+function updateInv() {
+  if (game.state !== "inv") return;
+  // bonhomme de neige lanceur
+  const [dx] = moveAxes();
+  inv.p.x = Math.max(26 + inv.p.w / 2, Math.min(inv.p.x + dx * 5, WIDTH - 26 - inv.p.w / 2));
+  if (inv.cool > 0) inv.cool--;
+  if (inv.gunT > 0) { inv.gunT--; if (inv.gunT === 0) inv.gun = 0; }
+  if (inv.shieldT > 0) { inv.shieldT--; if (inv.shieldT === 0) inv.shield = false; }
+  if (inv.hurtT > 0) inv.hurtT -= 1 / 60;
+  // la toile avance et descend
+  const speed = 0.45 + (1 - inv.left / (INV.ROWS * INV.COLS)) * 2.6;
+  inv.fx += inv.dir * speed;
+  const minX = INV.LEFT + inv.fx, maxX = minX + (INV.COLS - 1) * (INV.CW + INV.GX) + INV.CW;
+  if (minX < 24 || maxX > WIDTH - 24) { inv.dir *= -1; inv.fy += 16; }
+  // invasion : la toile touche le sol -> repoussee et un coeur en moins
+  for (const a of inv.aliens) {
+    if (!a.alive) continue;
+    const [, ay] = alienXY(a);
+    if (ay + INV.CH > INV.LINE) { inv.fy = 0; hitPlayer(); break; }
+  }
+  // les araignees lachent des gouttes de soie
+  if (Math.random() < 0.012 + (1 - inv.left / (INV.ROWS * INV.COLS)) * 0.02) {
+    const alive = inv.aliens.filter(a => a.alive);
+    if (alive.length) {
+      const a = alive[Math.floor(Math.random() * alive.length)];
+      const [ax, ay] = alienXY(a);
+      inv.bombs.push({ x: ax + INV.CW / 2, y: ay + INV.CH });
+    }
+  }
+  // boules de neige
+  for (const s of inv.shots.slice()) {
+    s.x += s.vx; s.y -= 8;
+    if (s.y < 60 || s.x < 0 || s.x > WIDTH) { inv.shots.splice(inv.shots.indexOf(s), 1); continue; }
+    for (const a of inv.aliens) {
+      if (!a.alive) continue;
+      const [ax, ay] = alienXY(a);
+      if (s.x >= ax - 3 && s.x <= ax + INV.CW + 3 && s.y >= ay - 3 && s.y <= ay + INV.CH + 3) {
+        hitAlien(a, "shot");
+        inv.shots.splice(inv.shots.indexOf(s), 1);
+        break;
+      }
+    }
+  }
+  // gouttes de soie -> bunkers de neige / bonhomme de neige
+  const BY = HEIGHT - 140;
+  for (const b of inv.bombs.slice()) {
+    b.y += 3.2 + (1 - inv.left / (INV.ROWS * INV.COLS));
+    if (b.y > HEIGHT + 10) { inv.bombs.splice(inv.bombs.indexOf(b), 1); continue; }
+    let blocked = false;
+    for (const bk of inv.bunkers) {
+      if (bk.hp <= 0) continue;
+      const w = 20 + bk.hp * 5, h = 8 + bk.hp * 2.2;
+      if (Math.abs(b.x - bk.x) < w && b.y > BY - h && b.y < BY + h) {
+        bk.hp--; blocked = true; break;
+      }
+    }
+    if (blocked) { inv.bombs.splice(inv.bombs.indexOf(b), 1); continue; }
+    if (inv.hurtT <= 0 && Math.abs(b.x - inv.p.x) < inv.p.w / 2 + 6 &&
+        b.y > HEIGHT - 92 && b.y < HEIGHT - 40) {
+      if (inv.shield) { inv.shield = false; inv.shieldT = 0; }
+      else hitPlayer();
+      inv.bombs.splice(inv.bombs.indexOf(b), 1);
+    }
+  }
+  // cadeaux qui tombent -> attrapes par le bonhomme de neige
+  for (const d of inv.drops.slice()) {
+    d.y += 2.2;
+    if (d.y > HEIGHT + 20) { inv.drops.splice(inv.drops.indexOf(d), 1); continue; }
+    if (Math.abs(d.x - inv.p.x) < inv.p.w / 2 + 14 && Math.abs(d.y - (HEIGHT - 58)) < 22) {
+      if (d.kind === "double") { inv.gun = 1; inv.gunT = 720; }
+      else if (d.kind === "triple") { inv.gun = 2; inv.gunT = 720; }
+      else if (d.kind === "shield") { inv.shield = true; inv.shieldT = 720; }
+      inv.drops.splice(inv.drops.indexOf(d), 1);
+      game.banner = d.kind === "double" ? "Tir double !"
+                  : d.kind === "triple" ? "Tir triple !" : "Bouclier !";
+    }
+  }
+  // victoire : toile entierement deecharree
+  if (inv.left <= 0) { game.state = "invwin"; inv.winT = 0; }
+}
+function finishInv() {
+  game.state = "play";
+  game.banner = "Indice bonus not\u00e9 au journal (J) !";
+  game.journal.push("[BONUS toiles] L'araign\u00e9e, dehors, tisse sa toile au GRENIER : des bulles d'AQUARIUM s'y accrochent !");
+  const ar = CRITTERS.find(c => c.key === "araignee");
+  ar.x = ar.home[0] * TILE + 16; ar.y = ar.home[1] * TILE + 16;
+  ar.fleeT = 0.8; ar.fleeDx = 1; ar.fleeDy = 0;
+  game.player.x = ar.x - 44; game.player.y = ar.y - 6;
+  game.cam = null; game.camFloor = -1;
+}
+function drawInv(t) {
+  const g = ctx;
+  if (game.state === "invintro") {
+    // transition surprise : la toile se tisse sur l'ecran
+    g.fillStyle = "#0b0912"; g.fillRect(0, 0, WIDTH, HEIGHT);
+    const k = Math.min(1, inv.introT / 2.4);
+    const cx = WIDTH / 2, cy = HEIGHT / 2;
+    g.strokeStyle = "rgba(235,235,245,0.8)"; g.lineWidth = 1.5;
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      g.beginPath(); g.moveTo(cx, cy);
+      g.lineTo(cx + Math.cos(a) * 700 * k, cy + Math.sin(a) * 700 * k); g.stroke();
+    }
+    for (let s2 = 1; s2 <= 7; s2++) {
+      const rr = 90 * s2 * k;
+      if (rr < 8) continue;
+      g.beginPath();
+      for (let i = 0; i <= 16; i++) {
+        const a = i * Math.PI / 8;
+        const r2 = rr * (0.86 + 0.14 * (i % 2));
+        const px = cx + Math.cos(a) * r2, py = cy + Math.sin(a) * r2 * 0.9;
+        if (i) g.lineTo(px, py); else g.moveTo(px, py);
+      }
+      g.closePath(); g.stroke();
+    }
+    g.lineWidth = 1;
+    // petite araignee qui descend au centre
+    const sy = cy - 120 + 130 * k;
+    g.strokeStyle = "#c9c2d6";
+    g.beginPath(); g.moveTo(cx, cy - 150); g.lineTo(cx, sy - 9); g.stroke();
+    g.fillStyle = "#2c2430";
+    g.beginPath(); g.ellipse(cx, sy, 12, 9, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx, sy - 10, 5.5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#4a4252"; g.lineWidth = 2;
+    for (const s3 of [-2, -1, 1, 2]) {
+      g.beginPath(); g.moveTo(cx, sy);
+      g.lineTo(cx + s3 * 10, sy - 7 + Math.abs(s3));
+      g.lineTo(cx + s3 * 16, sy + 8); g.stroke();
+    }
+    g.lineWidth = 1;
+    g.textAlign = "center";
+    g.font = "bold 40px Georgia, 'Times New Roman', serif";
+    g.fillStyle = "#e8e2f0";
+    g.fillText("L'araign\u00e9e n'a pas aim\u00e9 le balai !", cx, cy - 190);
+    g.font = "bold 22px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#cfc8dc";
+    g.fillText("Elle tisse sa toile sur tout le grenier...", cx, cy + 190);
+    g.font = "bold 19px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#a89fbc";
+    g.fillText("Eclatez les toiles ! Cadeaux : rouge = tir double (E), or = tir triple, bleu = bouclier.", cx, cy + 226);
+    g.fillText("Ne laissez pas les araign\u00e9es descendre jusqu'au sol !", cx, cy + 254);
+    g.textAlign = "left";
+    return;
+  }
+  // grenier : bois sombre, poutres, guirlande, coin de toile
+  const sky = g.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, "#171019"); sky.addColorStop(1, "#261b14");
+  g.fillStyle = sky; g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.fillStyle = "#2c2018";
+  g.fillRect(0, 0, WIDTH, 24); g.fillRect(0, 86, WIDTH, 10);
+  g.fillStyle = "rgba(0,0,0,0.28)";
+  for (let x = 40; x < WIDTH; x += 160) g.fillRect(x, 24, 10, 62);
+  const fest = ["#e65a5a", "#3aa050", "#fad250"];
+  for (let x = 10, i = 0; x < WIDTH; x += 46, i++) {
+    g.fillStyle = fest[i % 3];
+    g.beginPath(); g.arc(x, 40 + Math.sin(x / 90) * 6, 4, 0, Math.PI * 2); g.fill();
+  }
+  g.strokeStyle = "rgba(220,220,235,0.22)";
+  for (let i = 1; i <= 4; i++) {
+    g.beginPath(); g.arc(0, 0, i * 46, 0, Math.PI / 2); g.stroke();
+  }
+  for (let i = 0; i < 26; i++) {
+    const px = (Math.sin(i * 71.3) * 0.5 + 0.5) * WIDTH;
+    const py = (Math.sin(i * 37.7) * 0.5 + 0.5) * HEIGHT;
+    g.fillStyle = "rgba(255,240,210," + (0.08 + 0.14 * Math.abs(Math.sin(t / 900 + i))) + ")";
+    g.fillRect(px, py, 2, 2);
+  }
+  // araignees de la toile
+  for (const a of inv.aliens) {
+    if (!a.alive) continue;
+    const [ax, ay] = alienXY(a);
+    const s = a.kind === "bebe" ? 0.72 : a.kind === "reine" ? 1.1 : 1;
+    const cx2 = ax + INV.CW / 2, cy2 = ay + INV.CH / 2 + Math.sin(t / 300 + a.cx) * 2;
+    g.strokeStyle = "rgba(230,230,240,0.45)";
+    g.beginPath(); g.moveTo(cx2, ay - 12); g.lineTo(cx2, cy2 - 12 * s); g.stroke();
+    g.strokeStyle = a.kind === "reine" ? "#c99a2e" : "#4a4252";
+    g.lineWidth = 2;
+    for (const leg of [-2, -1, 1, 2]) {
+      g.beginPath(); g.moveTo(cx2, cy2);
+      g.lineTo(cx2 + leg * 10 * s, cy2 - 7 * s + Math.sin(t / 200 + leg + a.cx) * 2);
+      g.lineTo(cx2 + leg * 15 * s, cy2 + 8 * s); g.stroke();
+    }
+    g.lineWidth = 1;
+    g.fillStyle = a.kind === "reine" ? "#d9a92e" : a.kind === "bebe" ? "#6a6272" : "#3c3444";
+    g.beginPath(); g.ellipse(cx2, cy2 + 3 * s, 13 * s, 10 * s, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx2, cy2 - 9 * s, 6 * s, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ff5a5a";
+    g.beginPath(); g.arc(cx2 - 2.5 * s, cy2 - 10 * s, 1.6, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx2 + 2.5 * s, cy2 - 10 * s, 1.6, 0, Math.PI * 2); g.fill();
+    if (a.bonus) {
+      g.strokeStyle = a.bonus === "double" ? "#e65a5a" : a.bonus === "triple" ? "#fad250" : "#5ab0e6";
+      g.lineWidth = 2;
+      g.beginPath(); g.arc(cx2, cy2, 21 * s, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 1;
+    }
+  }
+  // gouttes de soie
+  for (const b of inv.bombs) {
+    g.strokeStyle = "rgba(230,230,240,0.55)";
+    g.beginPath(); g.moveTo(b.x, b.y - 18); g.lineTo(b.x, b.y - 5); g.stroke();
+    g.fillStyle = "#c9c2d6";
+    g.beginPath(); g.arc(b.x, b.y, 4, 0, Math.PI * 2); g.fill();
+  }
+  // bunkers de neige
+  const BY = HEIGHT - 140;
+  for (const bk of inv.bunkers) {
+    if (bk.hp <= 0) continue;
+    const w = 20 + bk.hp * 5, h = 8 + bk.hp * 2.2;
+    g.fillStyle = "#eef3fa";
+    g.beginPath();
+    g.moveTo(bk.x - w, BY + h);
+    g.quadraticCurveTo(bk.x, BY - h, bk.x + w, BY + h);
+    g.closePath(); g.fill();
+    if (bk.hp < 6) {
+      g.strokeStyle = "rgba(130,150,180,0.7)";
+      g.beginPath(); g.moveTo(bk.x - 6, BY - h * 0.4); g.lineTo(bk.x + 2, BY + h * 0.4); g.stroke();
+    }
+  }
+  // boules de neige
+  for (const s4 of inv.shots) {
+    g.fillStyle = "#f6f9ff";
+    g.beginPath(); g.arc(s4.x, s4.y, 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(246,249,255,0.4)";
+    g.beginPath(); g.arc(s4.x - s4.vx, s4.y + 8, 2.5, 0, Math.PI * 2); g.fill();
+  }
+  // cadeaux qui tombent
+  const dropCols = { double: "#e65a5a", triple: "#d9b23a", shield: "#5ab0e6" };
+  for (const d of inv.drops) {
+    g.fillStyle = dropCols[d.kind] || "#d9b23a";
+    g.fillRect(d.x - 10, d.y - 8, 20, 16);
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.fillRect(d.x - 2, d.y - 8, 4, 16);
+    g.fillRect(d.x - 10, d.y - 2, 20, 4);
+  }
+  // bonhomme de neige lanceur
+  const px2 = inv.p.x, py2 = HEIGHT - 58;
+  if (!(inv.hurtT > 0 && Math.floor(t / 90) % 2)) {
+    g.fillStyle = "#8a8578";
+    g.fillRect(px2 - 4, py2 - 48, 8, 16);
+    g.fillStyle = "#f2f5fa";
+    g.beginPath(); g.arc(px2, py2, 16, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(px2, py2 - 22, 11, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#c0392b";
+    g.beginPath(); g.arc(px2, py2 - 27, 9, Math.PI, 0); g.fill();
+    g.fillRect(px2 - 9, py2 - 28, 18, 4);
+    g.fillStyle = "#20242c";
+    g.beginPath(); g.arc(px2 - 4, py2 - 24, 1.8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(px2 + 4, py2 - 24, 1.8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#e08a3a";
+    g.beginPath();
+    g.moveTo(px2, py2 - 21); g.lineTo(px2 + 9, py2 - 19); g.lineTo(px2, py2 - 17);
+    g.closePath(); g.fill();
+  }
+  if (inv.shield) {
+    g.strokeStyle = "rgba(90,176,230,0.85)"; g.lineWidth = 3;
+    g.beginPath(); g.arc(px2, py2 - 16, 36 + Math.sin(t / 150) * 2, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 1;
+  }
+  // HUD : coeurs, toiles restantes, bonus actifs
+  for (let i = 0; i < 3; i++) platHeart(g, 26 + i * 26, 62, 18, i < inv.hearts);
+  g.font = "bold 15px ui-monospace, Menlo, monospace";
+  g.textAlign = "left";
+  g.fillStyle = "#f0e8d8";
+  g.fillText("Toiles : " + inv.left + "/" + (INV.ROWS * INV.COLS), 100, 68);
+  let bonusTxt = "";
+  if (inv.gun === 1) bonusTxt = "Tir double (E)";
+  else if (inv.gun === 2) bonusTxt = "Tir triple (E)";
+  if (inv.shield) bonusTxt += (bonusTxt ? "  \u00b7  " : "") + "Bouclier !";
+  if (bonusTxt) {
+    g.textAlign = "right"; g.fillStyle = "#fad250";
+    g.fillText(bonusTxt, WIDTH - 14, 68);
+  }
+  g.textAlign = "left";
+  if (game.state === "invwin") {
+    const k = Math.min(1, inv.winT / 0.5);
+    g.fillStyle = "rgba(8,7,12," + 0.55 * k + ")";
+    g.fillRect(0, 0, WIDTH, HEIGHT);
+    g.textAlign = "center";
+    g.font = "bold 42px Georgia, serif";
+    g.fillStyle = "#fad250";
+    g.fillText("Bravo ! La toile est d\u00e9chir\u00e9e...", WIDTH / 2, HEIGHT / 2 - 64 - (1 - k) * 30);
+    g.font = "bold 21px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#f0e8d8";
+    g.fillText("L'araign\u00e9e, dehors, a l\u00e2ch\u00e9 un INDICE pour l'enqu\u00eate !", WIDTH / 2, HEIGHT / 2 - 6);
+    g.font = "bold 26px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#fad250";
+    g.fillText("INDICE : sa toile accroche des bulles... au GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
+    g.fillText("c\u00f4t\u00e9 l'AQUARIUM !", WIDTH / 2, HEIGHT / 2 + 96);
+    g.font = "bold 17px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#9a94a8";
+    g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
+    g.textAlign = "left";
+  }
+}
+
 // ------------------------------------------------------------- boucle
 
 function drawSuspects() {
@@ -3082,7 +3467,7 @@ function drawHud() {
   ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
-  ctx.fillText("v23", VIEW_W - 10, 14);
+  ctx.fillText("v24", VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
   ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                VIEW_W - 12, 28);
@@ -3128,6 +3513,7 @@ function draw() {
   if (game.state === "intro") { drawIntro(t); return; }
   if (game.state === "platintro" || game.state === "plat" || game.state === "platwin") { drawPlat(t); return; }
   if (game.state === "arkintro" || game.state === "ark" || game.state === "arkwin") { drawArk(t); return; }
+  if (game.state === "invintro" || game.state === "inv" || game.state === "invwin") { drawInv(t); return; }
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   updateRoom();
   if (!game.room) {
@@ -3234,6 +3620,14 @@ function loop() {
   } else if (game.state === "arkwin") {
     ark.winT += 1 / 60;
     if (ark.winT > 9.0) finishArk();
+  } else if (game.state === "invintro") {
+    inv.introT += 1 / 60;
+    if (inv.introT > 3.2) { initInv(); game.state = "inv"; }
+  } else if (game.state === "inv") {
+    updateInv();
+  } else if (game.state === "invwin") {
+    inv.winT += 1 / 60;
+    if (inv.winT > 9.0) finishInv();
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);

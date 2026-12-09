@@ -108,6 +108,22 @@ renvoyez la **boule de Noël** pour casser les **72 briques-colis**. Des
 la souris, dehors, lâche un **indice bonus** affiché en grand et noté au
 journal. Disponible dans les deux moteurs (web et pygame).
 
+**Niveau bonus secret « araignée » (space invaders)** : donnez un **premier
+coup de balai à l'araignée** du grenier et elle n'a pas du tout aimé :
+une **toile se tisse sur tout l'écran** (transition surprise) → place à un
+niveau type **Space Invaders** : un **bonhomme de neige lanceur** défend le
+grenier contre une **toile de 32 araignées** (reine dorée, araignées,
+bébés) qui descend par vagues. Déplacez-vous (flèches / joystick) et tirez
+des **boules de neige** (E / Espace / B ou bouton Balai). Des **cadeaux
+qui tombent** offrent des bonus : **rouge = tir double**, **or = tir
+triple**, **bleu = bouclier** (absorbe une goutte de soie). Les
+gouttes de soie sont freinées par **3 bunkers de neige** ; si une goutte
+touche le bonhomme de neige ou si la toile touche le sol, c'est **un cœur
+en moins** (0 cœur → l'araignée rit et la toile recommence). Toile
+entièrement déchirée → l'araignée, dehors, lâche un **indice bonus**
+affiché en grand et noté au journal. Disponible dans les deux moteurs
+(web et pygame).
+
 6 suspects, 6 indices, 3 étages (rez-de-chaussée, 1er étage, grenier).
 Recoupez les témoignages avec les indices, puis désignez le lieu où se
 cachent les poissons. Une mauvaise déduction termine la partie.
@@ -119,7 +135,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=23
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=24
 ```
 
 Sur iPhone :
@@ -133,7 +149,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal / Déduire) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=23`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=24`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
@@ -153,7 +169,7 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 108 assertions (titre/intro, logique, escalier, animaux, bonus, BFS)
+node test_web.js           # 118 assertions (titre/intro, logique, escalier, animaux, bonus, BFS)
 node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py
