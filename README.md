@@ -93,6 +93,20 @@ côté, guirlandes, sapin, cheminée, neige…
 - **Personnages améliorés** : contours, modelé du visage, joues, reflets dans
   les yeux, bonnet à pompon, ombre portée douce.
 
+### Design plus réaliste & étage des chambres (v30)
+
+- **Boiseries (wainscoting)** : le bas de tous les murs est désormais habillé de
+  lambris sombres avec moulure haute, panneau creusé et plinthe — le damask ne
+  subsiste que sur la partie haute du mur, comme dans une vraie demeure.
+- **Lits remodelés** : pieds de bois, cadre, tête de lit, matelas en dégradé,
+  couverture avec revers et pli, oreiller blanc ombré.
+- **Canapé remodelé** : caisse, modelé du tissu, deux coussins séparés,
+  accoudoirs et plaid — plus proche d'un vrai mobilier.
+- **1er étage refait : 4 chambres lisibles** (Chambre 1, 2, 3, 4) autour d'un
+  **grand palier central** avec grand tapis, tableaux et console. Chaque chambre
+  a son lit, son bureau ou table de nuit, son tapis et ses objets ; les 4 portes
+  ouvrent toutes sur le palier.
+
 ### Vue d'ensemble & panneau latéral
 
 - **Tout l'étage tient à l'écran** (dézoom complet) : la maison, la cour et le
@@ -194,7 +208,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=29
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=30
 ```
 
 Sur iPhone :
@@ -208,7 +222,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=29`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=30`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)

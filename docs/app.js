@@ -20,14 +20,14 @@ const BULB_COLORS = ["#e65a5a", "#fad250", "#78dc78", "#6ea0fa"];
 // Rects de tuiles [x, y, w, h] par étage.
 const FLOOR_WALLS = [
   [[8, 1, 11, 1], [8, 2, 1, 1], [18, 2, 1, 1], [8, 3, 1, 1], [18, 3, 1, 1], [8, 4, 1, 1], [18, 4, 1, 2], [8, 6, 1, 1], [18, 6, 1, 1], [8, 7, 1, 1], [18, 7, 1, 1], [8, 8, 1, 2], [18, 9, 1, 1], [8, 10, 1, 1], [13, 10, 1, 1], [18, 10, 1, 1], [8, 11, 1, 1], [18, 11, 1, 1], [8, 12, 1, 1], [18, 12, 1, 1], [8, 13, 1, 1], [13, 13, 1, 1], [18, 13, 1, 1], [8, 14, 1, 1], [18, 14, 1, 1], [8, 15, 1, 1], [18, 15, 1, 1], [8, 16, 1, 1], [18, 16, 1, 1], [8, 17, 1, 1], [18, 17, 1, 1], [8, 18, 11, 1]],
-  [[0, 0, 30, 2], [0, 2, 9, 1], [18, 2, 12, 1], [0, 3, 9, 1], [18, 3, 12, 1], [0, 4, 9, 1], [18, 4, 12, 1], [0, 5, 9, 1], [18, 5, 12, 1], [0, 6, 9, 1], [18, 6, 12, 1], [0, 7, 9, 1], [18, 7, 12, 1], [0, 8, 9, 1], [18, 8, 12, 1], [0, 9, 9, 1], [18, 9, 12, 1], [0, 10, 9, 1], [13, 10, 1, 1], [18, 10, 12, 1], [0, 11, 9, 1], [18, 11, 12, 1], [0, 12, 9, 1], [18, 12, 12, 1], [0, 13, 9, 1], [13, 13, 1, 1], [18, 13, 12, 1], [0, 14, 9, 1], [18, 14, 12, 1], [0, 15, 9, 1], [18, 15, 12, 1], [0, 16, 9, 1], [18, 16, 12, 1], [0, 17, 9, 1], [18, 17, 12, 1], [0, 18, 30, 2]],
+  [[0, 0, 30, 2], [0, 2, 9, 1], [18, 2, 12, 1], [0, 3, 9, 1], [18, 3, 12, 1], [0, 4, 9, 1], [18, 4, 12, 1], [0, 5, 9, 1], [18, 5, 12, 1], [0, 6, 9, 1], [18, 6, 12, 1], [0, 7, 9, 1], [18, 7, 12, 1], [13, 2, 1, 6], [0, 8, 9, 1], [9, 8, 9, 1], [18, 8, 12, 1], [0, 9, 9, 1], [18, 9, 12, 1], [0, 10, 9, 1], [13, 10, 1, 1], [18, 10, 12, 1], [0, 11, 9, 1], [18, 11, 12, 1], [0, 12, 9, 1], [18, 12, 12, 1], [0, 13, 9, 1], [9, 13, 9, 1], [18, 13, 12, 1], [0, 14, 9, 1], [13, 14, 1, 4], [18, 14, 12, 1], [0, 15, 9, 1], [18, 15, 12, 1], [0, 16, 9, 1], [18, 16, 12, 1], [0, 17, 9, 1], [18, 17, 12, 1], [0, 18, 30, 2]],
   [[0, 0, 30, 2], [0, 2, 9, 1], [18, 2, 12, 1], [0, 3, 9, 1], [18, 3, 12, 1], [0, 4, 9, 1], [18, 4, 12, 1], [0, 5, 9, 1], [18, 5, 12, 1], [0, 6, 9, 1], [18, 6, 12, 1], [0, 7, 9, 1], [18, 7, 12, 1], [0, 8, 9, 1], [18, 8, 12, 1], [0, 9, 9, 1], [18, 9, 12, 1], [0, 10, 9, 1], [13, 10, 1, 1], [18, 10, 12, 1], [0, 11, 9, 1], [18, 11, 12, 1], [0, 12, 9, 1], [18, 12, 12, 1], [0, 13, 9, 1], [13, 13, 1, 1], [18, 13, 12, 1], [0, 14, 9, 1], [18, 14, 12, 1], [0, 15, 9, 1], [18, 15, 12, 1], [0, 16, 9, 1], [18, 16, 12, 1], [0, 17, 9, 1], [18, 17, 12, 1], [0, 18, 30, 2]]
 ];
 
 // Portes (tuiles retirées des murs) par étage.
 const FLOOR_DOORS = [
   new Set(["8,5", "11,10", "11,13", "14,3", "14,12", "16,5", "16,11", "16,14", "18,8"]),
-  new Set(["9,13", "11,9", "12,7", "12,13", "15,7", "16,13"]),
+  new Set(["10,8", "16,8", "10,13", "16,13"]),
   new Set(["9,13", "10,10", "15,9", "15,10", "15,13"])
 ];
 
@@ -45,14 +45,11 @@ const FLOOR_ZONES = [
     { r: [0, 0, 8, 20], name: "Jardin" },
   ],
   [
-    { r: [9, 2, 4, 5], name: "Chambre 2" },
-    { r: [14, 2, 4, 5], name: "Chambre 1" },
-    { r: [9, 8, 2, 3], name: "Lingerie" },
-    { r: [12, 8, 6, 3], name: "Dégagement" },
-    { r: [9, 11, 8, 2], name: "Dégagement" },
-    { r: [9, 14, 2, 3], name: "Salle de bain" },
-    { r: [12, 14, 3, 4], name: "Chambre 4" },
-    { r: [16, 14, 2, 4], name: "Chambre 3" },
+    { r: [9, 2, 4, 6], name: "Chambre 2" },
+    { r: [14, 2, 4, 6], name: "Chambre 1" },
+    { r: [9, 8, 9, 6], name: "Palier" },
+    { r: [9, 14, 4, 4], name: "Chambre 4" },
+    { r: [14, 14, 4, 4], name: "Chambre 3" },
     { r: [0, 0, 30, 1], name: "Toit" },
     { r: [0, 19, 30, 1], name: "Toit" },
     { r: [0, 0, 8, 20], name: "Toit" },
@@ -118,7 +115,7 @@ const CLUES = {
   },
   traces: {
     name: "Traces mouillées", floor: 1, pos: [14, 10],
-    text: "De petites traces de pas mouillées traversent le couloir... elles montent deux par deux les marches, droit vers le GRENIER !",
+    text: "De petites traces de pas mouillées traversent le palier de l’étage... elles montent deux par deux les marches, droit vers le GRENIER !",
   },
   livre: {
     name: "Grimoire de sorts", floor: 1, pos: [11, 3],
@@ -351,7 +348,7 @@ const LIGHTS_F = [
     { pos: [9.8 * TILE, 9 * TILE], r: 45, warm: 0.4, speed: 6, phase: 1.1 },
     { pos: [14 * TILE, 10 * TILE], r: 70, warm: 0.5, speed: 7, phase: 3.2 },
     { pos: [10 * TILE, 15 * TILE], r: 50, warm: 0.5, speed: 8, phase: 0.5 },
-    { pos: [13.5 * TILE, 16 * TILE], r: 55, warm: 0.5, speed: 6, phase: 1.9 },
+    { pos: [11.5 * TILE, 16 * TILE], r: 55, warm: 0.5, speed: 6, phase: 1.9 },
     { pos: [16.5 * TILE, 16 * TILE], r: 45, warm: 0.4, speed: 7, phase: 2.8 },
   ],
   [
@@ -365,7 +362,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v29";
+const VERSION = "v30";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -585,51 +582,44 @@ function stoneTile(g, x, y, tx, ty, rng) {
 }
 
 function wallTile(g, x, y, tx, ty, rng) {
-  g.fillStyle = shade("#54515c", 0.92 + rng() * 0.16);
+  g.fillStyle = shade("#5a5560", 0.94 + rng() * 0.12);
   g.fillRect(x, y, TILE, TILE);
-  // papier peint : motif damask discret
-  const dx = x + 16, dy = y + 16;
-  g.strokeStyle = "rgba(255,255,255,0.055)";
+  // papier peint : motif damask discret dans la partie haute
+  const dx = x + 16, dy = y + 9;
+  g.strokeStyle = "rgba(255,255,255,0.05)";
   g.beginPath();
-  g.moveTo(dx, dy - 7);
-  g.quadraticCurveTo(dx + 6, dy - 2, dx, dy + 3);
-  g.quadraticCurveTo(dx - 6, dy - 2, dx, dy - 7);
+  g.moveTo(dx, dy - 4);
+  g.quadraticCurveTo(dx + 4, dy - 1, dx, dy + 3);
+  g.quadraticCurveTo(dx - 4, dy - 1, dx, dy - 4);
   g.stroke();
-  g.fillStyle = "rgba(255,255,255,0.045)";
-  g.beginPath();
-  g.arc(dx, dy - 1, 1.5, 0, Math.PI * 2);
-  g.fill();
-  // fines rayures verticales
   for (let i = 0; i < TILE; i += 8) {
-    g.fillStyle = "rgba(255,255,255,0.04)";
+    g.fillStyle = "rgba(255,255,255,0.035)";
     g.fillRect(x + i + ((ty * 3) % 4), y, 2, TILE);
   }
-  // grains de platre
-  for (let i = 0; i < 4; i++) {
-    g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.07)";
-    g.fillRect(x + Math.floor(rng() * (TILE - 2)), y + 2 + Math.floor(rng() * (TILE - 8)), 2, 2);
+  for (let i = 0; i < 3; i++) {
+    g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)";
+    g.fillRect(x + Math.floor(rng() * (TILE - 2)), y + 2 + Math.floor(rng() * 14), 2, 2);
   }
-  // lattes du mur
-  g.strokeStyle = "rgba(30,28,38,0.85)";
-  g.lineWidth = 1;
+  // boiseries (wainscoting) : lambris dans la partie basse du mur
+  g.fillStyle = "#4a3826";
+  g.fillRect(x, y + 18, TILE, TILE - 18);
+  g.fillStyle = "rgba(255,220,170,0.12)";
+  g.fillRect(x, y + 18, TILE, 2);            // moulure haute
+  g.fillStyle = "rgba(0,0,0,0.28)";
+  g.fillRect(x, y + 20, TILE, 1);
+  g.strokeStyle = "rgba(20,10,2,0.5)";
+  g.strokeRect(x + 5.5, y + 23.5, TILE - 11, 5);  // panneau creuse
+  // plinthe
+  g.fillStyle = "#33271a";
+  g.fillRect(x, y + TILE - 4, TILE, 4);
+  g.fillStyle = "rgba(255,230,180,0.10)";
+  g.fillRect(x, y + TILE - 4, TILE, 1);
+  // joint vertical des lattes (partie haute seulement)
+  g.strokeStyle = "rgba(30,28,38,0.6)";
   g.beginPath();
-  g.moveTo(x + 0.5, y + 16); g.lineTo(x + TILE + 0.5, y + 16);
   g.moveTo(x + (((ty * 2) % 2) * 16 + 16) % 32 + 0.5, y);
-  g.lineTo(x + (((ty * 2) % 2) * 16 + 16) % 32 + 0.5, y + 16);
+  g.lineTo(x + (((ty * 2) % 2) * 16 + 16) % 32 + 0.5, y + 18);
   g.stroke();
-  // lumiere du haut / ombre du bas
-  g.fillStyle = "rgba(255,255,255,0.07)";
-  g.fillRect(x, y, TILE, 2);
-  g.fillStyle = "rgba(0,0,0,0.18)";
-  g.fillRect(x, y + TILE - 2, TILE, 2);
-  // cimaise doree discrete
-  g.fillStyle = "rgba(202,160,74,0.10)";
-  g.fillRect(x, y + 5, TILE, 1);
-  // plinthe bois
-  g.fillStyle = "#3a2e20";
-  g.fillRect(x, y + TILE - 5, TILE, 3);
-  g.fillStyle = "rgba(255,230,180,0.12)";
-  g.fillRect(x, y + TILE - 5, TILE, 1);
 }
 
 function hedgeTile(g, x, y, rng) {
@@ -1016,18 +1006,36 @@ function drawBathtub(g, x, y) {
 function drawBed(g, x, y, w, h, blanket) {
   g.fillStyle = "rgba(0,0,0,0.3)";
   g.fillRect(x + 5, y + 7, w, h);
-  g.fillStyle = "#5d4326";
+  // pieds en bois
+  g.fillStyle = "#3e2c18";
+  g.fillRect(x + 2, y + h - 6, 5, 8);
+  g.fillRect(x + w - 7, y + h - 6, 5, 8);
+  // cadre + tete de lit
+  g.fillStyle = "#4e3a24";
   g.fillRect(x, y, w, h);
-  g.fillStyle = "#d8d2c8";
-  g.fillRect(x + 4, y + 4, w - 8, h - 8);
-  g.fillStyle = blanket;
-  g.fillRect(x + 4, y + h * 0.4, w - 8, h * 0.55);
-  g.fillStyle = shade(blanket, 1.25);
-  g.fillRect(x + 4, y + h * 0.4, w - 8, 5);
-  g.fillStyle = "#efe9df";
-  g.fillRect(x + 7, y + 7, 22, 11);
   g.fillStyle = "#5d4326";
-  g.fillRect(x, y, w, 5);
+  g.fillRect(x, y - 6, w, 10);
+  g.fillStyle = "rgba(255,220,170,0.12)";
+  g.fillRect(x, y - 6, w, 2);
+  // matelas avec modelé
+  const gr = g.createLinearGradient(x, y, x, y + h);
+  gr.addColorStop(0, "#e8e2d8");
+  gr.addColorStop(1, "#cdc6ba");
+  g.fillStyle = gr;
+  g.fillRect(x + 3, y + 3, w - 6, h - 6);
+  // couverture avec revers et pli
+  g.fillStyle = blanket;
+  g.fillRect(x + 3, y + h * 0.42, w - 6, h * 0.53);
+  g.fillStyle = shade(blanket, 1.3);
+  g.fillRect(x + 3, y + h * 0.42, w - 6, 5);
+  g.fillStyle = shade(blanket, 0.8);
+  g.fillRect(x + 3, y + h * 0.75, w - 6, 2);
+  // oreiller
+  const pw = Math.min(26, w * 0.32);
+  g.fillStyle = "#f2ede4";
+  g.fillRect(x + 7, y + 6, pw, 12);
+  g.fillStyle = "rgba(0,0,0,0.08)";
+  g.fillRect(x + 7, y + 16, pw, 2);
 }
 
 function drawNightstand(g, x, y) {
@@ -1107,15 +1115,28 @@ function drawCouch(g, x, y) {
   const w = 26, h = 80;
   g.fillStyle = "rgba(0,0,0,0.3)";
   g.fillRect(x + 4, y + 6, w, h);
-  g.fillStyle = "#7a2a2e";
+  // caisse + modelé du tissu
+  g.fillStyle = "#6a2428";
   g.fillRect(x, y, w, h);
+  const cg = g.createLinearGradient(x, y, x + w, y);
+  cg.addColorStop(0, "rgba(255,255,255,0.10)");
+  cg.addColorStop(0.5, "rgba(255,255,255,0.02)");
+  cg.addColorStop(1, "rgba(0,0,0,0.22)");
+  g.fillStyle = cg;
+  g.fillRect(x, y, w, h);
+  // coussins d'assise
   g.fillStyle = "#8f3a3e";
-  g.fillRect(x + 4, y + 6, w - 8, 32);
-  g.fillRect(x + 4, y + 42, w - 8, 32);
+  g.fillRect(x + 5, y + 8, w - 10, 30);
+  g.fillRect(x + 5, y + 44, w - 10, 30);
+  g.fillStyle = "rgba(0,0,0,0.25)";
+  g.fillRect(x + 5, y + 39, w - 10, 3);
+  // accoudoirs
   g.fillStyle = "#5e1e22";
-  g.fillRect(x + w - 6, y, 6, h);
+  g.fillRect(x, y, 5, h);
+  g.fillRect(x + w - 5, y, 5, h);
+  // plaid
   g.fillStyle = "#2e5a34";
-  g.fillRect(x + 2, y + 16, w - 4, 8);
+  g.fillRect(x + 6, y + 18, w - 12, 8);
 }
 
 function drawBoxes(g, tx, ty, seed) {
@@ -1397,37 +1418,33 @@ function buildBackground(f) {
     g.fillStyle = "#c8a86a";
     g.fillRect(10.6 * TILE, 16.6 * TILE, 18, 12);
   } else if (f === 1) {
-    // chambre 2 (Léon) : lit, bureau, jouets, tapis
+    // --- étage des chambres : 4 chambres lisibles autour d'un grand palier ---
+    // Chambre 2 (nord-ouest) : lit, bureau, jouets, tapis
     drawBed(g, 9.3 * TILE, 2.3 * TILE, 82, 46, "#3a6a3a");
     drawDesk(g, 11.6 * TILE, 2.3 * TILE, 60, 36);
     drawToys(g, 9, 6, 91);
     drawRug(g, 10, 4, 2, 1, "#3a5a3a", "#caa04a");
-    // chambre 1 : lit + table de nuit
+    // Chambre 1 (nord-est) : lit double, table de nuit, étagère, tapis
     drawBed(g, 14.3 * TILE, 2.3 * TILE, 80, 42, "#7a3a8a");
     drawNightstand(g, 16.4 * TILE, 2.5 * TILE);
-    // lingerie : machines + étagère
-    drawCounter(g, 9.3 * TILE, 8.3 * TILE, 44, 20);
-    drawShelf(g, 10.6 * TILE, 10.4 * TILE, 20, 30, 33);
-    // dégagement : tapis + tableaux + console
-    drawRug(g, 12, 11, 5, 1, "#4a2a5a", "#caa04a");
-    drawPainting(g, 13, 7, 51);
-    drawPainting(g, 16, 7, 53);
+    drawRug(g, 15, 4, 2, 1, "#4a2a5a", "#caa04a");
+    drawShelf(g, 16.6 * TILE, 5.4 * TILE, 20, 30, 33);
+    // grand palier central : tapis, tableaux, console
+    drawRug(g, 11, 10, 7, 2, "#5a3a2a", "#caa04a");
+    drawPainting(g, 11, 8, 51);
+    drawPainting(g, 15, 8, 53);
     g.fillStyle = "#5d4326";
-    g.fillRect(15.15 * TILE, 12.2 * TILE, 26, 12);
-    // salle de bain : baignoire + lavabo
-    drawBathtub(g, 9.3 * TILE, 14.2 * TILE);
-    g.fillStyle = "#e8ecf0";
-    g.fillRect(10.5 * TILE, 14.3 * TILE, 22, 18);
-    g.fillStyle = "#9dbdd4";
-    g.fillRect(10.7 * TILE, 14.5 * TILE, 18, 8);
-    // chambre 4 : lit + table de nuit
-    drawBed(g, 12.3 * TILE, 14.3 * TILE, 80, 42, "#2e4a72");
-    drawNightstand(g, 14.4 * TILE, 14.5 * TILE);
-    // chambre 3 : lit vertical + bureau
+    g.fillRect(12.15 * TILE, 8.6 * TILE, 40, 12);
+    // Chambre 4 (sud-ouest) : lit, table de nuit, tapis
+    drawBed(g, 9.3 * TILE, 14.3 * TILE, 74, 42, "#2e4a72");
+    drawNightstand(g, 11.7 * TILE, 14.5 * TILE);
+    drawRug(g, 10, 16, 2, 1, "#2a3a5a", "#caa04a");
+    // Chambre 3 (sud-est) : lit vertical, bureau, tapis
     drawBed(g, 16.15 * TILE, 14.3 * TILE, 46, 82, "#8a3a3a");
-    drawDesk(g, 16.2 * TILE, 17.1 * TILE, 40, 24);
+    drawDesk(g, 14.4 * TILE, 16.6 * TILE, 40, 24);
+    drawRug(g, 15, 16, 2, 1, "#5a2a2a", "#caa04a");
   } else {
-    // 2e étage : poutres du toit
+    // 2e etage : poutres du toit
     drawRoofBeams(g);
     // grenier (ouest) : cartons, fauteuil, le VIEIL AQUARIUM (poissons dessinés animés)
     drawBoxes(g, 9, 2, 71);
@@ -2789,7 +2806,7 @@ const HIDDEN_GIFTS = [
   { key: "cour", floor: 0, pos: [24, 12] },
   { key: "cuisine", floor: 0, pos: [13, 17] },
   { key: "degagement", floor: 1, pos: [17, 10] },
-  { key: "chambre", floor: 1, pos: [13, 16] },
+  { key: "chambre", floor: 1, pos: [11, 16] },
   { key: "grenier", floor: 2, pos: [9, 7] },
 ];
 const GIFT_COLORS = [["#c22a2a", "#fad250"], ["#2e5a8a", "#e65a5a"], ["#2e6a34", "#fad250"],
