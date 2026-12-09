@@ -93,6 +93,7 @@ html, body {
 .act.yellow { border-color: #fad250; color: #fad250; }
 .act.red { border-color: #e65a5a; color: #e65a5a; }
 .act.broom { border-color: #be78e6; color: #be78e6; }
+.act.sound { border-color: #7ac8f0; color: #7ac8f0; }
 
 #zoomctl {
   display: flex;

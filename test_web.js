@@ -32,7 +32,7 @@ globalThis.__G = {
   CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
   INV, INV_BONUS, inv, initInv, updateInv, shootInv, hitAlien, hitPlayer, startInvIntro, finishInv,
-  HIDDEN_GIFTS, SONGS, setMusic, sfxBubble, sfxSparkle,
+  HIDDEN_GIFTS, SONGS, setMusic, sfxBubble, sfxSparkle, toggleSound,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -402,5 +402,12 @@ assert(G.game.state === "play", "la trouvaille d'un cadeau continue l'enquête")
 G.reset();
 assert(G.game.giftsFound.size === 0, "reset : cadeaux remis en jeu");
 G.game.floor = 0;
+
+// ------------------------------------------------------------ bouton Son
+G.toggleSound();
+assert(G.game.muted === true, "bouton Son : son coupé");
+G.toggleSound();
+assert(G.game.muted === false && G.game.banner.includes("Son activé"),
+       "bouton Son : son réactivé, bannière affichée");
 
 console.log(`\nOK: ${n} assertions passées`);

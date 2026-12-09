@@ -1899,6 +1899,7 @@ const game = {
   dialog: null,
   fishFound: false,
   giftsFound: new Set(),
+  muted: false,
   stepT: 0,
   facing: 1,
   room: null,
@@ -1906,6 +1907,7 @@ const game = {
   roomSwitch: 0,
   view: null,
 };
+try { if (typeof localStorage !== "undefined" && localStorage.getItem("noel-mute") === "1") game.muted = true; } catch (_) {}
 
 // ------------------------------------------------- ecran-titre + intro BD
 
@@ -1997,6 +1999,9 @@ function drawTitle(t) {
   g.font = "15px ui-monospace, Menlo, monospace";
   g.fillStyle = "#9a94a8";
   g.fillText("Touchez l'écran — ou appuyez sur E / Espace", WIDTH / 2, HEIGHT / 2 + 128);
+  g.fillStyle = "#7ac8f0";
+  g.fillText("Le son démarre au premier toucher", WIDTH / 2, HEIGHT / 2 + 156);
+  g.fillText("(toujours rien ? le téléphone est peut-être en mode silencieux)", WIDTH / 2, HEIGHT / 2 + 178);
   g.textAlign = "left";
   g.lineWidth = 1;
 }
@@ -2304,6 +2309,7 @@ function handleKey(code) {
                                : "Mini-carte masqu\u00e9e (M pour l'afficher)";
     return;
   }
+  if (code === "Sound") { toggleSound(); return; }
   if (game.state === "platintro" || game.state === "plat" ||
       game.state === "arkintro" || game.state === "ark" ||
       game.state === "invintro" || game.state === "inv") {
@@ -2366,9 +2372,13 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("keyup", (e) => pressed.delete(e.code));
 window.addEventListener("blur", () => pressed.clear());
+// déblocage audio renforcé : iOS débloque parfois seulement sur touchend/pointerup
+window.addEventListener("touchend", () => initAudio(), { passive: true });
+window.addEventListener("pointerup", () => initAudio(), { passive: true });
+window.addEventListener("visibilitychange", () => { if (!document.hidden) initAudio(); });
 
 // boutons d'action : "click" (le plus fiable sur iOS), mouvement : maintenu
-const ACTION_KEYS = new Set(["KeyE", "KeyB", "KeyJ", "ZoomIn", "ZoomOut"]);
+const ACTION_KEYS = new Set(["KeyE", "KeyB", "KeyJ", "ZoomIn", "ZoomOut", "Sound"]);
 document.querySelectorAll("[data-key]").forEach((btn) => {
   const key = btn.dataset.key;
   if (ACTION_KEYS.has(key)) {
@@ -2441,11 +2451,29 @@ function initAudio() {
     const Ctor = window.AudioContext || window.webkitAudioContext;
     if (!Ctor) return;
     AC = new Ctor();
-    masterG = AC.createGain(); masterG.gain.value = 0.9; masterG.connect(AC.destination);
-    musicG = AC.createGain(); musicG.gain.value = 0.085; musicG.connect(masterG);
-    sfxG = AC.createGain(); sfxG.gain.value = 0.3; sfxG.connect(masterG);
+    masterG = AC.createGain(); masterG.gain.value = game.muted ? 0 : 1; masterG.connect(AC.destination);
+    musicG = AC.createGain(); musicG.gain.value = 0.17; musicG.connect(masterG);
+    sfxG = AC.createGain(); sfxG.gain.value = 0.4; sfxG.connect(masterG);
+    // déblocage iOS : un buffer silencieux joué DANS le geste utilisateur
+    const ub = AC.createBuffer(1, 1, 22050);
+    const us = AC.createBufferSource(); us.buffer = ub; us.connect(AC.destination); us.start(0);
+    if (AC.state === "suspended") AC.resume().catch(() => {});
     if (musicQueued) { const q = musicQueued; musicQueued = null; setMusic(q); }
   } catch (_) { AC = null; }
+}
+// bouton Son : coupe ou rétablit tout le son (préférence mémorisée)
+function toggleSound() {
+  if (!AC) initAudio();
+  game.muted = !game.muted;
+  try { localStorage.setItem("noel-mute", game.muted ? "1" : "0"); } catch (_) {}
+  if (masterG) masterG.gain.value = game.muted ? 0 : 1;
+  if (!game.muted) {
+    if (AC && AC.state === "suspended") AC.resume().catch(() => {});
+    if (game.state !== "title") setMusic("noel"); // on relance l'ambiance
+    game.banner = "Son activé !";
+  } else {
+    game.banner = "Son coupé (bouton Son pour réactiver)";
+  }
 }
 function tone(freq, dur, opts) {
   if (!AC) return;

@@ -56,6 +56,11 @@ côté, guirlandes, sapin, cheminée, neige…
   **explosions**, **écrasements de petits chats**… bref, ça vit !
 - Sur iPhone, le son démarre au premier toucher (contrainte iOS), tout est
   généré en WebAudio côté web et en synthèse pygame côté Python.
+- **Bouton « Son 🔊 »** à l'écran (et préférence mémorisée) pour couper ou
+  réactiver le son à tout moment.
+- **Toujours rien sur iPhone ?** Le curseur **mode silencieux** (côté du
+  téléphone, curseur orange visible) coupe le WebAudio : remettez la sonnerie
+  et montez le volume avec les boutons du téléphone.
 
 ### Petits cadeaux cachés 🎁
 
@@ -167,7 +172,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=26
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=27
 ```
 
 Sur iPhone :
@@ -181,7 +186,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=26`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=27`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
