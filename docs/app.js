@@ -200,6 +200,7 @@ function chaseCritter() {
     game.banner = c.scares >= 3 ? "🧹 " + c.msgs[2] : "Coup de balai ! " + c.msgs[c.scares - 1];
     if (c.scares >= 3) c.gone = true;
     if (c.key === "chat" && c.scares === 1) startPlatIntro();
+    if (c.key === "souris" && c.scares === 1) startArkIntro();
     return true;
   }
   return false;
@@ -2060,6 +2061,7 @@ function reset() {
   game.cluesLeft = new Set(Object.keys(CLUES));
   resetCritters();
   plat.introT = 0; plat.winT = 0;
+  ark.introT = 0; ark.winT = 0;
   game.journal = [];
   game.heard = new Set();
   game.state = "play";
@@ -2222,8 +2224,14 @@ function handleKey(code) {
                                : "Mini-carte masqu\u00e9e (M pour l'afficher)";
     return;
   }
-  if (game.state === "platintro" || game.state === "plat" || game.state === "platwin") {
+  if (game.state === "platintro" || game.state === "plat" || game.state === "platwin" ||
+      game.state === "arkintro" || game.state === "arkwin") {
     if (code === "KeyR") reset();
+    return;
+  }
+  if (game.state === "ark") {
+    if (code === "KeyR") reset();
+    else if (["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootArk();
     return;
   }
   if (game.state === "play") {
@@ -2661,6 +2669,351 @@ function drawPlat(t) {
   }
 }
 
+// ------------------------------------- niveau bonus \u00ab souris \u00bb (casse-briques)
+// Premier coup de balai sur la souris : boule de No\u00ebl -> niveau type Arkanoid.
+// Raquette-tra\u00eeneau d\u00e9pla\u00e7able, boule de No\u00ebl, briques-colis ; cadeaux qui
+// tombent : rouge = canon (E), or = canon double, vert = raquette double ;
+// les briques \u00e9toil\u00e9es explosent en multiballes ; toutes les briques
+// cass\u00e9es -> l'indice bonus pour l'enqu\u00eate.
+
+const ARK = { COLS: 12, ROWS: 6, BW: 74, BH: 26, GAP: 2, TOP: 96, LEFT: 25 };
+const ARK_GIFTS = { "0,6": "pad2", "2,2": "canon", "2,9": "canon2", "4,1": "canon", "4,5": "pad2" };
+const ARK_EXPLO = new Set(["0,2", "1,4", "1,7", "3,3", "3,8", "5,0", "5,6", "5,11"]);
+const ARK_ROWS = ["#dfe9f2", "#c0392b", "#2e6e3c", "#c9a227", "#c0392b", "#2e6e3c"];
+const ark = {
+  pad: { x: WIDTH / 2, w: 120, gun: 0, cool: 0 },
+  pad2T: 0, balls: [], bullets: [], drops: [], bricks: [], left: 0, hearts: 3,
+  introT: 0, winT: 0, flakes: [],
+};
+for (let i = 0; i < 50; i++) {
+  ark.flakes.push([Math.random() * WIDTH, Math.random() * HEIGHT,
+                   0.4 + Math.random() * 1.0, Math.random() * Math.PI * 2]);
+}
+function startArkIntro() {
+  game.state = "arkintro";
+  ark.introT = 0;
+  game.banner = "";
+}
+function initArk() {
+  ark.bricks = [];
+  for (let r = 0; r < ARK.ROWS; r++) {
+    for (let c = 0; c < ARK.COLS; c++) {
+      let kind = "n", bonus = null;
+      if (ARK_GIFTS[r + "," + c]) { kind = "g"; bonus = ARK_GIFTS[r + "," + c]; }
+      else if (ARK_EXPLO.has(r + "," + c)) kind = "x";
+      ark.bricks.push({ x: ARK.LEFT + c * (ARK.BW + ARK.GAP), y: ARK.TOP + r * (ARK.BH + 4),
+                        w: ARK.BW, h: ARK.BH, cx: c, cy: r, kind, bonus });
+    }
+  }
+  ark.left = ark.bricks.length;
+  ark.pad = { x: WIDTH / 2, w: 120, gun: 0, cool: 0 };
+  ark.pad2T = 0; ark.balls = []; ark.bullets = []; ark.drops = []; ark.hearts = 3;
+  stickArkBall();
+  game.banner = "Cassez les briques ! Cadeaux : rouge = canon, or = canon double, vert = raquette double.";
+}
+function stickArkBall() {
+  ark.balls = [{ x: ark.pad.x, y: HEIGHT - 60 - 10, vx: 0, vy: 0, stuck: 90 }];
+}
+function shootArk() {
+  const st = ark.balls.find(b => b.stuck > 0);
+  if (st) {
+    st.stuck = 0; st.vx = 2.4; st.vy = -5.0;
+    return;
+  }
+  if (ark.pad.gun > 0 && ark.pad.cool <= 0) {
+    ark.pad.cool = 16;
+    const py = HEIGHT - 60 - 16;
+    if (ark.pad.gun === 1) ark.bullets.push({ x: ark.pad.x, y: py });
+    else {
+      ark.bullets.push({ x: ark.pad.x - 14, y: py });
+      ark.bullets.push({ x: ark.pad.x + 14, y: py });
+    }
+  }
+}
+function hitBrick(br, src) {
+  const i = ark.bricks.indexOf(br);
+  if (i < 0) return;
+  ark.bricks.splice(i, 1);
+  ark.left--;
+  if (br.kind === "g") ark.drops.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, bonus: br.bonus });
+  if (br.kind === "x") explode(br.cx, br.cy, src === "ball");
+}
+function explode(cx, cy, multiball) {
+  if (multiball) {
+    const bx = ARK.LEFT + cx * (ARK.BW + ARK.GAP) + ARK.BW / 2;
+    const by = ARK.TOP + cy * (ARK.BH + 4) + ARK.BH / 2;
+    for (const s of [-1, 1]) {
+      if (ark.balls.length >= 6) break;
+      ark.balls.push({ x: bx, y: by, vx: s * 3, vy: -4.2, stuck: 0 });
+    }
+  }
+  const q = [[cx, cy]];
+  const seen = new Set([cx + "," + cy]);
+  while (q.length) {
+    const [qx, qy] = q.shift();
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const c2 = qx + dc, r2 = qy + dr;
+        if (c2 < 0 || c2 >= ARK.COLS || r2 < 0 || r2 >= ARK.ROWS) continue;
+        const key = c2 + "," + r2;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const br = ark.bricks.find(b => b.cx === c2 && b.cy === r2);
+        if (!br) continue;
+        ark.bricks.splice(ark.bricks.indexOf(br), 1);
+        ark.left--;
+        if (br.kind === "g") ark.drops.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, bonus: br.bonus });
+        if (br.kind === "x") q.push([c2, r2]);
+      }
+    }
+  }
+}
+function updateArk() {
+  if (game.state !== "ark") return;
+  const pad = ark.pad, R = 7;
+  // raquette-tra\u00eeneau (double si bonus actif)
+  if (ark.pad2T > 0) { ark.pad2T--; pad.w = 200; } else pad.w = 120;
+  if (pad.cool > 0) pad.cool--;
+  const [dx] = moveAxes();
+  pad.x = Math.max(pad.w / 2 + 8, Math.min(pad.x + dx * 6.5, WIDTH - pad.w / 2 - 8));
+  // balles
+  for (const b of ark.balls.slice()) {
+    if (b.stuck > 0) {
+      b.x = pad.x; b.y = HEIGHT - 60 - 10;
+      b.stuck--;
+      if (b.stuck === 0) { b.vx = 2.4; b.vy = -5.0; }
+      continue;
+    }
+    b.x += b.vx; b.y += b.vy;
+    if (b.x < 8 + R) { b.x = 8 + R; b.vx = Math.abs(b.vx); }
+    if (b.x > WIDTH - 8 - R) { b.x = WIDTH - 8 - R; b.vx = -Math.abs(b.vx); }
+    if (b.y < 70 + R) { b.y = 70 + R; b.vy = Math.abs(b.vy); }
+    // rebond raquette : l'angle depend du point d'impact
+    if (b.vy > 0 && b.y + R >= HEIGHT - 60 && b.y + R <= HEIGHT - 60 + 16 &&
+        Math.abs(b.x - pad.x) <= pad.w / 2 + R) {
+      const a = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w / 2))) * Math.PI / 3;
+      b.vx = 5.5 * Math.sin(a); b.vy = -5.5 * Math.cos(a);
+      b.y = HEIGHT - 60 - R;
+    }
+    // briques : penetration minimale (AABB)
+    for (const br of ark.bricks) {
+      if (b.x + R <= br.x || b.x - R >= br.x + br.w || b.y + R <= br.y || b.y - R >= br.y + br.h) continue;
+      const ox = Math.min(b.x + R - br.x, br.x + br.w - (b.x - R));
+      const oy = Math.min(b.y + R - br.y, br.y + br.h - (b.y - R));
+      if (ox < oy) { b.vx = -b.vx; b.x += b.vx > 0 ? ox : -ox; }
+      else { b.vy = -b.vy; b.y += b.vy > 0 ? oy : -oy; }
+      hitBrick(br, "ball");
+      break;
+    }
+  }
+  ark.balls = ark.balls.filter(b => b.y <= HEIGHT + 20);
+  // tirs du canon
+  for (const bl of ark.bullets.slice()) {
+    bl.y -= 9;
+    if (bl.y < 60) { ark.bullets.splice(ark.bullets.indexOf(bl), 1); continue; }
+    for (const br of ark.bricks) {
+      if (bl.x >= br.x && bl.x <= br.x + br.w && bl.y >= br.y && bl.y <= br.y + br.h) {
+        hitBrick(br, "shot");
+        ark.bullets.splice(ark.bullets.indexOf(bl), 1);
+        break;
+      }
+    }
+  }
+  // cadeaux qui tombent -> attrapes par la raquette
+  for (const d of ark.drops.slice()) {
+    d.y += 2.4;
+    if (d.y > HEIGHT + 20) { ark.drops.splice(ark.drops.indexOf(d), 1); continue; }
+    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (HEIGHT - 60)) < 18) {
+      if (d.bonus === "canon") pad.gun = Math.max(pad.gun, 1);
+      else if (d.bonus === "canon2") pad.gun = 2;
+      else if (d.bonus === "pad2") ark.pad2T = 1500;
+      ark.drops.splice(ark.drops.indexOf(d), 1);
+      game.banner = d.bonus === "pad2" ? "Raquette double !"
+                  : d.bonus === "canon2" ? "Canon double (E) !" : "Canon (E) !";
+    }
+  }
+  // balle perdue
+  if (!ark.balls.length) {
+    ark.hearts--;
+    if (ark.hearts <= 0) {
+      initArk();
+      game.banner = "La souris rit ! On recommence...";
+    } else {
+      stickArkBall();
+      game.banner = "Aie ! Encore " + ark.hearts + " coeur" + (ark.hearts > 1 ? "s" : "") + " !";
+    }
+  }
+  // victoire : toutes les briques cassees
+  if (ark.left <= 0) { game.state = "arkwin"; ark.winT = 0; }
+}
+function finishArk() {
+  game.state = "play";
+  game.banner = "Indice bonus not\u00e9 au journal (J) !";
+  game.journal.push("[BONUS boules] La souris, dehors, glisse : on entend des bulles au GRENIER, c\u00f4t\u00e9 l'aquarium !");
+  const so = CRITTERS.find(c => c.key === "souris");
+  so.x = so.home[0] * TILE + 16; so.y = so.home[1] * TILE + 16;
+  so.fleeT = 0.8; so.fleeDx = 1; so.fleeDy = 0;
+  game.player.x = so.x - 44; game.player.y = so.y - 6;
+  game.cam = null; game.camFloor = -1;
+}
+function drawArk(t) {
+  const g = ctx;
+  if (game.state === "arkintro") {
+    // transition surprise : boule de No\u00ebl rouge/or qui avale l'ecran
+    g.fillStyle = "#0b0912"; g.fillRect(0, 0, WIDTH, HEIGHT);
+    const k = Math.min(1, ark.introT / 2.4);
+    const cx = WIDTH / 2, cy = HEIGHT / 2;
+    const rad = 60 + 620 * k;
+    const grad = g.createRadialGradient(cx, cy, 10, cx, cy, rad);
+    grad.addColorStop(0, "rgba(255,236,210,0.97)");
+    grad.addColorStop(0.55, "rgba(226,88,68,0.9)");
+    grad.addColorStop(0.8, "rgba(150,44,40,0.75)");
+    grad.addColorStop(1, "rgba(150,44,40,0)");
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(250,210,80,0.9)"; g.lineWidth = 5;
+    g.beginPath(); g.arc(cx, cy, rad * 0.985, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 1;
+    for (let i = 0; i < 48; i++) {
+      const a = t / 240 + i * 0.53;
+      const r = 26 + i * 8;
+      g.fillStyle = i % 2 ? "#fad250" : "#e65a5a";
+      g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.62, 3.4, 0, Math.PI * 2); g.fill();
+    }
+    g.textAlign = "center";
+    g.font = "bold 40px Georgia, 'Times New Roman', serif";
+    g.fillStyle = "#3a0f0c";
+    g.fillText("Paf ! Trop fort, ce balai !", cx, cy - 84);
+    g.font = "bold 22px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#5c1810";
+    g.fillText("La souris file dans sa boule de No\u00ebl magique...", cx, cy - 34);
+    g.font = "bold 19px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#4a1410";
+    g.fillText("Cassez les briques ! Cadeaux : rouge = canon (E), or = canon double,", cx, cy + 34);
+    g.fillText("vert = raquette double. Les briques \u00e9toil\u00e9es explosent en multiballes !", cx, cy + 64);
+    g.textAlign = "left";
+    return;
+  }
+  // fond de nuit + etoiles + neige + guirlande festonnee
+  const sky = g.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, "#0a0e2a"); sky.addColorStop(1, "#1c2a3e");
+  g.fillStyle = sky; g.fillRect(0, 0, WIDTH, HEIGHT);
+  for (let i = 0; i < 60; i++) {
+    const sx = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH;
+    const sy = (Math.sin(i * 23.7) * 0.5 + 0.5) * 60;
+    g.fillStyle = "rgba(255,255,240," + (0.3 + 0.5 * Math.abs(Math.sin(t / 700 + i))) + ")";
+    g.fillRect(sx, sy, 2, 2);
+  }
+  for (const f of ark.flakes) {
+    f[1] = (f[1] + f[2]) % HEIGHT; f[3] += 0.03;
+    g.fillStyle = "rgba(240,246,255,0.8)";
+    g.beginPath(); g.arc(f[0] + Math.sin(f[3]) * 8, f[1], 1.6 + f[2] * 0.6, 0, Math.PI * 2); g.fill();
+  }
+  const fest = ["#e65a5a", "#3aa050", "#fad250"];
+  g.strokeStyle = "rgba(120,200,140,0.8)"; g.lineWidth = 2;
+  g.beginPath();
+  for (let x = 0; x <= WIDTH; x += 8) g.lineTo(x, 58 + Math.sin(x / 90) * 10);
+  g.stroke(); g.lineWidth = 1;
+  for (let x = 12, i = 0; x < WIDTH; x += 46, i++) {
+    g.fillStyle = fest[i % 3];
+    g.beginPath(); g.arc(x, 58 + Math.sin(x / 90) * 10 + 9, 4.5, 0, Math.PI * 2); g.fill();
+  }
+  // briques-colis (normales, cadeaux, explosives etoilees)
+  for (const br of ark.bricks) {
+    g.fillStyle = br.kind === "g" ? "#d9b23a" : ARK_ROWS[br.cy % ARK_ROWS.length];
+    g.fillRect(br.x, br.y, br.w, br.h);
+    g.fillStyle = "rgba(255,255,255,0.18)";
+    g.fillRect(br.x, br.y, br.w, 3);
+    g.fillStyle = "rgba(0,0,0,0.25)";
+    g.fillRect(br.x, br.y + br.h - 4, br.w, 4);
+    if (br.kind === "g") {
+      g.fillStyle = "rgba(255,255,255,0.85)";
+      g.fillRect(br.x + br.w / 2 - 3, br.y, 6, br.h);
+      g.fillRect(br.x, br.y + br.h / 2 - 3, br.w, 6);
+    } else if (br.kind === "x") {
+      g.strokeStyle = "#fad250"; g.lineWidth = 2.5;
+      g.strokeRect(br.x + 1.5, br.y + 1.5, br.w - 3, br.h - 3);
+      g.lineWidth = 1;
+      g.fillStyle = "#fad250";
+      g.beginPath();
+      g.moveTo(br.x + br.w / 2, br.y + 5);
+      g.lineTo(br.x + br.w / 2 + 4.5, br.y + br.h / 2);
+      g.lineTo(br.x + br.w / 2, br.y + br.h - 5);
+      g.lineTo(br.x + br.w / 2 - 4.5, br.y + br.h / 2);
+      g.closePath(); g.fill();
+    }
+  }
+  // raquette-tra\u00eeneau + canon(s)
+  const pad = ark.pad, pyPad = HEIGHT - 60;
+  g.fillStyle = "#b03028";
+  g.fillRect(pad.x - pad.w / 2, pyPad, pad.w, 14);
+  g.fillStyle = "#fad250";
+  g.fillRect(pad.x - pad.w / 2, pyPad, pad.w, 3);
+  g.strokeStyle = "#e8e2cf"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(pad.x - pad.w / 2 + 4, pyPad + 18); g.lineTo(pad.x + pad.w / 2 - 4, pyPad + 18); g.stroke();
+  g.lineWidth = 1;
+  if (pad.gun > 0) {
+    g.fillStyle = "#5a4a3a";
+    if (pad.gun === 1) g.fillRect(pad.x - 4, pyPad - 12, 8, 12);
+    else { g.fillRect(pad.x - 16, pyPad - 12, 8, 12); g.fillRect(pad.x + 8, pyPad - 12, 8, 12); }
+  }
+  // boules de No\u00ebl (la bille)
+  for (const b of ark.balls) {
+    const gr = g.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 7);
+    gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#b9c4d6");
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(b.x, b.y, 7, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#c0392b"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(b.x - 6, b.y + 1); g.lineTo(b.x + 6, b.y + 1); g.stroke();
+    g.lineWidth = 1;
+  }
+  // tirs + cadeaux qui tombent
+  for (const bl of ark.bullets) {
+    g.fillStyle = "#fad250";
+    g.beginPath(); g.arc(bl.x, bl.y, 3.5, 0, Math.PI * 2); g.fill();
+  }
+  const dropCols = { canon: "#c0392b", canon2: "#d9b23a", pad2: "#2e8b3c" };
+  for (const d of ark.drops) {
+    g.fillStyle = dropCols[d.bonus] || "#d9b23a";
+    g.fillRect(d.x - 10, d.y - 8, 20, 16);
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.fillRect(d.x - 2, d.y - 8, 4, 16);
+    g.fillRect(d.x - 10, d.y - 2, 20, 4);
+  }
+  // HUD : coeurs, briques restantes, bonus actifs
+  for (let i = 0; i < 3; i++) platHeart(g, 26 + i * 26, 30, 18, i < ark.hearts);
+  g.font = "bold 15px ui-monospace, Menlo, monospace";
+  g.textAlign = "left";
+  g.fillStyle = "#f0e8d8";
+  g.fillText("Briques : " + ark.left + "/" + (ARK.COLS * ARK.ROWS), 100, 36);
+  let bonusTxt = "";
+  if (pad.gun === 1) bonusTxt = "Canon (E)";
+  else if (pad.gun === 2) bonusTxt = "Canon double (E)";
+  if (ark.pad2T > 0) bonusTxt += (bonusTxt ? "  \u00b7  " : "") + "Raquette double : " + Math.ceil(ark.pad2T / 60) + " s";
+  if (bonusTxt) {
+    g.textAlign = "right"; g.fillStyle = "#fad250";
+    g.fillText(bonusTxt, WIDTH - 14, 36);
+  }
+  g.textAlign = "left";
+  if (game.state === "arkwin") {
+    const k = Math.min(1, ark.winT / 0.5);
+    g.fillStyle = "rgba(8,7,12," + 0.55 * k + ")";
+    g.fillRect(0, 0, WIDTH, HEIGHT);
+    g.textAlign = "center";
+    g.font = "bold 42px Georgia, serif";
+    g.fillStyle = "#fad250";
+    g.fillText("Bravo ! La boule de No\u00ebl \u00e9clate...", WIDTH / 2, HEIGHT / 2 - 64 - (1 - k) * 30);
+    g.font = "bold 21px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#f0e8d8";
+    g.fillText("La souris, dehors, a l\u00e2ch\u00e9 un INDICE pour l'enqu\u00eate !", WIDTH / 2, HEIGHT / 2 - 6);
+    g.font = "bold 26px ui-monospace, Menlo, monospace";
+    g.fillStyle = "#fad250";
+    g.fillText("INDICE : on entend des bulles au GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
+    g.fillText("c\u00f4t\u00e9 l'aquarium ! (J pour le journal)", WIDTH / 2, HEIGHT / 2 + 96);
+    g.textAlign = "left";
+  }
+}
+
 // ------------------------------------------------------------- boucle
 
 function drawSuspects() {
@@ -2710,7 +3063,7 @@ function drawHud() {
   ctx.fillText("E fouiller · B balai · J journal · A déduire", 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
-  ctx.fillText("v21", VIEW_W - 10, 14);
+  ctx.fillText("v22", VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
   ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
                VIEW_W - 12, 28);
@@ -2755,6 +3108,7 @@ function draw() {
   if (game.state === "title") { drawTitle(t); return; }
   if (game.state === "intro") { drawIntro(t); return; }
   if (game.state === "platintro" || game.state === "plat" || game.state === "platwin") { drawPlat(t); return; }
+  if (game.state === "arkintro" || game.state === "ark" || game.state === "arkwin") { drawArk(t); return; }
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   updateRoom();
   if (!game.room) {
@@ -2853,6 +3207,14 @@ function loop() {
   } else if (game.state === "platwin") {
     plat.winT += 1 / 60;
     if (plat.winT > 4.5) finishPlat();
+  } else if (game.state === "arkintro") {
+    ark.introT += 1 / 60;
+    if (ark.introT > 3.2) { initArk(); game.state = "ark"; }
+  } else if (game.state === "ark") {
+    updateArk();
+  } else if (game.state === "arkwin") {
+    ark.winT += 1 / 60;
+    if (ark.winT > 4.5) finishArk();
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);

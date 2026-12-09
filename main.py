@@ -166,6 +166,12 @@ PLAT = {
 
 PLAT_S = 2.2  # gros plan sur l'action (moins de ciel)
 
+# Niveau bonus "souris" (arkanoid) : 72 briques, 5 cadeaux, 8 explosives.
+ARK = {"COLS": 12, "ROWS": 6, "BW": 74, "BH": 26, "GAP": 2, "TOP": 96, "LEFT": 25}
+ARK_GIFTS = {(2, 2): "canon", (2, 9): "canon2", (4, 5): "pad2",
+              (4, 1): "canon", (0, 6): "pad2"}
+ARK_EXPLO = {(0, 2), (1, 4), (1, 7), (3, 3), (3, 8), (5, 0), (5, 6), (5, 11)}
+
 
 def plat_solid(tx, ty):
     """Sol (rangée du bas, par tronçons) et plateformes cadeaux."""
@@ -1153,6 +1159,11 @@ class Game:
         self.plat = None
         self.plat_intro_t = 0.0
         self.plat_win_t = 0.0
+        self.ark = None
+        self.ark_intro_t = 0.0
+        self.ark_win_t = 0.0
+        self.ark_flakes = []
+        self.ark_sky = None
         self.plat_flakes = []
         self.plat_sky = None
         self.reset()
@@ -1184,6 +1195,11 @@ class Game:
         self.plat = None
         self.plat_intro_t = 0.0
         self.plat_win_t = 0.0
+        self.ark = None
+        self.ark_intro_t = 0.0
+        self.ark_win_t = 0.0
+        self.ark_flakes = []
+        self.ark_sky = None
         self.update_room()
 
     # -- logique ------------------------------------------------------------
@@ -1248,6 +1264,8 @@ class Game:
             c["flee_t"] = 0.7
             if c["key"] == "chat" and c["scares"] == 1:
                 self.start_plat_intro()
+            if c["key"] == "souris" and c["scares"] == 1:
+                self.start_ark_intro()
             if c["scares"] >= 3:
                 c["gone"] = True
                 self.banner = "(coup de balai !) " + c["msgs"][2]
@@ -1438,6 +1456,373 @@ class Game:
         self.player.rect.center = (int(chat["x"]) - 34, int(chat["y"]) + 4)
         self.cam = None
         self.cam_floor = -1
+
+    # -- niveau bonus \u00ab souris \u00bb (casse-briques / arkanoid) ----------------
+    # Premier coup de balai sur la souris : boule de No\u00ebl -> niveau Arkanoid.
+    # Raquette-tra\u00eeneau, boule de No\u00ebl, briques-colis ; cadeaux qui tombent :
+    # rouge = canon (E), or = canon double, vert = raquette double ; les
+    # briques \u00e9toil\u00e9es explosent en multiballes ; l'indice est pour l'enqu\u00eate.
+
+    def start_ark_intro(self):
+        self.state = "arkintro"
+        self.ark_intro_t = 0.0
+        self.banner = ""
+
+    def init_ark(self):
+        bricks = []
+        for r in range(ARK["ROWS"]):
+            for c in range(ARK["COLS"]):
+                kind, bonus = "n", None
+                if (r, c) in ARK_GIFTS:
+                    kind, bonus = "g", ARK_GIFTS[(r, c)]
+                elif (r, c) in ARK_EXPLO:
+                    kind = "x"
+                bricks.append({"x": ARK["LEFT"] + c * (ARK["BW"] + ARK["GAP"]),
+                               "y": ARK["TOP"] + r * (ARK["BH"] + 4),
+                               "w": ARK["BW"], "h": ARK["BH"], "cx": c, "cy": r,
+                               "kind": kind, "bonus": bonus})
+        self.ark = {"bricks": bricks, "left": len(bricks),
+                    "pad": {"x": WIDTH / 2, "w": 120, "gun": 0, "cool": 0},
+                    "pad2t": 0, "balls": [], "bullets": [], "drops": [], "hearts": 3}
+        self.ark_flakes = [[random.random() * WIDTH, random.random() * HEIGHT,
+                            0.4 + random.random(), random.random() * math.pi * 2]
+                           for _ in range(50)]
+        self.stick_ark_ball()
+        self.banner = ("Cassez les briques ! Cadeaux : rouge = canon, "
+                       "or = canon double, vert = raquette double.")
+
+    def stick_ark_ball(self):
+        self.ark["balls"] = [{"x": self.ark["pad"]["x"], "y": HEIGHT - 60 - 10,
+                              "vx": 0.0, "vy": 0.0, "stuck": 90}]
+
+    def shoot_ark(self):
+        for b in self.ark["balls"]:
+            if b["stuck"] > 0:
+                b["stuck"] = 0
+                b["vx"], b["vy"] = 2.4, -5.0
+                return
+        pad = self.ark["pad"]
+        if pad["gun"] > 0 and pad["cool"] <= 0:
+            pad["cool"] = 16
+            py = HEIGHT - 60 - 16
+            if pad["gun"] == 1:
+                self.ark["bullets"].append({"x": pad["x"], "y": py})
+            else:
+                self.ark["bullets"].append({"x": pad["x"] - 14, "y": py})
+                self.ark["bullets"].append({"x": pad["x"] + 14, "y": py})
+
+    def hit_brick(self, br, src):
+        if br not in self.ark["bricks"]:
+            return
+        self.ark["bricks"].remove(br)
+        self.ark["left"] -= 1
+        if br["kind"] == "g":
+            self.ark["drops"].append({"x": br["x"] + br["w"] / 2,
+                                      "y": br["y"] + br["h"] / 2,
+                                      "bonus": br["bonus"]})
+        if br["kind"] == "x":
+            self.explode(br["cx"], br["cy"], src == "ball")
+
+    def explode(self, cx, cy, multiball):
+        if multiball:
+            bx = ARK["LEFT"] + cx * (ARK["BW"] + ARK["GAP"]) + ARK["BW"] / 2
+            by = ARK["TOP"] + cy * (ARK["BH"] + 4) + ARK["BH"] / 2
+            for s in (-1, 1):
+                if len(self.ark["balls"]) >= 6:
+                    break
+                self.ark["balls"].append({"x": bx, "y": by,
+                                          "vx": s * 3, "vy": -4.2, "stuck": 0})
+        q = [(cx, cy)]
+        seen = {(cx, cy)}
+        while q:
+            qx, qy = q.pop(0)
+            for dr in (-1, 0, 1):
+                for dc in (-1, 0, 1):
+                    c2, r2 = qx + dc, qy + dr
+                    if not (0 <= c2 < ARK["COLS"] and 0 <= r2 < ARK["ROWS"]):
+                        continue
+                    if (c2, r2) in seen:
+                        continue
+                    seen.add((c2, r2))
+                    br = next((b for b in self.ark["bricks"]
+                               if b["cx"] == c2 and b["cy"] == r2), None)
+                    if br is None:
+                        continue
+                    self.ark["bricks"].remove(br)
+                    self.ark["left"] -= 1
+                    if br["kind"] == "g":
+                        self.ark["drops"].append({"x": br["x"] + br["w"] / 2,
+                                                  "y": br["y"] + br["h"] / 2,
+                                                  "bonus": br["bonus"]})
+                    if br["kind"] == "x":
+                        q.append((c2, r2))
+
+    def update_ark(self, keys):
+        if self.state != "ark":
+            return
+        ark = self.ark
+        pad = ark["pad"]
+        R = 7
+        if ark["pad2t"] > 0:
+            ark["pad2t"] -= 1
+            pad["w"] = 200
+        else:
+            pad["w"] = 120
+        if pad["cool"] > 0:
+            pad["cool"] -= 1
+        dx = 0
+        if keys[pygame.K_LEFT] or keys[pygame.K_q] or keys[pygame.K_a]:
+            dx -= 1
+        if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+            dx += 1
+        pad["x"] = max(pad["w"] / 2 + 8, min(pad["x"] + dx * 6.5, WIDTH - pad["w"] / 2 - 8))
+        # balles
+        for b in list(ark["balls"]):
+            if b["stuck"] > 0:
+                b["x"], b["y"] = pad["x"], HEIGHT - 60 - 10
+                b["stuck"] -= 1
+                if b["stuck"] == 0:
+                    b["vx"], b["vy"] = 2.4, -5.0
+                continue
+            b["x"] += b["vx"]
+            b["y"] += b["vy"]
+            if b["x"] < 8 + R:
+                b["x"] = 8 + R
+                b["vx"] = abs(b["vx"])
+            if b["x"] > WIDTH - 8 - R:
+                b["x"] = WIDTH - 8 - R
+                b["vx"] = -abs(b["vx"])
+            if b["y"] < 70 + R:
+                b["y"] = 70 + R
+                b["vy"] = abs(b["vy"])
+            # rebond raquette : l'angle depend du point d'impact
+            if (b["vy"] > 0 and HEIGHT - 60 <= b["y"] + R <= HEIGHT - 60 + 16
+                    and abs(b["x"] - pad["x"]) <= pad["w"] / 2 + R):
+                a = max(-1.0, min(1.0, (b["x"] - pad["x"]) / (pad["w"] / 2))) * math.pi / 3
+                b["vx"] = 5.5 * math.sin(a)
+                b["vy"] = -5.5 * math.cos(a)
+                b["y"] = HEIGHT - 60 - R
+            # briques : penetration minimale (AABB)
+            for br in list(ark["bricks"]):
+                if (b["x"] + R <= br["x"] or b["x"] - R >= br["x"] + br["w"]
+                        or b["y"] + R <= br["y"] or b["y"] - R >= br["y"] + br["h"]):
+                    continue
+                ox = min(b["x"] + R - br["x"], br["x"] + br["w"] - (b["x"] - R))
+                oy = min(b["y"] + R - br["y"], br["y"] + br["h"] - (b["y"] - R))
+                if ox < oy:
+                    b["vx"] = -b["vx"]
+                    b["x"] += ox if b["vx"] > 0 else -ox
+                else:
+                    b["vy"] = -b["vy"]
+                    b["y"] += oy if b["vy"] > 0 else -oy
+                self.hit_brick(br, "ball")
+                break
+        ark["balls"] = [b for b in ark["balls"] if b["y"] <= HEIGHT + 20]
+        # tirs du canon
+        for bl in list(ark["bullets"]):
+            bl["y"] -= 9
+            if bl["y"] < 60:
+                ark["bullets"].remove(bl)
+                continue
+            for br in list(ark["bricks"]):
+                if (br["x"] <= bl["x"] <= br["x"] + br["w"]
+                        and br["y"] <= bl["y"] <= br["y"] + br["h"]):
+                    self.hit_brick(br, "shot")
+                    if bl in ark["bullets"]:
+                        ark["bullets"].remove(bl)
+                    break
+        # cadeaux qui tombent -> attrapes par la raquette
+        for d in list(ark["drops"]):
+            d["y"] += 2.4
+            if d["y"] > HEIGHT + 20:
+                ark["drops"].remove(d)
+                continue
+            if (abs(d["x"] - pad["x"]) < pad["w"] / 2 + 10
+                    and abs(d["y"] - (HEIGHT - 60)) < 18):
+                if d["bonus"] == "canon":
+                    pad["gun"] = max(pad["gun"], 1)
+                elif d["bonus"] == "canon2":
+                    pad["gun"] = 2
+                elif d["bonus"] == "pad2":
+                    ark["pad2t"] = 1500
+                ark["drops"].remove(d)
+                self.banner = ("Raquette double !" if d["bonus"] == "pad2"
+                               else "Canon double (E) !" if d["bonus"] == "canon2"
+                               else "Canon (E) !")
+        # balle perdue
+        if not ark["balls"]:
+            ark["hearts"] -= 1
+            if ark["hearts"] <= 0:
+                self.init_ark()
+                self.banner = "La souris rit ! On recommence..."
+            else:
+                self.stick_ark_ball()
+                self.banner = ("Aie ! Encore " + str(ark["hearts"]) + " coeur"
+                               + ("s" if ark["hearts"] > 1 else "") + " !")
+        # victoire : toutes les briques cassees
+        if ark["left"] <= 0:
+            self.state = "arkwin"
+            self.ark_win_t = 0.0
+
+    def finish_ark(self):
+        self.state = "play"
+        self.banner = "Indice bonus not\u00e9 au journal (J) !"
+        self.journal.append("[BONUS boules] La souris, dehors, glisse : on entend des "
+                            "bulles au GRENIER, c\u00f4t\u00e9 l'aquarium !")
+        so = next(c for c in CRITTERS if c["key"] == "souris")
+        so["x"] = so["home"][0] * TILE + 16
+        so["y"] = so["home"][1] * TILE + 16
+        so["flee_t"] = 0.8
+        so["fdx"], so["fdy"] = 1.0, 0.0
+        self.player.rect.center = (int(so["x"]) - 34, int(so["y"]) + 4)
+        self.cam = None
+        self.cam_floor = -1
+
+    def draw_ark(self, t):
+        scr = self.screen
+
+        def ctxt(s, font, color, y):
+            ts = font.render(s, True, color)
+            scr.blit(ts, (WIDTH // 2 - ts.get_width() // 2, y))
+
+        if self.state == "arkintro":
+            # transition surprise : boule de Noel rouge/or qui avale l'ecran
+            scr.fill((11, 9, 18))
+            k = min(1.0, self.ark_intro_t / 2.4)
+            cx, cy = WIDTH // 2, HEIGHT // 2
+            r = 60 + 620 * k
+            ball = pygame.Surface((VIEW_W, VIEW_H), pygame.SRCALPHA)
+            steps = 28
+            for i in range(steps, 0, -1):
+                f = i / steps
+                rr = 60 + (r - 60) * f
+                a = max(0, min(255, int(280 * (1 - f) ** 1.4)))
+                col = (int(255 - 105 * (1 - f)), int(236 - 148 * (1 - f)),
+                       int(210 - 166 * (1 - f)))
+                pygame.draw.circle(ball, (*col, a), (cx, cy), int(rr))
+            scr.blit(ball, (0, 0))
+            pygame.draw.circle(scr, (250, 210, 80), (cx, cy), int(r * 0.985), 5)
+            for i in range(48):
+                a = t / 0.24 + i * 0.53
+                rr = 26 + i * 8
+                col = (250, 210, 80) if i % 2 else (230, 90, 90)
+                pygame.draw.circle(scr, col,
+                                   (int(cx + math.cos(a) * rr),
+                                    int(cy + math.sin(a) * rr * 0.62)), 3)
+            ctxt("Paf ! Trop fort, ce balai !", self.font_title, (58, 15, 12), cy - 94)
+            ctxt("La souris file dans sa boule de No\u00ebl magique...",
+                 self.font_med, (92, 24, 16), cy - 44)
+            ctxt("Cassez les briques ! Cadeaux : rouge = canon (E), or = canon double,",
+                 self.font_med, (74, 20, 16), cy + 30)
+            ctxt("vert = raquette double. Les briques \u00e9toil\u00e9es explosent en multiballes !",
+                 self.font_med, (74, 20, 16), cy + 58)
+            return
+
+        # ciel de nuit + etoiles + neige + guirlande festonnee
+        if self.ark_sky is None:
+            sky = pygame.Surface((VIEW_W, VIEW_H))
+            for yy in range(VIEW_H):
+                f = yy / (VIEW_H - 1)
+                pygame.draw.line(sky, (int(10 + 16 * f), int(14 + 28 * f), int(42 + 20 * f)),
+                                 (0, yy), (VIEW_W, yy))
+            self.ark_sky = sky
+        scr.blit(self.ark_sky, (0, 0))
+        for i in range(60):
+            sx = (math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH
+            sy = (math.sin(i * 23.7) * 0.5 + 0.5) * 60
+            b = 0.3 + 0.5 * abs(math.sin(t / 0.7 + i))
+            pygame.draw.rect(scr, (int(255 * b), int(255 * b), int(240 * b)), (sx, sy, 2, 2))
+        for f in self.ark_flakes:
+            f[1] = (f[1] + f[2]) % HEIGHT
+            f[3] += 0.03
+            pygame.draw.circle(scr, (240, 246, 255),
+                               (int(f[0] + math.sin(f[3]) * 8), int(f[1])),
+                               max(1, int(1.6 + f[2] * 0.6)))
+        fest = ((230, 90, 90), (58, 160, 80), (250, 210, 80))
+        pygame.draw.lines(scr, (120, 200, 140), False,
+                          [(x, 58 + math.sin(x / 90) * 10) for x in range(0, WIDTH + 1, 8)], 2)
+        for i, x in enumerate(range(12, WIDTH, 46)):
+            pygame.draw.circle(scr, fest[i % 3],
+                               (x, int(58 + math.sin(x / 90) * 10 + 9)), 4)
+        # briques-colis (normales, cadeaux, explosives etoilees)
+        rows = ((223, 233, 242), (192, 57, 43), (46, 110, 60),
+                (201, 162, 39), (192, 57, 43), (46, 110, 60))
+        for br in self.ark["bricks"]:
+            x, y, w, h = int(br["x"]), int(br["y"]), br["w"], br["h"]
+            col = (217, 178, 58) if br["kind"] == "g" else rows[br["cy"] % len(rows)]
+            pygame.draw.rect(scr, col, (x, y, w, h))
+            pygame.draw.rect(scr, (46, 34, 22), (x, y, w, h), 1)
+            pygame.draw.rect(scr, (255, 255, 255), (x, y, w, 3))
+            pygame.draw.rect(scr, (30, 20, 14), (x, y + h - 4, w, 4))
+            if br["kind"] == "g":
+                pygame.draw.rect(scr, (255, 255, 255), (x + w // 2 - 3, y, 6, h))
+                pygame.draw.rect(scr, (255, 255, 255), (x, y + h // 2 - 3, w, 6))
+            elif br["kind"] == "x":
+                pygame.draw.rect(scr, (250, 210, 80), (x + 1, y + 1, w - 2, h - 2), 2)
+                pygame.draw.polygon(scr, (250, 210, 80), [
+                    (x + w / 2, y + 5), (x + w / 2 + 4.5, y + h / 2),
+                    (x + w / 2, y + h - 5), (x + w / 2 - 4.5, y + h / 2)])
+        # raquette-traeneau + canon(s)
+        pad = self.ark["pad"]
+        py = HEIGHT - 60
+        px, pw = int(pad["x"]), int(pad["w"])
+        pygame.draw.rect(scr, (176, 48, 40), (px - pw // 2, py, pw, 14))
+        pygame.draw.rect(scr, (250, 210, 80), (px - pw // 2, py, pw, 3))
+        pygame.draw.line(scr, (232, 226, 207),
+                         (px - pw // 2 + 4, py + 18), (px + pw // 2 - 4, py + 18), 3)
+        if pad["gun"] > 0:
+            if pad["gun"] == 1:
+                pygame.draw.rect(scr, (90, 74, 58), (px - 4, py - 12, 8, 12))
+            else:
+                pygame.draw.rect(scr, (90, 74, 58), (px - 16, py - 12, 8, 12))
+                pygame.draw.rect(scr, (90, 74, 58), (px + 8, py - 12, 8, 12))
+        # boules de Noel (la bille)
+        for b in self.ark["balls"]:
+            bx, by = int(b["x"]), int(b["y"])
+            pygame.draw.circle(scr, (185, 196, 214), (bx, by), 7)
+            pygame.draw.circle(scr, (255, 255, 255), (bx - 2, by - 2), 3)
+            pygame.draw.line(scr, (192, 57, 43), (bx - 6, by + 1), (bx + 6, by + 1), 2)
+        # tirs + cadeaux qui tombent
+        for bl in self.ark["bullets"]:
+            pygame.draw.circle(scr, (250, 210, 80), (int(bl["x"]), int(bl["y"])), 3)
+        drop_cols = {"canon": (192, 57, 43), "canon2": (217, 178, 58), "pad2": (46, 139, 60)}
+        for d in self.ark["drops"]:
+            ddx, ddy = int(d["x"]), int(d["y"])
+            pygame.draw.rect(scr, drop_cols.get(d["bonus"], (217, 178, 58)),
+                             (ddx - 10, ddy - 8, 20, 16))
+            pygame.draw.rect(scr, (255, 255, 255), (ddx - 2, ddy - 8, 4, 16))
+            pygame.draw.rect(scr, (255, 255, 255), (ddx - 10, ddy - 2, 20, 4))
+        # HUD : coeurs, briques restantes, bonus actifs
+        for i in range(3):
+            self.plat_heart(26 + i * 26, 30, 18, i < self.ark["hearts"])
+        ts = self.font_small.render("Briques : " + str(self.ark["left"]) + "/"
+                                    + str(ARK["COLS"] * ARK["ROWS"]), True, (240, 232, 216))
+        scr.blit(ts, (100, 22))
+        bonus_txt = ""
+        if pad["gun"] == 1:
+            bonus_txt = "Canon (E)"
+        elif pad["gun"] == 2:
+            bonus_txt = "Canon double (E)"
+        if self.ark["pad2t"] > 0:
+            bonus_txt += (("  \u00b7  " if bonus_txt else "")
+                          + "Raquette double : "
+                          + str(int(math.ceil(self.ark["pad2t"] / 60.0))) + " s")
+        if bonus_txt:
+            ts = self.font_small.render(bonus_txt, True, (250, 210, 80))
+            scr.blit(ts, (WIDTH - ts.get_width() - 14, 22))
+        if self.state == "arkwin":
+            k = min(1.0, self.ark_win_t / 0.5)
+            ov = pygame.Surface((VIEW_W, VIEW_H), pygame.SRCALPHA)
+            ov.fill((8, 7, 12, int(140 * k)))
+            scr.blit(ov, (0, 0))
+            ctxt("Bravo ! La boule de No\u00ebl \u00e9clate...", self.font_play,
+                 (250, 210, 80), HEIGHT // 2 - 96)
+            ctxt("La souris, dehors, a l\u00e2ch\u00e9 un INDICE pour l'enqu\u00eate !",
+                 self.font_med, (240, 232, 216), HEIGHT // 2 - 16)
+            ctxt("INDICE : on entend des bulles au GRENIER,", self.font_clue,
+                 (250, 210, 80), HEIGHT // 2 + 46)
+            ctxt("c\u00f4t\u00e9 l'aquarium ! (J pour le journal)", self.font_clue,
+                 (250, 210, 80), HEIGHT // 2 + 78)
 
     def update_plat(self, keys):
         pl = self.plat
@@ -1880,6 +2265,9 @@ class Game:
         if self.state in ("platintro", "plat", "platwin"):
             self.draw_plat(t)
             return
+        if self.state in ("arkintro", "ark", "arkwin"):
+            self.draw_ark(t)
+            return
         # le monde est rendu hors écran, puis SEULE LA PIÈCE COURANTE est
         # affichée, agrandie pour remplir la zone de vue (une pièce = un écran)
         self.update_room()
@@ -2074,9 +2462,15 @@ class Game:
             self.banner = ("Mini-carte affichée (M pour la masquer)"
                            if self.show_map else "Mini-carte masquée (M pour l'afficher)")
             return
-        if self.state in ("platintro", "plat", "platwin"):
+        if self.state in ("platintro", "plat", "platwin", "arkintro", "arkwin"):
             if k == pygame.K_r:
                 self.reset()
+            return
+        if self.state == "ark":
+            if k == pygame.K_r:
+                self.reset()
+            elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_b, pygame.K_RETURN):
+                self.shoot_ark()
             return
         if self.state == "play":
             if k in (pygame.K_e, pygame.K_RETURN):
@@ -2144,6 +2538,17 @@ class Game:
                 self.plat_win_t += dt
                 if self.plat_win_t > 4.5:
                     self.finish_plat()
+            elif self.state == "arkintro":
+                self.ark_intro_t += dt
+                if self.ark_intro_t > 3.2:
+                    self.init_ark()
+                    self.state = "ark"
+            elif self.state == "ark":
+                self.update_ark(pygame.key.get_pressed())
+            elif self.state == "arkwin":
+                self.ark_win_t += dt
+                if self.ark_win_t > 4.5:
+                    self.finish_ark()
             dx = dy = 0
             if self.state == "play":
                 keys = pygame.key.get_pressed()

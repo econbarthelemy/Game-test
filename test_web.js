@@ -30,6 +30,7 @@ globalThis.__G = {
   SUSPECTS, CLUES, LOCATIONS, ANSWER, STAIR_UP, STAIR_DOWN,
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
   CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
+  ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -197,7 +198,62 @@ const so = G.CRITTERS.find(c => c.key === "souris");
 so.x = 10 * 32 + 16; so.y = 15 * 32 + 16; so.fleeT = 0;
 G.game.player.x = so.x - 20; G.game.player.y = so.y;
 G.handleKey("KeyB");
-assert(so.scares === 1 && G.game.state === "play", "bouton Balai (B) : coup de balai direct sur la souris");
+assert(so.scares === 1 && G.game.state === "arkintro",
+       "1er coup de balai sur la souris -> boule de Noel magique (arkintro)");
+so.fleeT = 0;
+// ---- niveau bonus souris : casse-briques de Noel (arkanoid)
+G.ark.introT = 2.0;
+G.initArk();
+G.game.state = "ark"; // (la boucle passe arkintro -> ark apres 1.8 s)
+assert(G.game.state === "ark" && G.ark.bricks.length === 72 && G.ark.left === 72,
+       "niveau arkanoid initialise (72 briques)");
+assert(G.ark.hearts === 3 && G.ark.balls.length === 1 && G.ark.balls[0].stuck > 0,
+       "3 coeurs, balle initiale collee a la raquette");
+assert(G.ark.bricks.filter(b => b.kind === "g").length === 5 &&
+       G.ark.bricks.filter(b => b.kind === "x").length === 8,
+       "5 briques cadeaux et 8 briques explosives etoilees");
+G.shootArk();
+assert(G.ark.balls[0].stuck === 0 && G.ark.balls[0].vy < 0, "la balle est lancee (E/espace)");
+// brique cadeau detruite par un tir -> bonus qui tombe (la 1re est pad2)
+const gb = G.ark.bricks.find(b => b.kind === "g");
+G.hitBrick(gb, "shot");
+assert(G.ark.drops.length === 1 && G.ark.left === 71, "brique cadeau -> un bonus tombe");
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = 704 - 60;
+G.updateArk();
+assert(G.ark.drops.length === 0 && G.ark.pad2T > 0, "bonus raquette double attrape (25 s)");
+// brique cadeau canon -> canon actif, puis tir
+const cb = G.ark.bricks.find(b => b.bonus === "canon");
+G.hitBrick(cb, "shot");
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = 704 - 60;
+G.updateArk();
+assert(G.ark.pad.gun >= 1, "bonus canon attrape");
+const nbBul = G.ark.bullets.length;
+G.ark.pad.cool = 0;
+G.shootArk();
+assert(G.ark.bullets.length === nbBul + 1, "canon : tir (E/B/espace)");
+// brique explosive touchee par la balle -> multiballes
+const nbBall = G.ark.balls.length;
+const xb = G.ark.bricks.find(b => b.kind === "x");
+G.hitBrick(xb, "ball");
+assert(G.ark.balls.length === Math.min(6, nbBall + 2), "brique etoilee -> multiballes");
+assert(G.ark.left < 71, "l'explosion a detruit les briques voisines");
+// balle perdue -> un coeur en moins ; 0 coeur -> on recommence
+G.ark.balls = [];
+G.updateArk();
+assert(G.ark.hearts === 2 && G.ark.balls.length === 1 && G.ark.balls[0].stuck > 0,
+       "balle perdue : un coeur en moins, nouvelle balle collee");
+G.ark.hearts = 1; G.ark.balls = [];
+G.updateArk();
+assert(G.ark.hearts === 3 && G.ark.left === 72 && G.ark.bricks.length === 72,
+       "la souris rit : briques reconstruites, 3 coeurs");
+// victoire -> indice bonus dans le journal
+G.ark.bricks = []; G.ark.left = 0;
+G.updateArk();
+assert(G.game.state === "arkwin", "toutes les briques cassees -> arkwin");
+G.finishArk();
+assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS boules")),
+       "indice de la souris ajoute au journal, retour a l'enquete");
+assert(so.x === 10 * 32 + 16 && so.y === 15 * 32 + 16, "la souris est rentree chez elle");
 so.scares = 0; so.fleeT = 0;
 
 // animaux farceurs : l'araignee du grenier chassee au balai (3 coups -> deguerpit)
@@ -244,8 +300,9 @@ assert(G.game.state === "platwin", "etoile atteinte -> platwin");
 G.finishPlat();
 assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS")),
        "indice bonus ajoute au journal, retour a l'enquete");
-assert(Object.keys(G.CLUES).length - G.game.cluesLeft.size === G.game.journal.length - 1,
-       "le compteur d'indices ignore l'entree [BONUS]");
+const nbBonus = G.game.journal.filter(l => l.includes("[BONUS")).length;
+assert(Object.keys(G.CLUES).length - G.game.cluesLeft.size === G.game.journal.length - nbBonus,
+       "le compteur d'indices ignore les entrees [BONUS]");
 // R pendant le bonus : reset complet
 G.startPlatIntro();
 G.handleKey("KeyR");

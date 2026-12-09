@@ -96,6 +96,18 @@ pardonnés) avec vos **3 cœurs**… et touchez
 affiché en grand et noté au journal (sans fausser le compteur d'indices).
 Disponible dans les deux moteurs (web et pygame).
 
+**Niveau bonus secret « souris » (casse-briques)** : donnez un **premier
+coup de balai à la souris** et elle s'enfuit dans une **boule de Noël
+rouge et or** (transition surprise, esprit Noël) → place à un niveau type
+**Arkanoid** : déplacez la **raquette-traîneau** (flèches / joystick),
+renvoyez la **boule de Noël** pour casser les **72 briques-colis**. Des
+**cadeaux dorés** lâchent des bonus à attraper : **rouge = canon (E)**,
+**or = canon double**, **vert = raquette double (25 s)** — et les
+**briques étoilées explosent** en chaîne et libèrent des **multiballes** !
+3 cœurs (balle perdue = un cœur de moins) ; toutes les briques cassées →
+la souris, dehors, lâche un **indice bonus** affiché en grand et noté au
+journal. Disponible dans les deux moteurs (web et pygame).
+
 6 suspects, 6 indices, 3 étages (rez-de-chaussée, 1er étage, grenier).
 Recoupez les témoignages avec les indices, puis désignez le lieu où se
 cachent les poissons. Une mauvaise déduction termine la partie.
@@ -107,7 +119,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=21
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=22
 ```
 
 Sur iPhone :
@@ -121,7 +133,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal / Déduire) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=21`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=22`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
@@ -141,7 +153,7 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 93 assertions (titre/intro, logique, escalier, animaux, bonus, BFS)
+node test_web.js           # 108 assertions (titre/intro, logique, escalier, animaux, bonus, BFS)
 node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py
