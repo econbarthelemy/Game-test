@@ -265,7 +265,7 @@ assert(!ar.gone && ar.scares === 0, "araignee presente au debut");
 G.game.floor = 2;
 ar.x = 10 * 32 + 16; ar.y = 3 * 32 + 16; ar.fleeT = 0;
 G.game.player.x = ar.x - 20; G.game.player.y = ar.y - 10;
-G.handleKey("KeyE");
+G.handleKey("KeyB");
 assert(ar.scares === 1 && G.game.state === "invintro", "1er coup de balai sur l'araignee -> la toile se tisse (invintro)");
 ar.fleeT = 0;
 G.inv.introT = 2.0;
@@ -311,12 +311,19 @@ G.finishInv();
 assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS toiles")),
        "indice de l'araignee ajoute au journal, retour a l'enquete");
 assert(ar.x === 10 * 32 + 16 && ar.y === 3 * 32 + 16, "l'araignee est rentree chez elle");
+// E pres d'un animal : aucune fouille possible (seul le balai marche)
+ar.scares = 0; ar.gone = false; ar.fleeT = 0;
+ar.x = 10 * 32 + 16; ar.y = 3 * 32 + 16;
+G.game.player.x = ar.x - 20; G.game.player.y = ar.y - 10;
+G.handleKey("KeyE");
+assert(ar.scares === 0 && G.game.banner === "Rien à fouiller ici.",
+       "E pres d'un animal : pas de fouille, banniere 'Rien a fouiller ici'");
 // coups de balai 2 et 3 : cette fois elle deguerpit simplement
 ar.scares = 1; ar.fleeT = 0;
 for (let hit = 2; hit <= 3; hit++) {
   ar.x = 10 * 32 + 16; ar.y = 3 * 32 + 16; ar.fleeT = 0;
   G.game.player.x = ar.x - 20; G.game.player.y = ar.y - 10;
-  G.handleKey("KeyE");
+  G.handleKey("KeyB");
   assert(ar.scares === hit && G.game.state === "play", "araignee effrayee (coup " + hit + "), pas d'invasion");
 }
 assert(ar.gone === true, "apres 3 coups de balai, l'araignee deguerpit");

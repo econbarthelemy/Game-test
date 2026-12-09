@@ -102,8 +102,9 @@ réaligné, appuis de fenêtre).
 
 **Animaux farceurs à chasser au balai** : une araignée au grenier, une
 souris dans la cuisine et Moustache le chat dans le séjour rôdent près de
-chez eux. Approchez-vous : l'indicateur balai apparaît, appuyez sur **E**
-— ou utilisez le bouton **Balai (B)** — pour les chasser. Au 3e coup, ils
+chez eux. Approchez-vous : l'indicateur balai apparaît, appuyez sur
+**Balai (B)** — c'est le **seul** qui fonctionne près d'eux (E ne fouille pas
+ici). Au 3e coup, ils
 déguerpissent avec un mot pour la route (points violets sur la mini-carte
 tant qu'ils sont là).
 
@@ -172,7 +173,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=27
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=28
 ```
 
 Sur iPhone :
@@ -186,7 +187,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=27`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=28`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)

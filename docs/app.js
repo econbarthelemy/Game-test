@@ -135,7 +135,7 @@ const CLUES = {
 };
 
 // Fin de partie : choisir un LIEU (et non une personne).
-// Animaux farceurs : à chasser au balai (E), trois coups de balai et ils déguerpissent !
+// Animaux farceurs : à chasser au balai (B) — E ne fouille pas près d'eux, trois coups et ils déguerpissent !
 const CRITTERS = [
   { key: "araignee", name: "L'araignée", floor: 2, home: [10, 3], radius: 3, speed: 14, scares: 0, gone: false,
     msgs: ["Paf ! L'araignée remonte par son fil : « Pas la guirlande ! »",
@@ -259,7 +259,7 @@ function drawCritters(g, t) {
       g.fillStyle = "#fad250";
       g.font = "bold 9px ui-monospace, Menlo, monospace";
       g.textAlign = "center";
-      g.fillText("🧹 (E)", x, y - 18);
+      g.fillText("🧹 (B)", x, y - 18);
       g.textAlign = "left";
     }
   }
@@ -365,6 +365,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
+const VERSION = "v28";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
@@ -2002,6 +2003,10 @@ function drawTitle(t) {
   g.fillStyle = "#7ac8f0";
   g.fillText("Le son démarre au premier toucher", WIDTH / 2, HEIGHT / 2 + 156);
   g.fillText("(toujours rien ? le téléphone est peut-être en mode silencieux)", WIDTH / 2, HEIGHT / 2 + 178);
+  g.font = "16px ui-monospace, Menlo, monospace";
+  g.fillStyle = "#6a6480";
+  g.textAlign = "right";
+  g.fillText(VERSION, WIDTH - 16, HEIGHT - 16);
   g.textAlign = "left";
   g.lineWidth = 1;
 }
@@ -2088,8 +2093,8 @@ function introPanel(g, page, t) {
     g.font = "bold 24px Georgia, serif";
     g.fillStyle = "#333";
     g.fillText("Fouillez (E), interrogez les 6 habitants,", cx, -66);
-    g.fillText("recoupez les indices… ils mènent au", cx, -30);
-    g.fillText("GRENIER : fouillez SOUS la grande table !", cx, 6);
+    g.fillText("recoupez les indices… et découvrez", cx, -30);
+    g.fillText("où les six petits poissons se cachent !", cx, 6);
     g.fillStyle = "#b3372f";
     g.fillText("Et méfiez-vous des animaux farceurs !", cx, 56);
     // loupe
@@ -2256,7 +2261,6 @@ function interact() {
     setMusic("fish"); // « Les petits poissons dans l'eau »
     return;
   }
-  if (chaseCritter()) return;
   game.banner = "Rien à fouiller ici.";
 }
 
@@ -3693,7 +3697,7 @@ function drawHud() {
   ctx.fillText("E fouiller · B balai · J journal", 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
-  ctx.fillText("v25", VIEW_W - 10, 14);
+  ctx.fillText(VERSION, VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
   ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length} · Cadeaux ${game.giftsFound.size}/${HIDDEN_GIFTS.length}`,
                VIEW_W - 12, 28);

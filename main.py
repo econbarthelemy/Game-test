@@ -182,7 +182,7 @@ def plat_solid(tx, ty):
     return any(ty == q[1] and q[0] <= tx < q[0] + q[2] for q in PLAT["platforms"])
 
 
-# Animaux farceurs : à chasser au balai (E), trois coups de balai et ils déguerpissent !
+# Animaux farceurs : à chasser au balai (B) — E ne fouille pas près d'eux, trois coups et ils déguerpissent !
 CRITTERS = [
     {"key": "araignee", "name": "L'araignée", "floor": 2, "home": (10, 3), "radius": 3, "speed": 14,
      "scares": 0, "gone": False,
@@ -1447,8 +1447,6 @@ class Game:
                 self.state = "win"
                 self.banner = "Vous avez trouvé les poissons !"
                 return
-        if self.try_chase():
-            return
         self.banner = "Rien à fouiller ici."
 
     def try_chase(self):
@@ -1601,6 +1599,8 @@ class Game:
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
              HEIGHT // 2 + 116)
+        vs = self.font_small.render("v28", True, (106, 100, 128))
+        scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
 
     def draw_intro(self, t):
         scr = self.screen
@@ -1653,12 +1653,14 @@ class Game:
         else:
             ctxt("Menez l'enquête !", self.font_title, (21, 21, 21), py0 + 40)
             ctxt("Fouillez (E), interrogez les 6 habitants,", self.font_med, (51, 51, 51), py0 + 112)
-            ctxt("recoupez les indices… ils mènent au", self.font_med, (51, 51, 51), py0 + 148)
-            ctxt("GRENIER : fouillez SOUS la grande table !", self.font_med, (51, 51, 51), py0 + 184)
+            ctxt("recoupez les indices… et découvrez", self.font_med, (51, 51, 51), py0 + 148)
+            ctxt("où les six petits poissons se cachent !", self.font_med, (51, 51, 51), py0 + 184)
             ctxt("Et méfiez-vous des animaux farceurs !", self.font_med, (179, 55, 47), py0 + 240)
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
+        vs = self.font_small.render("v28", True, (106, 100, 128))
+        scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
                                (cx - 20 + i * 20, HEIGHT - 60), 4)
@@ -2909,7 +2911,7 @@ class Game:
                 pygame.draw.rect(surf, (122, 222, 122), (x + 10, y - 6, 2, 2))
             if self.state == "play" and math.hypot(c["x"] - self.player.rect.centerx,
                                                    c["y"] - self.player.rect.centery) < 90:
-                lbl = self.font_small.render("(E) balai", True, (250, 210, 80))
+                lbl = self.font_small.render("(B) balai", True, (250, 210, 80))
                 surf.blit(lbl, (x - lbl.get_width() // 2, y - 34))
 
     def draw(self, t=0.0):
