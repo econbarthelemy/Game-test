@@ -9,6 +9,7 @@ Interagir : E    Journal : J    Déduire : A    Quitter : ÉCHAP
 import math
 import random
 import sys
+from array import array
 
 import pygame
 from types import SimpleNamespace
@@ -243,6 +244,139 @@ def update_critters(dt):
 SOLUTION = ("Les six petits poissons nagent dans le vieil aquarium caché sous la grande "
             "table du grenier ! Louis les a sortis de l'étang gelé avec son seau pour les "
             "sauver du froid... et il a oublié de le dire à tout le monde.")
+
+
+# ------------------------------------------------------------------ audio --
+# Synthèse pure Python (pas de numpy) : petits sons + musiques séquencées.
+# Tout est silencieusement dégradé si le mixer n'est pas disponible.
+AUDIO = {"ok": False, "sfx": {}, "notes": {}}
+
+
+def _synth(freq, dur_ms, wave="square", vol=0.9, sweep=0.0):
+    """Onde simple avec enveloppe (attaque rapide, decay linéaire)."""
+    n = max(8, int(22050 * dur_ms / 1000.0))
+    out = array("h", bytearray(2 * n))
+    ph = 0.0
+    k = sweep / (1000.0 * 22050.0)  # dérive de fréquence par échantillon
+    for i in range(n):
+        f = max(30.0, freq + k * i)
+        ph += 2.0 * math.pi * f / 22050.0
+        if wave == "sine":
+            v = math.sin(ph)
+        elif wave == "triangle":
+            v = 2.0 / math.pi * math.asin(math.sin(ph))
+        elif wave == "sawtooth":
+            v = 2.0 * ((ph / (2.0 * math.pi)) % 1.0) - 1.0
+        else:
+            v = 1.0 if math.sin(ph) >= 0.0 else -1.0
+        env = min(1.0, i / 220.0) * (1.0 - i / n)
+        out[i] = int(32760 * vol * env * v)
+    return out
+
+
+def _noise(dur_ms, vol=0.4, cutoff=900):
+    """Bruit blanc filtré grossièrement (passe-bas), pour les percussions."""
+    n = max(8, int(22050 * dur_ms / 1000.0))
+    out = array("h", bytearray(2 * n))
+    a = min(1.0, cutoff / 11025.0)
+    prev = 0.0
+    for i in range(n):
+        v = random.random() * 2.0 - 1.0
+        prev += a * (v - prev)
+        env = 1.0 - i / n
+        out[i] = int(32760 * vol * env * prev)
+    return out
+
+
+def _snd(data):
+    return pygame.mixer.Sound(buffer=data.tobytes())
+
+
+def _seq(*parts):
+    out = array("h")
+    for p in parts:
+        out.extend(p)
+    return out
+
+
+def ensure_audio():
+    """Initialise le mixer une seule fois (échec silencieux sinon)."""
+    if AUDIO["ok"]:
+        return
+    try:
+        pygame.mixer.init(22050, -16, 1, 512)
+        AUDIO["sfx"] = {
+            "step1": _snd(_noise(90, 0.22, 700)),
+            "step2": _snd(_noise(90, 0.22, 500)),
+            "bubble": _snd(_seq(_synth(280, 130, "sine", 0.5, 300),
+                                _synth(520, 110, "sine", 0.3, 320))),
+            "dig": _snd(_noise(150, 0.28, 460)),
+            "sparkle": _snd(_seq(*[_synth(f, 150, "triangle", 0.4)
+                                   for f in (880, 1174, 1568, 2093)])),
+            "broom": _snd(_seq(_noise(200, 0.4, 1700),
+                               _synth(170, 140, "sawtooth", 0.2, -70))),
+            "jump": _snd(_synth(230, 170, "square", 0.28, 330)),
+            "stomp": _snd(_seq(_noise(100, 0.5, 300),
+                               _synth(110, 120, "square", 0.3, -55))),
+            "blip": _snd(_synth(660, 70, "square", 0.35)),
+            "boom": _snd(_seq(_noise(320, 0.6, 220),
+                              _synth(85, 260, "triangle", 0.4, -40))),
+            "laser": _snd(_synth(1250, 120, "sawtooth", 0.25, -950)),
+            "alien": _snd(_seq(_synth(210, 100, "square", 0.35, -130),
+                               _noise(80, 0.3, 800))),
+            "hurt": _snd(_synth(220, 260, "sawtooth", 0.35, -150)),
+            "stairs": _snd(_seq(_synth(392, 90, "triangle", 0.3),
+                                _synth(523, 130, "triangle", 0.3))),
+            "fanfare": _snd(_seq(*[_synth(f, 240, "square", 0.3)
+                                   for f in (523, 659, 784, 1047)])),
+        }
+        AUDIO["chan_sfx"] = pygame.mixer.Channel(0)
+        AUDIO["chan_sfx"].set_volume(0.9)
+        AUDIO["chan_music"] = pygame.mixer.Channel(1)
+        AUDIO["chan_music"].set_volume(0.35)
+        AUDIO["ok"] = True
+    except Exception:
+        AUDIO["ok"] = False
+
+
+# musiques : [note MIDI (0 = silence), durée en temps] — mêmes chansons que le web
+def _midi(m):
+    return 440.0 * 2.0 ** ((m - 69) / 12.0)
+
+
+SONGS = {
+    "jingle": {"once": True, "wave": "triangle", "bpm": 132,
+               "notes": [(72, 0.5), (76, 0.5), (79, 0.5), (84, 1), (0, 0.25), (79, 0.5), (84, 1.5)]},
+    "noel": {"wave": "triangle", "bpm": 116,
+             "notes": [(64, 1), (64, 1), (64, 2), (64, 1), (64, 1), (64, 2), (64, 1), (67, 1), (60, 1.5), (62, 0.5), (64, 3), (0, 1),
+                       (65, 1), (65, 1), (65, 1.5), (65, 0.5), (65, 1), (64, 1), (64, 1), (64, 0.5), (64, 0.5),
+                       (64, 1), (62, 1), (62, 1), (64, 2), (62, 3), (67, 3), (0, 1)]},
+    "plat": {"wave": "square", "bpm": 150,
+             "notes": [(60, 0.5), (64, 0.5), (67, 0.5), (64, 0.5), (69, 0.5), (67, 0.5), (64, 0.5), (60, 0.5),
+                       (62, 0.5), (65, 0.5), (69, 0.5), (65, 0.5), (71, 0.5), (69, 0.5), (65, 0.5), (62, 0.5)]},
+    "ark": {"wave": "square", "bpm": 126,
+            "notes": [(57, 0.5), (64, 0.5), (69, 0.5), (64, 0.5), (60, 0.5), (67, 0.5), (72, 0.5), (67, 0.5)]},
+    "inv": {"wave": "sawtooth", "bpm": 96,
+            "notes": [(57, 0.5), (55, 0.5), (53, 0.5), (52, 0.5), (57, 0.5), (55, 0.5), (53, 0.5), (50, 0.5)]},
+    "fish": {"once": True, "wave": "triangle", "bpm": 120,
+             "notes": [(67, 0.5), (67, 0.5), (69, 0.5), (69, 0.5), (71, 0.5), (71, 0.5), (72, 1),
+                       (74, 0.5), (74, 0.5), (72, 0.5), (72, 0.5), (69, 0.5), (69, 0.5), (67, 1),
+                       (67, 0.5), (67, 0.5), (69, 0.5), (69, 0.5), (71, 0.5), (71, 0.5), (72, 1),
+                       (74, 0.5), (72, 0.5), (71, 0.5), (69, 0.5), (67, 2)]},
+}
+
+# cadeaux cachés : trouvés en fouillant (E) aux bons endroits
+HIDDEN_GIFTS = [
+    {"key": "jardin", "floor": 0, "pos": (1, 6)},
+    {"key": "cour", "floor": 0, "pos": (24, 12)},
+    {"key": "cuisine", "floor": 0, "pos": (13, 17)},
+    {"key": "degagement", "floor": 1, "pos": (17, 10)},
+    {"key": "chambre", "floor": 1, "pos": (13, 16)},
+    {"key": "grenier", "floor": 2, "pos": (9, 7)},
+]
+GIFT_COLORS = (((194, 42, 42), (250, 210, 80)), ((46, 90, 138), (230, 90, 90)),
+               ((46, 106, 52), (250, 210, 80)), ((138, 58, 138), (232, 213, 160)),
+               ((200, 122, 42), (46, 90, 138)), ((190, 120, 230), (250, 210, 80)))
 
 LIGHTS_F = [
     [
@@ -1198,6 +1332,7 @@ class Game:
         # ecran-titre + intro BD avant la partie
         self.state = "title"
         self.intro_t = 0.0
+        self.music_name = None
 
     # -- état ---------------------------------------------------------------
 
@@ -1220,6 +1355,12 @@ class Game:
         self.zoom = 0
         self.show_map = False
         reset_critters()
+        self.music_name = None
+        self.music_idx = 0
+        self.music_next = 0
+        self.step_t = 0.0
+        self.step_alt = False
+        self.gifts_found = set()
         self.plat = None
         self.plat_intro_t = 0.0
         self.plat_win_t = 0.0
@@ -1261,12 +1402,14 @@ class Game:
     def interact(self):
         if self.state != "play":
             return
+        self.sfx("dig")
         for key, c in CLUES.items():
             if key in self.clues_left and self.near(c["pos"], c["floor"]):
                 self.clues_left.discard(key)
                 self.journal.append("Indice — " + c["name"] + " : " + c["text"])
                 self.dialog = ("Indice — " + c["name"], c["text"])
                 self.state = "dialog"
+                self.sfx("bubble")
                 self.banner = "Indice noté dans le journal (J)."
                 return
         for key, s in SUSPECTS.items():
@@ -1275,12 +1418,29 @@ class Game:
                 self.journal.append(s["testimony"])
                 self.dialog = (s["name"], s["testimony"])
                 self.state = "dialog"
+                self.sfx("bubble")
                 self.banner = "Témoignage noté dans le journal (J)."
+                return
+        # petits cadeaux caches a denicher en fouillant
+        for gi, gft in enumerate(HIDDEN_GIFTS):
+            if gi in self.gifts_found:
+                continue
+            if gft["floor"] == self.floor and self.near(gft["pos"], gft["floor"]):
+                self.gifts_found.add(gi)
+                self.sfx("sparkle")
+                self.journal.append(
+                    "[CADEAU] Un petit cadeau caché déniché : %s ! (%d/%d)"
+                    % (gft["key"], len(self.gifts_found), len(HIDDEN_GIFTS)))
+                self.banner = ("Petit cadeau caché découvert ! (%d/%d) — "
+                               "il attend sous le sapin"
+                               % (len(self.gifts_found), len(HIDDEN_GIFTS)))
                 return
         if not self.fish_found and self.floor == 2:
             px, py = self.player.rect.center
             if abs(px - TABLE[0]) < 44 and abs(py - TABLE[1]) < 44:
                 self.fish_found = True
+                self.sfx("fanfare")
+                self.set_music("fish")
                 self.journal.append(
                     "[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! "
                     "Les six petits poissons y nagent au chaud... Joyeux Noël !")
@@ -1304,6 +1464,7 @@ class Game:
             d = math.hypot(dx, dy) or 1
             c["fdx"], c["fdy"] = dx / d, dy / d
             c["flee_t"] = 0.7
+            self.sfx("broom")
             if c["key"] == "chat" and c["scares"] == 1:
                 self.start_plat_intro()
             if c["key"] == "souris" and c["scares"] == 1:
@@ -1318,6 +1479,56 @@ class Game:
             return True
         return False
 
+    # -- audio ----------------------------------------------------------------
+
+    def sfx(self, name):
+        if not AUDIO["ok"]:
+            return
+        s = AUDIO["sfx"].get(name)
+        if s is not None:
+            try:
+                AUDIO["chan_sfx"].play(s)
+            except Exception:
+                pass
+
+    def set_music(self, name):
+        self.music_name = name if name in SONGS else None
+        self.music_idx = 0
+        self.music_next = pygame.time.get_ticks() + 60
+        if AUDIO["ok"]:
+            try:
+                AUDIO["chan_music"].stop()
+            except Exception:
+                pass
+
+    def music_update(self):
+        """Séquenceur musical (en ms), appelé à chaque frame."""
+        if not AUDIO["ok"] or not self.music_name:
+            return
+        song = SONGS[self.music_name]
+        beat = 60000.0 / song["bpm"]
+        now = pygame.time.get_ticks()
+        try:
+            while self.music_next <= now:
+                midi, beats = song["notes"][self.music_idx]
+                dur = beats * beat
+                if midi > 0:
+                    key = (midi, max(20, int(dur * 0.92)), song["wave"])
+                    snd = AUDIO["notes"].get(key)
+                    if snd is None:
+                        snd = _snd(_synth(_midi(midi), key[1], song["wave"], 0.7))
+                        AUDIO["notes"][key] = snd
+                    AUDIO["chan_music"].play(snd)
+                self.music_next += dur
+                self.music_idx += 1
+                if self.music_idx >= len(song["notes"]):
+                    if song.get("once"):
+                        self.music_name = None
+                        break
+                    self.music_idx = 0
+        except Exception:
+            self.music_name = None
+
     # -- niveau bonus « Moustache » (plateforme) ---------------------------
 
     # -- écran-titre + intro BD ---------------------------------------------
@@ -1325,10 +1536,13 @@ class Game:
     def start_intro(self):
         self.state = "intro"
         self.intro_t = 0.0
+        ensure_audio()
+        self.set_music("jingle")
 
     def end_intro(self):
         self.state = "play"
         self.intro_t = 0.0
+        self.set_music("noel")
         self.banner = ("Retrouvez les six petits poissons disparus ! "
                        "Fouillez (E), interrogez, puis suivez les indices.")
 
@@ -1469,12 +1683,14 @@ class Game:
                              0.35 + random.random() * 0.9, random.random() * math.pi * 2]
                             for _ in range(70)]
         self.banner = "Ecrasez les petits chats, attrapez les cadeaux, atteignez l'etoile !"
+        self.set_music("plat")
 
     def plat_hurt(self):
         pl = self.plat
         if pl["invuln_t"] > 0:
             return
         pl["invuln_t"] = 1.2
+        self.sfx("hurt")
         pl["hearts"] -= 1
         pl["p"]["vy"] = -7
         if pl["hearts"] <= 0:
@@ -1488,6 +1704,7 @@ class Game:
                 pl["hearts"], "s" if pl["hearts"] > 1 else "")
 
     def finish_plat(self):
+        self.set_music("noel")
         self.state = "play"
         self.banner = "Indice bonus noté au journal (J) !"
         self.journal.append("[BONUS etoile] Moustache file toujours vers le GRENIER, "
@@ -1534,6 +1751,7 @@ class Game:
         self.stick_ark_ball()
         self.banner = ("Cassez les briques ! Cadeaux : rouge = canon, "
                        "or = canon double, vert = raquette double.")
+        self.set_music("ark")
 
     def stick_ark_ball(self):
         self.ark["balls"] = [{"x": self.ark["pad"]["x"], "y": HEIGHT - 60 - 10,
@@ -1544,6 +1762,7 @@ class Game:
             if b["stuck"] > 0:
                 b["stuck"] = 0
                 b["vx"], b["vy"] = 2.4, -5.0
+                self.sfx("laser")
                 return
         pad = self.ark["pad"]
         if pad["gun"] > 0 and pad["cool"] <= 0:
@@ -1560,6 +1779,7 @@ class Game:
             return
         self.ark["bricks"].remove(br)
         self.ark["left"] -= 1
+        self.sfx("blip")
         if br["kind"] == "g":
             self.ark["drops"].append({"x": br["x"] + br["w"] / 2,
                                       "y": br["y"] + br["h"] / 2,
@@ -1568,6 +1788,7 @@ class Game:
             self.explode(br["cx"], br["cy"], src == "ball")
 
     def explode(self, cx, cy, multiball):
+        self.sfx("boom")
         if multiball:
             bx = ARK["LEFT"] + cx * (ARK["BW"] + ARK["GAP"]) + ARK["BW"] / 2
             by = ARK["TOP"] + cy * (ARK["BH"] + 4) + ARK["BH"] / 2
@@ -1629,6 +1850,7 @@ class Game:
                     "cool": 0, "hurt_t": 0.0}
         self.banner = ("Eclatez les toiles ! Rouge = tir double, "
                        "or = tir triple, bleu = bouclier.")
+        self.set_music("inv")
 
     def alien_xy(self, a):
         return (INV["LEFT"] + self.inv["fx"] + a["cx"] * (INV["CW"] + INV["GX"]),
@@ -1638,6 +1860,7 @@ class Game:
         if self.inv["cool"] > 0:
             return
         self.inv["cool"] = 18
+        self.sfx("laser")
         py = HEIGHT - 78
         px = self.inv["p"]["x"]
         if self.inv["gun"] == 0:
@@ -1654,6 +1877,7 @@ class Game:
         if not a["alive"]:
             return False
         a["alive"] = False
+        self.sfx("alien")
         self.inv["left"] -= 1
         if a["bonus"]:
             ax, ay = self.alien_xy(a)
@@ -1665,6 +1889,7 @@ class Game:
         if self.inv["hurt_t"] > 0:
             return
         self.inv["hurt_t"] = 1.2
+        self.sfx("hurt")
         self.inv["hearts"] -= 1
         if self.inv["hearts"] <= 0:
             self.init_inv()
@@ -1782,15 +2007,18 @@ class Game:
                 elif d["kind"] == "shield":
                     invd["shield"], invd["shield_t"] = True, 720
                 invd["drops"].remove(d)
+                self.sfx("sparkle")
                 self.banner = ("Tir double !" if d["kind"] == "double"
                                else "Tir triple !" if d["kind"] == "triple"
                                else "Bouclier !")
         # victoire : toile entierement deecharree
         if invd["left"] <= 0:
+            self.sfx("fanfare")
             self.state = "invwin"
             self.inv_win_t = 0.0
 
     def finish_inv(self):
+        self.set_music("noel")
         self.state = "play"
         self.banner = "Indice bonus not\u00e9 au journal (J) !"
         self.journal.append("[BONUS toiles] L'araign\u00e9e, dehors, tisse sa toile au "
@@ -2067,11 +2295,13 @@ class Game:
                 elif d["bonus"] == "pad2":
                     ark["pad2t"] = 1500
                 ark["drops"].remove(d)
+                self.sfx("sparkle")
                 self.banner = ("Raquette double !" if d["bonus"] == "pad2"
                                else "Canon double (E) !" if d["bonus"] == "canon2"
                                else "Canon (E) !")
         # balle perdue
         if not ark["balls"]:
+            self.sfx("hurt")
             ark["hearts"] -= 1
             if ark["hearts"] <= 0:
                 self.init_ark()
@@ -2082,10 +2312,12 @@ class Game:
                                + ("s" if ark["hearts"] > 1 else "") + " !")
         # victoire : toutes les briques cassees
         if ark["left"] <= 0:
+            self.sfx("fanfare")
             self.state = "arkwin"
             self.ark_win_t = 0.0
 
     def finish_ark(self):
+        self.set_music("noel")
         self.state = "play"
         self.banner = "Indice bonus not\u00e9 au journal (J) !"
         self.journal.append("[BONUS boules] La souris, dehors, glisse : on entend des "
@@ -2265,6 +2497,7 @@ class Game:
         if jump and qp["ground"]:
             qp["vy"] = -12.2
             qp["ground"] = False
+            self.sfx("jump")
         qp["vy"] = min(qp["vy"] + 0.55, 12)
         # horizontal
         qp["x"] += qp["vx"]
@@ -2327,6 +2560,7 @@ class Game:
                     and abs((qp["y"] + qp["h"]) - (c["y"] + 14)) < 22):
                 if qp["vy"] > 0 and qp["y"] + qp["h"] < c["y"] + 18:
                     c["dead"] = True
+                    self.sfx("stomp")
                     qp["vy"] = -8
                 else:
                     self.plat_hurt()
@@ -2337,11 +2571,13 @@ class Game:
             if (abs((qp["x"] + 10) - (gf["tx"] * 32 + 16)) < 26
                     and abs((qp["y"] + 14) - (gf["ty"] * 32 + 16)) < 30):
                 gf["got"] = True
+                self.sfx("sparkle")
                 pl["got"] += 1
         # étoile -> victoire
         sx, sy = PLAT["star"]
         if (abs((qp["x"] + 10) - (sx * 32 + 16)) < 34
                 and abs((qp["y"] + 14) - (sy * 32 + 16)) < 52):
+            self.sfx("fanfare")
             self.state = "platwin"
             self.plat_win_t = 0.0
         vw2, vh2 = VIEW_W / PLAT_S, HEIGHT / PLAT_S
@@ -2549,10 +2785,12 @@ class Game:
             if self.player.last_dy < 0 and self.floor < 2:
                 self.floor += 1
                 self.stair_lock = True
+                self.sfx("stairs")
                 self.banner = "Vous montez… " + FLOOR_NAMES[self.floor]
             elif self.player.last_dy > 0 and self.floor > 0:
                 self.floor -= 1
                 self.stair_lock = True
+                self.sfx("stairs")
                 self.banner = "Vous descendez… " + FLOOR_NAMES[self.floor]
         elif not on_stair:
             self.stair_lock = False
@@ -2744,6 +2982,13 @@ class Game:
             draw_character(surf, cx, cy, s["look"],
                            1 if self.player.rect.centerx > cx else -1)
 
+        # cadeaux cachés trouvés, empilés sous le grand sapin du séjour
+        if self.floor == 0 and self.gifts_found:
+            for gi in sorted(self.gifts_found):
+                col, rib = GIFT_COLORS[gi % len(GIFT_COLORS)]
+                draw_gift(surf, int(12.05 * TILE + (gi % 3) * 26),
+                          int(4.35 * TILE + (gi // 3) * 17), 15, 11, col, rib)
+
         # animaux farceurs (dessinés dans le monde, comme les suspects)
         self.draw_critters(surf, t)
 
@@ -2838,7 +3083,8 @@ class Game:
             (170, 160, 150)), (12, 28))
         ct = self.font_small.render(
             f"Indices {len(CLUES) - len(self.clues_left)}/{len(CLUES)} · "
-            f"Témoins {len(self.heard)}/{len(SUSPECTS)}",
+            f"Témoins {len(self.heard)}/{len(SUSPECTS)} · "
+            f"Cadeaux {len(self.gifts_found)}/{len(HIDDEN_GIFTS)}",
             True, (216, 201, 160))
         surf.blit(ct, (VIEW_W - ct.get_width() - 12, 16))
         if self.banner:
@@ -2940,6 +3186,7 @@ class Game:
         elif self.state == "win":
             if k == pygame.K_r:
                 self.reset()
+                self.set_music("noel")
 
     def run(self):
         clock = pygame.time.Clock()
@@ -3003,12 +3250,18 @@ class Game:
                     dx -= 1
                 if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
                     dx += 1
+            self.music_update()
             if self.state == "play":
                 update_critters(dt)
             if dx or dy:
                 self.player.move(dx * 3, dy * 3, self.solids_f[self.floor])
                 self.check_stairs()
                 self.update_room()
+                self.step_t -= dt
+                if self.step_t <= 0:
+                    self.step_alt = not self.step_alt
+                    self.sfx("step1" if self.step_alt else "step2")
+                    self.step_t = 0.27
                 tx = self.player.rect.centerx // TILE
                 ty = self.player.rect.centery // TILE
                 if (tx, ty) in (STAIR_UP, STAIR_DOWN) and not self.stair_lock:

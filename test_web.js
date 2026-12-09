@@ -32,6 +32,7 @@ globalThis.__G = {
   CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
   INV, INV_BONUS, inv, initInv, updateInv, shootInv, hitAlien, hitPlayer, startInvIntro, finishInv,
+  HIDDEN_GIFTS, SONGS, setMusic, sfxBubble, sfxSparkle,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -378,6 +379,28 @@ assert(G.game.state === "play" && !G.game.fishFound && G.game.journal.length ===
 // plus d'écran de déduction (touche A retirée)
 G.handleKey("KeyA");
 assert(G.game.state === "play", "plus d'écran « Où sont les poissons ? » (A retirée)");
+G.game.floor = 0;
+
+// ------------------------------------------------------------ audio + cadeaux cachés
+assert(typeof G.setMusic === "function" && typeof G.sfxBubble === "function" &&
+       typeof G.sfxSparkle === "function", "fonctions audio disponibles");
+assert(G.SONGS && G.SONGS.jingle && G.SONGS.noel && G.SONGS.plat && G.SONGS.ark &&
+       G.SONGS.inv && G.SONGS.fish, "6 musiques : jingle d'ouverture, ambiance Noël, 3 mini-jeux, victoire");
+assert(G.SONGS.fish.notes.length >= 20 && G.SONGS.noel.notes.length >= 20,
+       "mélodies « Les petits poissons dans l'eau » et Noël bien chargées");
+G.setMusic("noel");
+assert(G.SONGS.plat.wave === "square" && G.SONGS.inv.wave === "sawtooth",
+       "timbres des mini-jeux distincts");
+assert(G.HIDDEN_GIFTS.length === 6, "6 petits cadeaux cachés à dénicher");
+const gj = G.HIDDEN_GIFTS[0]; // jardin (1,6)
+G.game.floor = gj.floor;
+G.game.player.x = gj.pos[0] * 32 + 16 - 10; G.game.player.y = gj.pos[1] * 32 + 16 - 10;
+G.handleKey("KeyE");
+assert(G.game.giftsFound.has(gj.key) && G.game.journal.some(l => l.includes("CADEAU")),
+       "cadeau caché du jardin trouvé en fouillant (E)");
+assert(G.game.state === "play", "la trouvaille d'un cadeau continue l'enquête");
+G.reset();
+assert(G.game.giftsFound.size === 0, "reset : cadeaux remis en jeu");
 G.game.floor = 0;
 
 console.log(`\nOK: ${n} assertions passées`);

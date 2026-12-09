@@ -198,6 +198,7 @@ function chaseCritter() {
     const dx = c.x - px, dy = c.y - py, d = Math.hypot(dx, dy) || 1;
     c.fleeDx = dx / d; c.fleeDy = dy / d; c.fleeT = 0.7;
     game.banner = c.scares >= 3 ? "🧹 " + c.msgs[2] : "Coup de balai ! " + c.msgs[c.scares - 1];
+    sfxBroom();
     if (c.scares >= 3) c.gone = true;
     if (c.key === "chat" && c.scares === 1) startPlatIntro();
     if (c.key === "souris" && c.scares === 1) startArkIntro();
@@ -1897,6 +1898,8 @@ const game = {
   banner: "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis suivez les indices.",
   dialog: null,
   fishFound: false,
+  giftsFound: new Set(),
+  stepT: 0,
   facing: 1,
   room: null,
   roomFloor: 0,
@@ -1909,11 +1912,14 @@ const game = {
 function startIntro() {
   game.state = "intro";
   game.introT = 0;
+  initAudio();
+  setMusic("jingle"); // petit carillon à l'ouverture
 }
 
 function endIntro() {
   game.state = "play";
   game.introT = 0;
+  setMusic("noel");
   game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis suivez les indices.";
 }
 
@@ -2115,6 +2121,9 @@ function reset() {
   game.stairLock = false;
   game.lastDy = 0;
   game.cluesLeft = new Set(Object.keys(CLUES));
+  game.giftsFound = new Set();
+  game.stepT = 0;
+  setMusic("noel");
   resetCritters();
   plat.introT = 0; plat.winT = 0;
   ark.introT = 0; ark.winT = 0;
@@ -2177,10 +2186,12 @@ function checkStairs() {
       game.floor += 1;
       game.stairLock = true;
       game.banner = "Vous montez… " + FLOOR_NAMES[game.floor];
+      sfxStairs();
     } else if (game.lastDy > 0 && game.floor > 0) {
       game.floor -= 1;
       game.stairLock = true;
       game.banner = "Vous descendez… " + FLOOR_NAMES[game.floor];
+      sfxStairs();
     }
   } else if (!onStair) {
     game.stairLock = false;
@@ -2199,6 +2210,7 @@ function near(pos, floor) {
 }
 
 function interact() {
+  sfxDig();
   for (const key of [...game.cluesLeft]) {
     const data = CLUES[key];
     if (near(data.pos, data.floor)) {
@@ -2206,6 +2218,7 @@ function interact() {
       game.journal.push(`[INDICE] ${data.name} — ${data.text}`);
       game.dialog = data.text;
       game.state = "dialog";
+      sfxBubble();
       return;
     }
   }
@@ -2214,6 +2227,16 @@ function interact() {
       game.heard.add(key);
       game.dialog = data.testimony;
       game.state = "dialog";
+      sfxBubble();
+      return;
+    }
+  }
+  for (const gft of HIDDEN_GIFTS) {
+    if (!game.giftsFound.has(gft.key) && near(gft.pos, gft.floor)) {
+      game.giftsFound.add(gft.key);
+      game.journal.push(`[CADEAU] Un petit cadeau caché déniché : ${gft.key} ! (${game.giftsFound.size}/${HIDDEN_GIFTS.length})`);
+      game.banner = `Petit cadeau caché découvert ! (${game.giftsFound.size}/${HIDDEN_GIFTS.length}) — il attend sous le sapin`;
+      sfxSparkle();
       return;
     }
   }
@@ -2224,6 +2247,8 @@ function interact() {
     game.journal.push("[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! Les six petits poissons y nagent au chaud... Joyeux Noël !");
     game.state = "win";
     game.banner = "Vous avez trouvé les poissons !";
+    sfxFanfare();
+    setMusic("fish"); // « Les petits poissons dans l'eau »
     return;
   }
   if (chaseCritter()) return;
@@ -2334,6 +2359,7 @@ function handleKey(code) {
 }
 
 window.addEventListener("keydown", (e) => {
+  initAudio();
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
   if (!e.repeat) handleKey(e.code);
   pressed.add(e.code);
@@ -2346,7 +2372,7 @@ const ACTION_KEYS = new Set(["KeyE", "KeyB", "KeyJ", "ZoomIn", "ZoomOut"]);
 document.querySelectorAll("[data-key]").forEach((btn) => {
   const key = btn.dataset.key;
   if (ACTION_KEYS.has(key)) {
-    btn.addEventListener("click", (e) => { e.preventDefault(); handleKey(key); });
+    btn.addEventListener("click", (e) => { e.preventDefault(); initAudio(); handleKey(key); });
     return;
   }
   const down = (e) => { e.preventDefault(); touchHeld.add(key); };
@@ -2373,6 +2399,7 @@ function joyDir() {
 }
 if (typeof canvas.addEventListener === "function") {
   canvas.addEventListener("pointerdown", (e) => {
+    initAudio();
     if (game.state === "title" || game.state === "intro") {
       if (game.state === "title") startIntro(); else endIntro();
       return;
@@ -2404,6 +2431,119 @@ if (typeof canvas.addEventListener === "function") {
   canvas.addEventListener("pointerup", joyEnd);
   canvas.addEventListener("pointercancel", joyEnd);
 }
+
+// ------------------------------------------------------------- audio (WebAudio, synthétisé)
+let AC = null, masterG = null, musicG = null, sfxG = null;
+let musicQueued = null, musicTimer = null, musicName = null, musicIdx = 0, musicNext = 0;
+function initAudio() {
+  if (AC) { if (AC.state === "suspended") AC.resume().catch(() => {}); return; }
+  try {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return;
+    AC = new Ctor();
+    masterG = AC.createGain(); masterG.gain.value = 0.9; masterG.connect(AC.destination);
+    musicG = AC.createGain(); musicG.gain.value = 0.085; musicG.connect(masterG);
+    sfxG = AC.createGain(); sfxG.gain.value = 0.3; sfxG.connect(masterG);
+    if (musicQueued) { const q = musicQueued; musicQueued = null; setMusic(q); }
+  } catch (_) { AC = null; }
+}
+function tone(freq, dur, opts) {
+  if (!AC) return;
+  const o = opts || {};
+  const t0 = AC.currentTime + Math.max(0, o.at || 0);
+  const osc = AC.createOscillator(), g = AC.createGain();
+  osc.type = o.type || "square";
+  osc.frequency.setValueAtTime(Math.max(30, freq), t0);
+  if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + o.slide), t0 + dur);
+  g.gain.setValueAtTime(o.vol || 1, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  osc.connect(g); g.connect(o.dest || sfxG);
+  osc.start(t0); osc.stop(t0 + dur + 0.03);
+}
+function noiseHit(dur, vol, at, cutoff) {
+  if (!AC) return;
+  const t0 = AC.currentTime + Math.max(0, at || 0);
+  const n = Math.max(8, Math.floor(AC.sampleRate * dur));
+  const buf = AC.createBuffer(1, n, AC.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = AC.createBufferSource(); src.buffer = buf;
+  const f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cutoff || 900;
+  const g = AC.createGain(); g.gain.value = vol || 0.4;
+  src.connect(f); f.connect(g); g.connect(sfxG);
+  src.start(t0);
+}
+// petits bruitages
+let stepAlt = false;
+function sfxStep() { stepAlt = !stepAlt; noiseHit(0.09, 0.22, 0, stepAlt ? 700 : 500); }
+function sfxBubble() { tone(280, 0.13, { type: "sine", vol: 0.5, slide: 300 }); tone(520, 0.11, { type: "sine", vol: 0.3, at: 0.11, slide: 320 }); }
+function sfxDig() { noiseHit(0.15, 0.28, 0, 460); }
+function sfxSparkle() { [880, 1174, 1568, 2093].forEach((f, i) => tone(f, 0.15, { type: "triangle", vol: 0.4, at: i * 0.07 })); }
+function sfxBroom() { noiseHit(0.2, 0.4, 0, 1700); tone(170, 0.14, { type: "sawtooth", vol: 0.2, slide: -70 }); }
+function sfxJump() { tone(230, 0.17, { type: "square", vol: 0.28, slide: 330 }); }
+function sfxStomp() { noiseHit(0.1, 0.5, 0, 300); tone(110, 0.12, { type: "square", vol: 0.3, slide: -55 }); }
+function sfxBlip(f) { tone(f || 660, 0.07, { type: "square", vol: 0.35 }); }
+function sfxBoom() { noiseHit(0.32, 0.6, 0, 220); tone(85, 0.26, { type: "triangle", vol: 0.4, slide: -40 }); }
+function sfxLaser() { tone(1250, 0.12, { type: "sawtooth", vol: 0.25, slide: -950 }); }
+function sfxAlien() { tone(210, 0.1, { type: "square", vol: 0.35, slide: -130 }); noiseHit(0.08, 0.3, 0.02, 800); }
+function sfxHurt() { tone(220, 0.26, { type: "sawtooth", vol: 0.35, slide: -150 }); }
+function sfxStairs() { tone(392, 0.09, { type: "triangle", vol: 0.3 }); tone(523, 0.13, { type: "triangle", vol: 0.3, at: 0.09 }); }
+function sfxChime() { tone(659, 0.16, { type: "sine", vol: 0.4 }); tone(988, 0.22, { type: "sine", vol: 0.35, at: 0.13 }); }
+function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: "square", vol: 0.3, at: i * 0.14 })); }
+// musiques : [note MIDI (0 = silence), durée en temps]
+const NOTE = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const SONGS = {
+  jingle: { once: true, wave: "triangle", bpm: 132, notes: [[72, 0.5], [76, 0.5], [79, 0.5], [84, 1], [0, 0.25], [79, 0.5], [84, 1.5]] },
+  noel: { wave: "triangle", bpm: 116, notes: [[64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 3], [0, 1],
+                                               [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5],
+                                               [64, 1], [62, 1], [62, 1], [64, 2], [62, 3], [67, 3], [0, 1]] },
+  plat: { wave: "square", bpm: 150, notes: [[60, 0.5], [64, 0.5], [67, 0.5], [64, 0.5], [69, 0.5], [67, 0.5], [64, 0.5], [60, 0.5],
+                                            [62, 0.5], [65, 0.5], [69, 0.5], [65, 0.5], [71, 0.5], [69, 0.5], [65, 0.5], [62, 0.5]] },
+  ark: { wave: "square", bpm: 126, notes: [[57, 0.5], [64, 0.5], [69, 0.5], [64, 0.5], [60, 0.5], [67, 0.5], [72, 0.5], [67, 0.5]] },
+  inv: { wave: "sawtooth", bpm: 96, notes: [[57, 0.5], [55, 0.5], [53, 0.5], [52, 0.5], [57, 0.5], [55, 0.5], [53, 0.5], [50, 0.5]] },
+  fish: { once: true, wave: "triangle", bpm: 120, notes: [[67, 0.5], [67, 0.5], [69, 0.5], [69, 0.5], [71, 0.5], [71, 0.5], [72, 1],
+                                                          [74, 0.5], [74, 0.5], [72, 0.5], [72, 0.5], [69, 0.5], [69, 0.5], [67, 1],
+                                                          [67, 0.5], [67, 0.5], [69, 0.5], [69, 0.5], [71, 0.5], [71, 0.5], [72, 1],
+                                                          [74, 0.5], [72, 0.5], [71, 0.5], [69, 0.5], [67, 2]] },
+};
+function setMusic(name) {
+  if (!AC) { musicQueued = name; return; }
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  musicName = (name && SONGS[name]) ? name : null;
+  musicIdx = 0; musicNext = AC.currentTime + 0.06;
+  if (musicName) musicTimer = setInterval(schedMusic, 60);
+}
+function schedMusic() {
+  if (!AC || !musicName) return;
+  const song = SONGS[musicName];
+  const beat = 60 / song.bpm;
+  while (musicNext < AC.currentTime + 0.3) {
+    const [midi, beats] = song.notes[musicIdx];
+    const dur = beats * beat;
+    if (midi > 0) {
+      tone(NOTE(midi), Math.min(dur * 0.92, 1.3),
+           { type: song.wave, vol: 1, at: musicNext - AC.currentTime, dest: musicG });
+    }
+    musicNext += dur;
+    musicIdx++;
+    if (musicIdx >= song.notes.length) {
+      if (song.once) { clearInterval(musicTimer); musicTimer = null; musicName = null; break; }
+      musicIdx = 0;
+    }
+  }
+}
+
+// cadeaux cachés : trouvés en fouillant (E) aux bons endroits
+const HIDDEN_GIFTS = [
+  { key: "jardin", floor: 0, pos: [1, 6] },
+  { key: "cour", floor: 0, pos: [24, 12] },
+  { key: "cuisine", floor: 0, pos: [13, 17] },
+  { key: "degagement", floor: 1, pos: [17, 10] },
+  { key: "chambre", floor: 1, pos: [13, 16] },
+  { key: "grenier", floor: 2, pos: [9, 7] },
+];
+const GIFT_COLORS = [["#c22a2a", "#fad250"], ["#2e5a8a", "#e65a5a"], ["#2e6a34", "#fad250"],
+                     ["#8a3a8a", "#e8d5a0"], ["#c87a2a", "#2e5a8a"], ["#be78e6", "#fad250"]];
 
 // ------------------------------------- niveau bonus « Moustache » (plateforme)
 // Premier coup de balai sur le chat : boule de neige -> niveau style Mario.
@@ -2442,11 +2582,13 @@ function initPlat() {
   plat.cam = 0; plat.camY = (PLAT.H - HEIGHT / 2.2 / 32) * 32; plat.hearts = 3; plat.got = 0; plat.invulnT = 0;
   plat.safeX = plat.p.x; plat.safeY = plat.p.y;
   game.banner = "Ecrasez les petits chats, attrapez les cadeaux, atteignez l'etoile !";
+  setMusic("plat");
 }
 function platHurt() {
   if (plat.invulnT > 0) return;
   plat.invulnT = 1.2;
   plat.hearts--;
+  sfxHurt();
   plat.p.vy = -7;
   if (plat.hearts <= 0) {
     plat.hearts = 3;
@@ -2464,7 +2606,7 @@ function updatePlat() {
   if (dx !== 0) p.face = dx;
   const up = pressed.has("ArrowUp") || pressed.has("KeyW") || pressed.has("KeyZ") ||
              pressed.has("Space") || pressed.has("KeyE") || touchHeld.has("ArrowUp");
-  if (up && p.onGround) { p.vy = -12.2; p.onGround = false; }
+  if (up && p.onGround) { p.vy = -12.2; p.onGround = false; sfxJump(); }
   p.vy = Math.min(p.vy + 0.55, 12);
   // horizontal
   p.x += p.vx;
@@ -2512,7 +2654,7 @@ function updatePlat() {
     if (c.x < minX) { c.x = minX; c.dir = 1; }
     if (c.x > maxX) { c.x = maxX; c.dir = -1; }
     if (Math.abs((p.x + p.w / 2) - (c.x + 12)) < 24 && Math.abs((p.y + p.h) - (c.y + 14)) < 22) {
-      if (p.vy > 0 && p.y + p.h < c.y + 18) { c.dead = true; p.vy = -8; }
+      if (p.vy > 0 && p.y + p.h < c.y + 18) { c.dead = true; p.vy = -8; sfxStomp(); }
       else platHurt();
     }
   }
@@ -2520,13 +2662,13 @@ function updatePlat() {
   for (const gf of plat.gifts) {
     if (gf.got) continue;
     if (Math.abs((p.x + 10) - (gf.tx * 32 + 16)) < 26 && Math.abs((p.y + 14) - (gf.ty * 32 + 16)) < 30) {
-      gf.got = true; plat.got++;
+      gf.got = true; plat.got++; sfxSparkle();
     }
   }
   // etoile -> victoire
   const [sx, sy] = PLAT.star;
   if (Math.abs((p.x + 10) - (sx * 32 + 16)) < 34 && Math.abs((p.y + 14) - (sy * 32 + 16)) < 52) {
-    game.state = "platwin"; plat.winT = 0;
+    game.state = "platwin"; plat.winT = 0; sfxFanfare();
   }
   const vw2 = VIEW_W / 2.2, vh2 = HEIGHT / 2.2;
   plat.cam = Math.max(0, Math.min(p.x + 10 - vw2 * 0.42, PLAT.W * 32 - vw2));
@@ -2542,6 +2684,7 @@ function finishPlat() {
   chat.fleeT = 0.8; chat.fleeDx = 1; chat.fleeDy = 0;
   game.player.x = chat.x - 44; game.player.y = chat.y - 6;
   game.cam = null; game.camFloor = -1;
+  setMusic("noel");
 }
 function platHeart(g, x, y, s, full) {
   g.fillStyle = full ? "#e65a5a" : "#4a3040";
@@ -2777,6 +2920,7 @@ function initArk() {
   ark.pad2T = 0; ark.balls = []; ark.bullets = []; ark.drops = []; ark.hearts = 3;
   stickArkBall();
   game.banner = "Cassez les briques ! Cadeaux : rouge = canon, or = canon double, vert = raquette double.";
+  setMusic("ark");
 }
 function stickArkBall() {
   ark.balls = [{ x: ark.pad.x, y: HEIGHT - 60 - 10, vx: 0, vy: 0, stuck: 90 }];
@@ -2785,6 +2929,7 @@ function shootArk() {
   const st = ark.balls.find(b => b.stuck > 0);
   if (st) {
     st.stuck = 0; st.vx = 2.4; st.vy = -5.0;
+    sfxLaser();
     return;
   }
   if (ark.pad.gun > 0 && ark.pad.cool <= 0) {
@@ -2802,10 +2947,12 @@ function hitBrick(br, src) {
   if (i < 0) return;
   ark.bricks.splice(i, 1);
   ark.left--;
+  sfxBlip(520 + (br.cy % 6) * 90);
   if (br.kind === "g") ark.drops.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, bonus: br.bonus });
   if (br.kind === "x") explode(br.cx, br.cy, src === "ball");
 }
 function explode(cx, cy, multiball) {
+  sfxBoom();
   if (multiball) {
     const bx = ARK.LEFT + cx * (ARK.BW + ARK.GAP) + ARK.BW / 2;
     const by = ARK.TOP + cy * (ARK.BH + 4) + ARK.BH / 2;
@@ -2895,6 +3042,7 @@ function updateArk() {
       else if (d.bonus === "canon2") pad.gun = 2;
       else if (d.bonus === "pad2") ark.pad2T = 1500;
       ark.drops.splice(ark.drops.indexOf(d), 1);
+      sfxSparkle();
       game.banner = d.bonus === "pad2" ? "Raquette double !"
                   : d.bonus === "canon2" ? "Canon double (E) !" : "Canon (E) !";
     }
@@ -2902,6 +3050,7 @@ function updateArk() {
   // balle perdue
   if (!ark.balls.length) {
     ark.hearts--;
+    sfxHurt();
     if (ark.hearts <= 0) {
       initArk();
       game.banner = "La souris rit ! On recommence...";
@@ -2911,17 +3060,19 @@ function updateArk() {
     }
   }
   // victoire : toutes les briques cassees
-  if (ark.left <= 0) { game.state = "arkwin"; ark.winT = 0; }
+  if (ark.left <= 0) { game.state = "arkwin"; ark.winT = 0; sfxFanfare(); }
 }
 function finishArk() {
   game.state = "play";
   game.banner = "Indice bonus not\u00e9 au journal (J) !";
   game.journal.push("[BONUS boules] La souris, dehors, glisse : on entend des bulles au GRENIER, c\u00f4t\u00e9 l'aquarium !");
+  setMusic("noel");
   const so = CRITTERS.find(c => c.key === "souris");
   so.x = so.home[0] * TILE + 16; so.y = so.home[1] * TILE + 16;
   so.fleeT = 0.8; so.fleeDx = 1; so.fleeDy = 0;
   game.player.x = so.x - 44; game.player.y = so.y - 6;
   game.cam = null; game.camFloor = -1;
+  setMusic("noel");
 }
 function drawArk(t) {
   const g = ctx;
@@ -3123,6 +3274,7 @@ function initInv() {
   inv.hearts = 3; inv.gun = 0; inv.gunT = 0; inv.shield = false; inv.shieldT = 0;
   inv.cool = 0; inv.hurtT = 0;
   game.banner = "Eclatez les toiles ! Rouge = tir double, or = tir triple, bleu = bouclier.";
+  setMusic("inv");
 }
 function alienXY(a) {
   return [INV.LEFT + inv.fx + a.cx * (INV.CW + INV.GX),
@@ -3131,6 +3283,7 @@ function alienXY(a) {
 function shootInv() {
   if (inv.cool > 0) return;
   inv.cool = 18;
+  sfxLaser();
   const py = HEIGHT - 78;
   if (inv.gun === 0) {
     inv.shots.push({ x: inv.p.x, y: py, vx: 0 });
@@ -3147,6 +3300,7 @@ function hitAlien(a, src) {
   if (!a.alive) return false;
   a.alive = false;
   inv.left--;
+  sfxAlien();
   if (a.bonus) {
     const [ax, ay] = alienXY(a);
     inv.drops.push({ x: ax + INV.CW / 2, y: ay + INV.CH / 2, kind: a.bonus });
@@ -3157,6 +3311,7 @@ function hitPlayer() {
   if (inv.hurtT > 0) return;
   inv.hurtT = 1.2;
   inv.hearts--;
+  sfxHurt();
   if (inv.hearts <= 0) {
     initInv();
     game.banner = "L'araign\u00e9e rit ! On recommence...";
@@ -3237,12 +3392,13 @@ function updateInv() {
       else if (d.kind === "triple") { inv.gun = 2; inv.gunT = 720; }
       else if (d.kind === "shield") { inv.shield = true; inv.shieldT = 720; }
       inv.drops.splice(inv.drops.indexOf(d), 1);
+      sfxSparkle();
       game.banner = d.kind === "double" ? "Tir double !"
                   : d.kind === "triple" ? "Tir triple !" : "Bouclier !";
     }
   }
   // victoire : toile entierement deecharree
-  if (inv.left <= 0) { game.state = "invwin"; inv.winT = 0; }
+  if (inv.left <= 0) { game.state = "invwin"; inv.winT = 0; sfxFanfare(); }
 }
 function finishInv() {
   game.state = "play";
@@ -3253,6 +3409,7 @@ function finishInv() {
   ar.fleeT = 0.8; ar.fleeDx = 1; ar.fleeDy = 0;
   game.player.x = ar.x - 44; game.player.y = ar.y - 6;
   game.cam = null; game.camFloor = -1;
+  setMusic("noel");
 }
 function drawInv(t) {
   const g = ctx;
@@ -3510,7 +3667,7 @@ function drawHud() {
   ctx.fillStyle = "#6a6478";
   ctx.fillText("v25", VIEW_W - 10, 14);
   ctx.fillStyle = "#d8c9a0";
-  ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length}`,
+  ctx.fillText(`Indices ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length} · Témoins ${game.heard.size}/${Object.keys(SUSPECTS).length} · Cadeaux ${game.giftsFound.size}/${HIDDEN_GIFTS.length}`,
                VIEW_W - 12, 28);
   ctx.textAlign = "left";
   if (game.banner && game.state === "play") {
@@ -3588,6 +3745,16 @@ function draw() {
   for (const key of game.cluesLeft) drawClue(ctx, key, t);
 
   drawSuspects();
+  // les cadeaux cachés dénichés s'empilent sous le grand sapin du séjour
+  if (game.floor === 0 && game.giftsFound.size > 0) {
+    let gi = 0;
+    for (const gft of HIDDEN_GIFTS) {
+      if (!game.giftsFound.has(gft.key)) continue;
+      const [col, rib] = GIFT_COLORS[gi % GIFT_COLORS.length];
+      drawGift(ctx, 12.05 * TILE + (gi % 3) * 26, 4.35 * TILE + Math.floor(gi / 3) * 17, 15, 11, col, rib);
+      gi++;
+    }
+  }
   drawCritters(ctx, t);
   drawPlayer(ctx, game.player, game.facing);
 
@@ -3665,6 +3832,8 @@ function loop() {
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);
+    if (dx || dy) { game.stepT -= 1 / 60; if (game.stepT <= 0) { sfxStep(); game.stepT = 0.27; } }
+    else game.stepT = 0;
     checkStairs();
     updateRoom();
     updateCritters(1 / 60);

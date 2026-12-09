@@ -113,6 +113,16 @@ def main():
     key(game, pygame.K_a)
     assert game.state == "play"
 
+    # Petits cadeaux cachés : fouiller dans le jardin (1, 6)
+    teleport(game, (1, 6), 0)
+    key(game, pygame.K_e)
+    assert len(game.gifts_found) == 1 and "[CADEAU]" in game.journal[-1], \
+        "cadeau caché déniché en fouillant"
+    assert game.state == "play", "la trouvaille d'un cadeau continue l'enquête"
+    game.reset()
+    assert len(game.gifts_found) == 0, "reset : cadeaux remis en jeu"
+    assert game.music_name is None, "reset : pas de musique au titre"
+
     game.draw()
     pygame.quit()
     print("OK: smoke test passed (escalier, 6 indices, 6 suspects, table du grenier)")

@@ -44,6 +44,29 @@ côté, guirlandes, sapin, cheminée, neige…
   fait rien) — toutes les pièces des 3 étages restent accessibles
 - **ÉCHAP** : quitter, **R** : rejouer
 
+### Sons & musiques (100 % synthétisés, aucun fichier à charger)
+
+- **Carillon de Noël** à l'ouverture du jeu (écran-titre → intro), puis
+  **musique d'ambiance de Noël** pendant l'enquête.
+- **Une musique par mini-jeu** : plateforme (Moustache), casse-briques
+  (souris), space invaders (araignée).
+- **« Les petits poissons dans l'eau »** jouée à la victoire finale.
+- **Bruits de pas** quand on marche, **bulles** quand un habitant parle,
+  **fouille** en appuyant sur E, **coup de balai**, **fanfares**, **lasers**,
+  **explosions**, **écrasements de petits chats**… bref, ça vit !
+- Sur iPhone, le son démarre au premier toucher (contrainte iOS), tout est
+  généré en WebAudio côté web et en synthèse pygame côté Python.
+
+### Petits cadeaux cachés 🎁
+
+- **6 petits cadeaux** sont dissimulés dans la maison et les extérieurs
+  (jardin, cour, cuisine, dégagement, chambre, grenier).
+- Fouillez (**E**) aux bons endroits : quand un cadeau est déniché, un message
+  l'annonce et il **apparaît sous le grand sapin du séjour**.
+- Le compteur **« Cadeaux x/6 »** s'affiche dans le bandeau supérieur.
+- Les cadeaux ne font pas avancer l'enquête : c'est une chasse annexe, rien
+  qu'pour le plaisir de Noël. Un **reset** les remet en jeu.
+
 ### Vue d'ensemble & panneau latéral
 
 - **Tout l'étage tient à l'écran** (dézoom complet) : la maison, la cour et le
@@ -144,7 +167,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=25
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=26
 ```
 
 Sur iPhone :
@@ -158,7 +181,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=25`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=26`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
