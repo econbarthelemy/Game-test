@@ -42,7 +42,7 @@ BULB_COLORS = [(230, 90, 90), (250, 210, 80), (120, 220, 120), (110, 160, 250)]
 # ------------------------------------------------------------------ carte (3 étages)
 # Rects de tuiles (x, y, w, h) par étage.
 FLOOR_WALLS = [
-    [(8, 1, 11, 1), (8, 2, 1, 1), (18, 2, 1, 1), (8, 3, 1, 1), (18, 3, 1, 1), (8, 4, 1, 1), (18, 4, 1, 2), (8, 6, 1, 1), (18, 6, 1, 1), (8, 7, 1, 1), (18, 7, 1, 1), (8, 8, 1, 2), (18, 9, 1, 1), (8, 10, 1, 1), (13, 10, 1, 1), (18, 10, 1, 1), (8, 11, 1, 1), (18, 11, 1, 1), (8, 12, 1, 1), (18, 12, 1, 1), (8, 13, 1, 1), (13, 13, 1, 1), (18, 13, 1, 1), (8, 14, 1, 1), (18, 14, 1, 1), (8, 15, 1, 1), (18, 15, 1, 1), (8, 16, 1, 1), (18, 16, 1, 1), (8, 17, 1, 1), (18, 17, 1, 1), (8, 18, 11, 1)],
+    [(0, 0, 30, 1), (0, 19, 30, 1), (0, 0, 1, 20), (29, 0, 1, 20), (8, 1, 11, 1), (8, 2, 1, 1), (18, 2, 1, 1), (8, 3, 1, 1), (18, 3, 1, 1), (8, 4, 1, 1), (18, 4, 1, 2), (8, 6, 1, 1), (18, 6, 1, 1), (8, 7, 1, 1), (18, 7, 1, 1), (8, 8, 1, 2), (18, 9, 1, 1), (8, 10, 1, 1), (13, 10, 1, 1), (18, 10, 1, 1), (8, 11, 1, 1), (18, 11, 1, 1), (8, 12, 1, 1), (18, 12, 1, 1), (8, 13, 1, 1), (13, 13, 1, 1), (18, 13, 1, 1), (8, 14, 1, 1), (18, 14, 1, 1), (8, 15, 1, 1), (18, 15, 1, 1), (8, 16, 1, 1), (18, 16, 1, 1), (8, 17, 1, 1), (18, 17, 1, 1), (8, 18, 11, 1)],
     [(0, 0, 30, 2), (0, 2, 9, 1), (18, 2, 12, 1), (0, 3, 9, 1), (18, 3, 12, 1), (0, 4, 9, 1), (18, 4, 12, 1), (0, 5, 9, 1), (18, 5, 12, 1), (0, 6, 9, 1), (18, 6, 12, 1), (0, 7, 9, 1), (18, 7, 12, 1), (13, 2, 1, 6), (0, 8, 9, 1), (9, 8, 9, 1), (18, 8, 12, 1), (0, 9, 9, 1), (18, 9, 12, 1), (0, 10, 9, 1), (13, 10, 1, 1), (18, 10, 12, 1), (0, 11, 9, 1), (18, 11, 12, 1), (0, 12, 9, 1), (18, 12, 12, 1), (0, 13, 9, 1), (9, 13, 9, 1), (18, 13, 12, 1), (0, 14, 9, 1), (13, 14, 1, 4), (18, 14, 12, 1), (0, 15, 9, 1), (18, 15, 12, 1), (0, 16, 9, 1), (18, 16, 12, 1), (0, 17, 9, 1), (18, 17, 12, 1), (0, 18, 30, 2)],
     [(0, 0, 30, 2), (0, 2, 9, 1), (18, 2, 12, 1), (0, 3, 9, 1), (18, 3, 12, 1), (0, 4, 9, 1), (18, 4, 12, 1), (0, 5, 9, 1), (18, 5, 12, 1), (0, 6, 9, 1), (18, 6, 12, 1), (0, 7, 9, 1), (18, 7, 12, 1), (0, 8, 9, 1), (18, 8, 12, 1), (0, 9, 9, 1), (18, 9, 12, 1), (0, 10, 9, 1), (13, 10, 1, 1), (18, 10, 12, 1), (0, 11, 9, 1), (18, 11, 12, 1), (0, 12, 9, 1), (18, 12, 12, 1), (0, 13, 9, 1), (13, 13, 1, 1), (18, 13, 12, 1), (0, 14, 9, 1), (18, 14, 12, 1), (0, 15, 9, 1), (18, 15, 12, 1), (0, 16, 9, 1), (18, 16, 12, 1), (0, 17, 9, 1), (18, 17, 12, 1), (0, 18, 30, 2)],
 ]
@@ -139,7 +139,7 @@ CLUES = {
 TABLE = (10.8 * TILE, 5 * TILE + 6)
 
 # Zoom : 0 = tout l'étage tient à l'écran ; sinon la caméra suit l'enquêteur
-ZOOMS = [0.0, 1.0, 1.4, 1.9, 2.4, 3.0]
+ZOOMS = [0.0, 1.0, 1.4, 1.9, 2.4, 3.0, 3.8, 4.8]
 
 
 def zoom_label(i):
@@ -963,7 +963,17 @@ def floor_tile(surf, f, tx, ty, rng):
         # ouvertures de l'etage des chambres AVANT le test mur
         open_door_tile(surf, x, y)
     elif is_wall_tile(f, tx, ty):
-        hedge_tile(surf, x, y, rng) if border else wall_tile(surf, x, y, ty, rng)
+        if border:
+            hedge_tile(surf, x, y, rng)
+        elif ty + 1 < MAP_H and not is_wall_tile(f, tx, ty + 1):
+            # faux 3D : face sud du mur (boiseries) coiffee d'une dalle sombre
+            wall_tile(surf, x, y, ty, rng)
+            pygame.draw.rect(surf, (38, 34, 48), (x, y, TILE, 10))
+            pygame.draw.rect(surf, (18, 16, 24), (x, y, TILE, 2))
+            pygame.draw.rect(surf, (64, 60, 74), (x, y + 10, TILE, 2))
+        else:
+            # vu de plongee : le mur montre son dessus (dalle de toit)
+            roof_tile(surf, x, y, ty, rng)
     elif is_door_tile(f, tx, ty):
         door_tile(surf, x, y, wreath=(f == 0 and (tx, ty) == (18, 8)))
     elif (tx, ty) == STAIR_UP:
@@ -1743,7 +1753,7 @@ class Game:
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
              HEIGHT // 2 + 116)
-        vs = self.font_small.render("v32", True, (106, 100, 128))
+        vs = self.font_small.render("v34", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
 
     def draw_intro(self, t):
@@ -1803,7 +1813,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v32", True, (106, 100, 128))
+        vs = self.font_small.render("v34", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -3128,13 +3138,7 @@ class Game:
                                  c["pos"][0] * TILE + TILE // 2,
                                  c["pos"][1] * TILE + TILE // 2)
 
-        # suspects
-        for s in SUSPECTS.values():
-            if s["floor"] != self.floor:
-                continue
-            cx, cy = s["pos"][0] * TILE + TILE // 2, s["pos"][1] * TILE + TILE // 2
-            draw_character(surf, cx, cy, s["look"],
-                           1 if self.player.rect.centerx > cx else -1)
+        # suspects + enqueteur tries par y (superpositions coherentes)
 
         # cadeaux cachés trouvés, empilés sous le grand sapin du séjour
         if self.floor == 0 and self.gifts_found:
@@ -3146,8 +3150,21 @@ class Game:
         # animaux farceurs (dessinés dans le monde, comme les suspects)
         self.draw_critters(surf, t)
 
-        # enquêteur
-        draw_player(surf, self.player)
+        # suspects + enquêteur, du plus au moins profond (tri en y)
+        cast = []
+        for s in SUSPECTS.values():
+            if s["floor"] != self.floor:
+                continue
+            cx, cy = s["pos"][0] * TILE + TILE // 2, s["pos"][1] * TILE + TILE // 2
+            cast.append((cy, s, cx))
+        cast.append((self.player.rect.centery, None, 0))
+        cast.sort(key=lambda it: it[0])
+        for cy_, s, cx in cast:
+            if s is not None:
+                draw_character(surf, cx, cy_, s["look"],
+                               1 if self.player.rect.centerx > cx else -1)
+            else:
+                draw_player(surf, self.player)
 
         # esprit Noël : étoiles + guirlandes scintillantes
         draw_twinkles(surf, self.floor, t)
@@ -3338,9 +3355,11 @@ class Game:
                     self.banner = "Aucun animal à portée du balai."
             elif k in (pygame.K_PLUS, pygame.K_KP_PLUS, pygame.K_EQUALS):
                 self.zoom = min(self.zoom + 1, len(ZOOMS) - 1)
+                self.cam = None  # recadrage immediat sur l'enqueteur
                 self.banner = zoom_label(self.zoom)
             elif k in (pygame.K_MINUS, pygame.K_KP_MINUS):
                 self.zoom = max(self.zoom - 1, 0)
+                self.cam = None  # recadrage immediat sur l'enqueteur
                 self.banner = zoom_label(self.zoom)
             elif k == pygame.K_j:
                 self.state = "journal"

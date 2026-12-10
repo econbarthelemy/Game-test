@@ -180,7 +180,7 @@ assert(G.game.state === "play", "dialog fermé");
 G.game.floor = 0;
 
 // zoom +/- : boutons et touches clavier
-assert(Array.isArray(G.ZOOMS) && G.ZOOMS.length === 6 && G.ZOOMS[0] === 0, "6 niveaux de zoom (0 = vue adaptee)");
+assert(Array.isArray(G.ZOOMS) && G.ZOOMS.length === 8 && G.ZOOMS[0] === 0, "8 niveaux de zoom (0 = vue adaptee)");
 assert(G.game.zoom === 0, "zoom initial : vue d'ensemble");
 G.handleKey("ZoomIn");
 assert(G.game.zoom === 1, "bouton plus -> zoom x1 (camera suiveuse)");

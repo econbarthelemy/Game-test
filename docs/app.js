@@ -25,7 +25,7 @@ const BULB_COLORS = ["#e65a5a", "#fad250", "#78dc78", "#6ea0fa"];
 // ------------------------------------------------------------- carte : murs
 // Rects de tuiles [x, y, w, h] par étage.
 const FLOOR_WALLS = [
-  [[8, 1, 11, 1], [8, 2, 1, 1], [18, 2, 1, 1], [8, 3, 1, 1], [18, 3, 1, 1], [8, 4, 1, 1], [18, 4, 1, 2], [8, 6, 1, 1], [18, 6, 1, 1], [8, 7, 1, 1], [18, 7, 1, 1], [8, 8, 1, 2], [18, 9, 1, 1], [8, 10, 1, 1], [13, 10, 1, 1], [18, 10, 1, 1], [8, 11, 1, 1], [18, 11, 1, 1], [8, 12, 1, 1], [18, 12, 1, 1], [8, 13, 1, 1], [13, 13, 1, 1], [18, 13, 1, 1], [8, 14, 1, 1], [18, 14, 1, 1], [8, 15, 1, 1], [18, 15, 1, 1], [8, 16, 1, 1], [18, 16, 1, 1], [8, 17, 1, 1], [18, 17, 1, 1], [8, 18, 11, 1]],
+  [[0, 0, 30, 1], [0, 19, 30, 1], [0, 0, 1, 20], [29, 0, 1, 20], [8, 1, 11, 1], [8, 2, 1, 1], [18, 2, 1, 1], [8, 3, 1, 1], [18, 3, 1, 1], [8, 4, 1, 1], [18, 4, 1, 2], [8, 6, 1, 1], [18, 6, 1, 1], [8, 7, 1, 1], [18, 7, 1, 1], [8, 8, 1, 2], [18, 9, 1, 1], [8, 10, 1, 1], [13, 10, 1, 1], [18, 10, 1, 1], [8, 11, 1, 1], [18, 11, 1, 1], [8, 12, 1, 1], [18, 12, 1, 1], [8, 13, 1, 1], [13, 13, 1, 1], [18, 13, 1, 1], [8, 14, 1, 1], [18, 14, 1, 1], [8, 15, 1, 1], [18, 15, 1, 1], [8, 16, 1, 1], [18, 16, 1, 1], [8, 17, 1, 1], [18, 17, 1, 1], [8, 18, 11, 1]],
   [[0, 0, 30, 2], [0, 2, 9, 1], [18, 2, 12, 1], [0, 3, 9, 1], [18, 3, 12, 1], [0, 4, 9, 1], [18, 4, 12, 1], [0, 5, 9, 1], [18, 5, 12, 1], [0, 6, 9, 1], [18, 6, 12, 1], [0, 7, 9, 1], [18, 7, 12, 1], [13, 2, 1, 6], [0, 8, 9, 1], [9, 8, 9, 1], [18, 8, 12, 1], [0, 9, 9, 1], [18, 9, 12, 1], [0, 10, 9, 1], [13, 10, 1, 1], [18, 10, 12, 1], [0, 11, 9, 1], [18, 11, 12, 1], [0, 12, 9, 1], [18, 12, 12, 1], [0, 13, 9, 1], [9, 13, 9, 1], [18, 13, 12, 1], [0, 14, 9, 1], [13, 14, 1, 4], [18, 14, 12, 1], [0, 15, 9, 1], [18, 15, 12, 1], [0, 16, 9, 1], [18, 16, 12, 1], [0, 17, 9, 1], [18, 17, 12, 1], [0, 18, 30, 2]],
   [[0, 0, 30, 2], [0, 2, 9, 1], [18, 2, 12, 1], [0, 3, 9, 1], [18, 3, 12, 1], [0, 4, 9, 1], [18, 4, 12, 1], [0, 5, 9, 1], [18, 5, 12, 1], [0, 6, 9, 1], [18, 6, 12, 1], [0, 7, 9, 1], [18, 7, 12, 1], [0, 8, 9, 1], [18, 8, 12, 1], [0, 9, 9, 1], [18, 9, 12, 1], [0, 10, 9, 1], [13, 10, 1, 1], [18, 10, 12, 1], [0, 11, 9, 1], [18, 11, 12, 1], [0, 12, 9, 1], [18, 12, 12, 1], [0, 13, 9, 1], [13, 13, 1, 1], [18, 13, 12, 1], [0, 14, 9, 1], [18, 14, 12, 1], [0, 15, 9, 1], [18, 15, 12, 1], [0, 16, 9, 1], [18, 16, 12, 1], [0, 17, 9, 1], [18, 17, 12, 1], [0, 18, 30, 2]]
 ];
@@ -368,7 +368,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v33";
+const VERSION = "v34";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1340,8 +1340,20 @@ function floorTileFor(g, f, tx, ty, rng) {
   // tuile-porte, contenue dans un rectangle de mur, serait dessinee en mur
   if (f === 1 && isDoorTileF(f, tx, ty)) { openDoorTile(g, x, y); return; }
   if (isWallTileF(f, tx, ty)) {
-    if (isBorderHedge(f, tx, ty)) hedgeTile(g, x, y, rng);
-    else wallTile(g, x, y, tx, ty, rng);
+    if (isBorderHedge(f, tx, ty)) { hedgeTile(g, x, y, rng); return; }
+    if (ty + 1 < MAP_H && !isWallTileF(f, tx, ty + 1)) {
+      // faux 3D : face sud du mur (boiseries) coiffee d'une dalle sombre
+      wallTile(g, x, y, tx, ty, rng);
+      g.fillStyle = "#262230";
+      g.fillRect(x, y, TILE, 10);
+      g.fillStyle = "rgba(0,0,0,0.28)";
+      g.fillRect(x, y, TILE, 2);
+      g.fillStyle = "rgba(255,235,190,0.10)";
+      g.fillRect(x, y + 10, TILE, 2);
+    } else {
+      // vu de plongee : le mur montre son dessus (dalle de toit)
+      roofTile(g, x, y, tx, ty, rng);
+    }
     return;
   }
   if (isDoorTileF(f, tx, ty)) {
@@ -1546,7 +1558,7 @@ function updateRoom() {
   }
 }
 
-const ZOOMS = [0, 1, 1.4, 1.9, 2.4, 3.0]; // 0 = vue adaptée à l'écran
+const ZOOMS = [0, 1, 1.4, 1.9, 2.4, 3.0, 3.8, 4.8]; // 0 = vue adaptée à l'écran
 function zoomLabel() {
   const z = ZOOMS[game.zoom];
   return z === 0 ? "Zoom : vue adaptée à l'écran" : "Zoom x" + z + " — la caméra suit l'enquêteur";
@@ -2603,10 +2615,12 @@ function handleKey(code) {
     }
     else if (code === "ZoomIn" || code === "Equal" || code === "NumpadAdd") {
       game.zoom = Math.min(game.zoom + 1, ZOOMS.length - 1);
+      game.cam = null; // recadrage immediat sur l'enqueteur
       game.banner = zoomLabel();
     }
     else if (code === "ZoomOut" || code === "Minus" || code === "NumpadSubtract") {
       game.zoom = Math.max(game.zoom - 1, 0);
+      game.cam = null; // recadrage immediat sur l'enqueteur
       game.banner = zoomLabel();
     }
     else if (code === "KeyJ") game.state = "journal";
@@ -3958,6 +3972,7 @@ function drawLabels() {
   for (const data of Object.values(SUSPECTS)) {
     if (data.floor !== game.floor) continue;
     const tx = data.pos[0], ty = data.pos[1];
+    if (!game.explored[game.floor].has(tx + "," + ty)) continue; // cache par le brouillard
     const cx = ox + (tx * TILE + 16) * s;
     const cy = oy + (ty * TILE + 34) * s;
     const label = data.name.split(" ")[0];
@@ -4069,7 +4084,7 @@ function draw() {
 
   for (const key of game.cluesLeft) drawClue(ctx, key, t);
 
-  drawSuspects();
+  // personnages tries par y (les suspects devant/derriere deviennent coherents)
   // les cadeaux cachés dénichés s'empilent sous le grand sapin du séjour
   if (game.floor === 0 && game.giftsFound.size > 0) {
     let gi = 0;
@@ -4081,7 +4096,20 @@ function draw() {
     }
   }
   drawCritters(ctx, t);
-  drawPlayer(ctx, game.player, game.facing);
+  // suspects + enquêteur dessinés du plus au moins profond (tri en y)
+  {
+    const cast = [];
+    for (const data of Object.values(SUSPECTS)) {
+      if (data.floor !== game.floor) continue;
+      cast.push([data.pos[1] * TILE + 16, data]);
+    }
+    cast.push([game.player.y + 10, null]);
+    cast.sort((a, b) => a[0] - b[0]);
+    for (const [, data] of cast) {
+      if (data) drawCharacter(ctx, data.pos[0] * TILE + 16, data.pos[1] * TILE + 16, data.look, 0);
+      else drawPlayer(ctx, game.player, game.facing);
+    }
+  }
 
   drawLighting(game.floor, t, game.player.x + 10, game.player.y + 10);
   // brouillard de guerre : les zones jamais visitees restent obscures

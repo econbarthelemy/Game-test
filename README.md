@@ -123,6 +123,24 @@ côté, guirlandes, sapin, cheminée, neige…
   l'impression de chambres inaccessibles. Éclairage plus généreux : une lampe
   par pièce, tapis/tableaux/console du palier dégagés des passages.
 
+### Faux 3D, zooms rapprochés & extérieur sécurisé (v34)
+
+- **Rendu en faux 3D (vue 3/4)** : les murs montrent désormais leur **face sud**
+  (boiseries, wainscoting) coiffée d'une **dalle sombre** — et leur **dessus**
+  (dalle de toit) quand on les voit de plongée. La maison se lit comme un
+  volume : pièces en creux, épaisseur des murs, toiture sombre tout autour.
+- **Superpositions corrigées** : les personnages (suspects + enquêteur) sont
+  dessinés triés par profondeur (celui qui est plus bas passe devant) ; les
+  étiquettes de noms n'apparaissent plus sur les zones cachées par le
+  brouillard de guerre.
+- **2 niveaux de zoom supplémentaires** : 8 niveaux au total
+  (vue adaptée, x1, x1.4, x1.9, x2.4, x3, x3.8, x4.8) — on peut désormais
+  être très près du personnage. La caméra est recalée sur l'enquêteur à
+  chaque changement de zoom.
+- **Impossible de sortir de l'écran à l'extérieur** : le jardin et la cour
+  sont ceinturés d'une haie solide ; le personnage bute dessus au lieu de
+  quitter la carte. La caméra reste bornée à la carte à tous les zooms.
+
 ### Ajustements de confort (v32)
 
 - **Boutons du côté droit déplacés en bas à droite** (Journal, Son, Zoom +/−) :
@@ -237,7 +255,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=33
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=34
 ```
 
 Sur iPhone :
@@ -251,7 +269,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=33`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=34`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
