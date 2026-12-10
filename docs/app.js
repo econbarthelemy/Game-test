@@ -368,7 +368,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v34";
+const VERSION = "v35";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -639,6 +639,11 @@ function hedgeTile(g, x, y, rng) {
     g.arc(x + rng() * TILE, y + 6 + rng() * (TILE - 6), 2 + rng() * 3, 0, Math.PI * 2);
     g.fill();
   }
+  // volume 3/4 : face avant plus sombre, arete claire sous la neige
+  g.fillStyle = "rgba(0,0,0,0.34)";
+  g.fillRect(x, y + TILE - 9, TILE, 9);
+  g.fillStyle = "rgba(235,240,248,0.20)";
+  g.fillRect(x, y + TILE - 9, TILE, 1);
 }
 
 function doorTile(g, x, y, wreath) {
@@ -1342,17 +1347,28 @@ function floorTileFor(g, f, tx, ty, rng) {
   if (isWallTileF(f, tx, ty)) {
     if (isBorderHedge(f, tx, ty)) { hedgeTile(g, x, y, rng); return; }
     if (ty + 1 < MAP_H && !isWallTileF(f, tx, ty + 1)) {
-      // faux 3D : face sud du mur (boiseries) coiffee d'une dalle sombre
+      // faux 3D : le mur SE DRESSE - la face sud deborde de 10 px au-dessus de
+      // sa tuile (devant le toit ou la haie derriere) et porte sa dalle
       wallTile(g, x, y, tx, ty, rng);
-      g.fillStyle = "#262230";
-      g.fillRect(x, y, TILE, 10);
-      g.fillStyle = "rgba(0,0,0,0.28)";
-      g.fillRect(x, y, TILE, 2);
-      g.fillStyle = "rgba(255,235,190,0.10)";
-      g.fillRect(x, y + 10, TILE, 2);
+      g.fillStyle = "#5a5560";
+      g.fillRect(x, y - 10, TILE, 10);
+      g.fillStyle = "#211e2b";
+      g.fillRect(x, y - 10, TILE, 5);
+      g.fillStyle = "rgba(255,235,190,0.16)";
+      g.fillRect(x, y - 5, TILE, 2);
+      g.fillStyle = "rgba(0,0,0,0.20)";
+      g.fillRect(x, y - 3, TILE, 3);
     } else {
-      // vu de plongee : le mur montre son dessus (dalle de toit)
+      // vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
       roofTile(g, x, y, tx, ty, rng);
+      if (tx + 1 < MAP_W && !isWallTileF(f, tx + 1, ty)) {
+        g.fillStyle = "rgba(255,235,190,0.13)";
+        g.fillRect(x + TILE - 3, y, 3, TILE);
+      }
+      if (tx - 1 >= 0 && !isWallTileF(f, tx - 1, ty)) {
+        g.fillStyle = "rgba(0,0,0,0.30)";
+        g.fillRect(x, y, 3, TILE);
+      }
     }
     return;
   }

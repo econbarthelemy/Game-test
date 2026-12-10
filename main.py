@@ -626,6 +626,9 @@ def hedge_tile(surf, x, y, rng):
     for _ in range(10):
         color = (90, 150, 90) if rng.random() > 0.5 else (12, 32, 18)
         pygame.draw.circle(surf, color, (int(x + rng.random() * TILE), int(y + 6 + rng.random() * (TILE - 6))), rng.randint(2, 4))
+    # volume 3/4 : face avant plus sombre, arete claire sous la neige
+    surf.fill((28, 49, 32), (x, y + TILE - 9, TILE, 9))
+    surf.fill((96, 128, 100), (x, y + TILE - 9, TILE, 1))
 
 
 def door_tile(surf, x, y, wreath=False):
@@ -966,14 +969,20 @@ def floor_tile(surf, f, tx, ty, rng):
         if border:
             hedge_tile(surf, x, y, rng)
         elif ty + 1 < MAP_H and not is_wall_tile(f, tx, ty + 1):
-            # faux 3D : face sud du mur (boiseries) coiffee d'une dalle sombre
+            # faux 3D : le mur SE DRESSE - face sud debordant de 10 px au-dessus
+            # de sa tuile (devant le toit ou la haie derriere), dalle au sommet
             wall_tile(surf, x, y, ty, rng)
-            pygame.draw.rect(surf, (38, 34, 48), (x, y, TILE, 10))
-            pygame.draw.rect(surf, (18, 16, 24), (x, y, TILE, 2))
-            pygame.draw.rect(surf, (64, 60, 74), (x, y + 10, TILE, 2))
+            pygame.draw.rect(surf, (90, 85, 96), (x, y - 10, TILE, 10))
+            pygame.draw.rect(surf, (33, 30, 43), (x, y - 10, TILE, 5))
+            pygame.draw.rect(surf, (108, 102, 116), (x, y - 5, TILE, 2))
+            pygame.draw.rect(surf, (52, 48, 62), (x, y - 3, TILE, 3))
         else:
-            # vu de plongee : le mur montre son dessus (dalle de toit)
+            # vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
             roof_tile(surf, x, y, ty, rng)
+            if tx + 1 < MAP_W and not is_wall_tile(f, tx + 1, ty):
+                pygame.draw.rect(surf, (104, 98, 114), (x + TILE - 3, y, 3, TILE))
+            if tx - 1 >= 0 and not is_wall_tile(f, tx - 1, ty):
+                pygame.draw.rect(surf, (30, 28, 38), (x, y, 3, TILE))
     elif is_door_tile(f, tx, ty):
         door_tile(surf, x, y, wreath=(f == 0 and (tx, ty) == (18, 8)))
     elif (tx, ty) == STAIR_UP:
@@ -1753,7 +1762,7 @@ class Game:
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
              HEIGHT // 2 + 116)
-        vs = self.font_small.render("v34", True, (106, 100, 128))
+        vs = self.font_small.render("v35", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
 
     def draw_intro(self, t):
@@ -1813,7 +1822,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v34", True, (106, 100, 128))
+        vs = self.font_small.render("v35", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),

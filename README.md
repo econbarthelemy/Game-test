@@ -123,6 +123,17 @@ côté, guirlandes, sapin, cheminée, neige…
   l'impression de chambres inaccessibles. Éclairage plus généreux : une lampe
   par pièce, tapis/tableaux/console du palier dégagés des passages.
 
+### Faux 3D renforcé : les murs se dressent (v35)
+
+- **Extrusion 3/4 visible** : la face sud des murs **déborde maintenant de
+  10 px au-dessus de sa tuile** (elle passe devant le toit ou la haie situés
+  derrière) et porte sa **dalle sombre au sommet** avec arête éclairée — le
+  mur a une vraie hauteur au lieu d'une simple bande.
+- **Dalle de toit avec arêtes** : les murs vus de plongée ont une arête
+  claire côté sol et une ombre de l'autre — l'épaisseur se lit d'un coup d'œil.
+- **Haies en volume** : la clôture du jardin/cour a une face avant sombre et
+  une arête claire sous la neige (buisson en 3/4, pas un tapis plat).
+
 ### Faux 3D, zooms rapprochés & extérieur sécurisé (v34)
 
 - **Rendu en faux 3D (vue 3/4)** : les murs montrent désormais leur **face sud**
@@ -255,7 +266,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=34
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=35
 ```
 
 Sur iPhone :
@@ -269,7 +280,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=34`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=35`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
