@@ -1969,7 +1969,7 @@ class Game:
             ts = font.render(s, True, color)
             scr.blit(ts, (cx - ts.get_width() // 2, y))
 
-        hy0 = HEIGHT // 2 + 178
+        hy0 = HEIGHT // 2 + 232
         pygame.draw.rect(scr, (20, 26, 48), (cx - 60, hy0 - 26, 120, 46))
         pygame.draw.polygon(scr, (20, 26, 48), [(cx - 70, hy0 - 26), (cx, hy0 - 66), (cx + 70, hy0 - 26)])
         pygame.draw.rect(scr, (250, 210, 80), (cx - 14, hy0 - 14, 28, 20))
@@ -1986,12 +1986,16 @@ class Game:
         pygame.draw.rect(scr, (int(250 * glow), int(210 * glow), int(80 * glow)),
                          (cx - 150, HEIGHT // 2 + 6, 300, 78), 5)
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
-        ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
-             HEIGHT // 2 + 116)
+        ctxt("Retrouve les six petits poissons disparus…", self.font_med, (240, 232, 216),
+             HEIGHT // 2 + 122)
+        ctxt("Fouille, interroge les habitants,", self.font_med, (122, 200, 240),
+             HEIGHT // 2 + 156)
+        ctxt("et méfie-toi des animaux farceurs !", self.font_med, (122, 200, 240),
+             HEIGHT // 2 + 186)
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v40", True, (138, 132, 160))
+        vs = self._font_ver.render("v42", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2097,7 +2101,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v40", True, (106, 100, 128))
+        vs = self.font_small.render("v42", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),

@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=41
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=42
 ```
 
 Sur iPhone :
@@ -293,8 +293,18 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=41`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=42`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
+
+## v42 : une vraie accroche sous JOUER
+
+Les trois petites lignes grises sous le bouton JOUER sont remplacees par
+une accroche grande et lisible, qui donne envie de jouer sans rien spoiler :
+
+- **« Retrouve les six petits poissons disparus… »** (26 px, ivoire)
+- *Fouille, interroge les habitants,* / *et mefie-toi des animaux farceurs !* (22 px, bleu glacier)
+- La silhouette de la maison descend d'un cran pour laisser respirer le texte
+- Applique au web et au miroir pygame ; mise a jour automatique v41+ (version.json)
 
 ## v41 : mises à jour quasi instantanées
 

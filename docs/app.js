@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v41";
+const VERSION = "v42";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -2523,7 +2523,7 @@ function drawTitle(t) {
   const g = ctx;
   titleSky(g, t);
   // petite maison silhouttée + poissons "?"
-  const hx = WIDTH / 2, hy = HEIGHT / 2 + 178;
+  const hx = WIDTH / 2, hy = HEIGHT / 2 + 232;
   g.fillStyle = "#141a30";
   g.fillRect(hx - 60, hy - 26, 120, 46);
   g.beginPath(); g.moveTo(hx - 70, hy - 26); g.lineTo(hx, hy - 66); g.lineTo(hx + 70, hy - 26); g.closePath(); g.fill();
@@ -2550,12 +2550,13 @@ function drawTitle(t) {
   g.font = "bold 42px Georgia, serif";
   g.fillStyle = "#ffffff";
   g.fillText("JOUER", WIDTH / 2, HEIGHT / 2 + 60);
-  g.font = "15px ui-monospace, Menlo, monospace";
-  g.fillStyle = "#9a94a8";
-  g.fillText("Touchez l'écran — ou appuyez sur E / Espace", WIDTH / 2, HEIGHT / 2 + 128);
+  g.font = "bold 26px Georgia, serif";
+  g.fillStyle = "#f0e8d8";
+  g.fillText("Retrouve les six petits poissons disparus…", WIDTH / 2, HEIGHT / 2 + 130);
+  g.font = "italic 22px Georgia, serif";
   g.fillStyle = "#7ac8f0";
-  g.fillText("Le son démarre au premier toucher", WIDTH / 2, HEIGHT / 2 + 156);
-  g.fillText("(toujours rien ? le téléphone est peut-être en mode silencieux)", WIDTH / 2, HEIGHT / 2 + 178);
+  g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 162);
+  g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 190);
   titleCritters(g, t);
   g.font = "bold 22px ui-monospace, Menlo, monospace";
   g.fillStyle = "#8a84a0";
