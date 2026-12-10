@@ -4192,7 +4192,9 @@ function loop() {
 }
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  // cache-buster : a chaque version le navigateur re-telecharge le SW,
+  // jamais un ancien depuis le cache HTTP du CDN
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=" + VERSION).catch(() => {}));
 }
 
 loop();
