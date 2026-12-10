@@ -79,33 +79,33 @@ const OUTSIDE = { "Jardin": 1, "Cour": 1 };
 // ------------------------------------------------------------- personnages
 const SUSPECTS = {
   pauline: {
-    name: "Pauline (40 ans)", floor: 0, pos: [11, 15],
+    name: "Pauline (40 ans)", floor: 0, pos: [10, 11],
     look: { body: "#8a3a5a", hair: "#5a3a1e", skin: "#e8b98a" },
-    testimony: "Pauline : « Je préparais la bûche au volant de la cuisine quand Louis est passé en coup de vent avec le grand seau... Il disait qu'il allait \"sauver une créature\". »",
+    testimony: "Pauline : « Je jouais du piano, juste à côté de la cuisine, quand Louis est passé en coup de vent avec le grand seau... Il disait qu'il allait \"sauver une créature\". »",
   },
   jean: {
     name: "Jean (40 ans)", floor: 0, pos: [10, 4],
-    look: { body: "#2e4a72", hair: "#b8b0a4", skin: "#d8a878", bald: true },
+    look: { body: "#2e4a72", hair: "#5a3a1e", skin: "#d8a878" },
     testimony: "Jean : « Je réchauffais mes pieds devant la cheminée. Par la fenêtre, j'ai vu des petites traces de pas dans la neige... elles allaient vers l'étang gelé du jardin. »",
   },
   martin: {
-    name: "Martin (18 ans)", floor: 0, pos: [16, 3],
-    look: { body: "#6a7a4a", hair: "#2a2018", skin: "#dfa878", hat: "#55642f" },
+    name: "Martin (18 ans)", floor: 0, pos: [16, 3], patrol: true,
+    look: { body: "#6a7a4a", hair: "#2a2018", skin: "#dfa878", hat: "#55642f", gun: true },
     testimony: "Martin : « En patrouille dans le couloir, j'ai entendu un bruit de seau et des gouttes sur les marches. Un militaire ne se trompe pas : il y a eu un passage ! »",
   },
   agathe: {
-    name: "Agathe (15 ans)", floor: 1, pos: [10, 4],
+    name: "Agathe (15 ans)", floor: 1, pos: [10, 4], sing: true,
     look: { body: "#c22a6a", hair: "#e8c96a", skin: "#e8b98a" },
     testimony: "Agathe : « La la la~ Je chantais des cantiques dans ma chambre ! Entre deux couplets, j'ai entendu un glou-glou et une petite voix : \"ils auront plus chaud là-haut\"... »",
   },
   edouard: {
-    name: "Édouard (13 ans)", floor: 2, pos: [15, 4],
-    look: { body: "#e8e8f0", hair: "#2a2a30", skin: "#e8b98a" },
+    name: "Édouard (13 ans)", floor: 2, pos: [15, 4], lunge: true,
+    look: { body: "#e8e8f0", hair: "#2a2a30", skin: "#e8b98a", fleuret: true },
     testimony: "Édouard : « Riposte ! Je m'entraînais à l'escrime à la salle de jeux. J'ai failli tomber sur la boîte de l'aquarium, VIDE, avec une traînée d'eau qui filait vers le grenier ! »",
   },
   louis: {
     name: "Louis (9 ans)", floor: 2, pos: [15, 15],
-    look: { body: "#2a2a3a", hair: "#1a1a20", skin: "#e8b98a", scarf: "#8a1a1a", glasses: true },
+    look: { body: "#2a2a3a", hair: "#1a1a20", skin: "#e8b98a", scarf: "#8a1a1a", glasses: true, wand: true },
     testimony: "Louis : « Vous avez trouvé... C'est moi ! Avec mon sortilège de Repelimoissons, j'ai mis les six poissons dans le vieil aquarium, caché SOUS la grande table du grenier. Ils seront au chaud pour Noël ! »",
   },
 };
@@ -368,7 +368,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v37";
+const VERSION = "v38";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1319,6 +1319,7 @@ const mkLayer = () => {
 };
 const bgCanvases = [0, 1, 2].map(mkLayer); // couche SOL + mobilier
 const bgWalls = [0, 1, 2].map(mkLayer);    // couche MURS (compositee translucide)
+const bgFaces = [0, 1, 2].map(mkLayer);    // couche FACES : murs HAUTS (par-dessus les personnages)
 
 // Ouverture beante (etage des chambres) : chambranle bois clair, seuil et
 // battant ouvert - le passage est evident, meme en petit sur l'ecran.
@@ -1347,44 +1348,134 @@ function openDoorTile(g, x, y) {
 function wallTileFor(g, f, tx, ty, rng) {
   const x = tx * TILE, y = ty * TILE;
   if (isBorderHedge(f, tx, ty)) { hedgeTile(g, x, y, rng); return; }
-  if (ty + 1 < MAP_H && !isWallTileF(f, tx, ty + 1)) {
-      // faux 3D : le mur SE DRESSE - la face sud deborde de 10 px au-dessus de
-      // sa tuile (devant le toit ou la haie derriere) et porte sa dalle
-      wallTile(g, x, y, tx, ty, rng);
-      // ombre portee du mur dressé sur ce qui est derriere (au-dessus de lui)
-      {
-        const sh = g.createLinearGradient(0, y - 24, 0, y - 16);
-        sh.addColorStop(0, "rgba(8,6,16,0)");
-        sh.addColorStop(1, "rgba(8,6,16,0.55)");
-        g.fillStyle = sh;
-        g.fillRect(x, y - 24, TILE, 8);
-      }
-      // dessus du mur : dalle de PIERRE CLAIRE qui deborde de 16 px
-      g.fillStyle = shade("#565064", 0.94 + rng() * 0.12);
-      g.fillRect(x, y - 16, TILE, 16);
-      g.strokeStyle = "rgba(22,19,30,0.75)";
-      g.beginPath();
-      g.moveTo(x, y - 8.5); g.lineTo(x + TILE, y - 8.5);
-      g.moveTo(x + ((ty % 2) * 16) + 8.5, y - 16);
-      g.lineTo(x + ((ty % 2) * 16) + 8.5, y - 8);
-      g.stroke();
-      g.fillStyle = "rgba(255,240,200,0.22)";  // arete tres lumineuse au sommet
-      g.fillRect(x, y - 16, TILE, 2);
-      g.fillStyle = "rgba(0,0,0,0.32)";        // seam entre dessus et face
-      g.fillRect(x, y - 2, TILE, 2);
-    } else {
-      // vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
-      roofTile(g, x, y, tx, ty, rng);
-      if (tx + 1 < MAP_W && !isWallTileF(f, tx + 1, ty)) {
-        g.fillStyle = "rgba(255,235,190,0.13)";
-        g.fillRect(x + TILE - 3, y, 3, TILE);
-      }
-      if (tx - 1 >= 0 && !isWallTileF(f, tx - 1, ty)) {
-        g.fillStyle = "rgba(0,0,0,0.30)";
-        g.fillRect(x, y, 3, TILE);
-      }
+  // vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
+  roofTile(g, x, y, tx, ty, rng);
+  if (tx + 1 < MAP_W && !isWallTileF(f, tx + 1, ty)) {
+    g.fillStyle = "rgba(255,235,190,0.13)";
+    g.fillRect(x + TILE - 3, y, 3, TILE);
+  }
+  if (tx - 1 >= 0 && !isWallTileF(f, tx - 1, ty)) {
+    g.fillStyle = "rgba(0,0,0,0.30)";
+    g.fillRect(x, y, 3, TILE);
+  }
+}
+
+// VRAI 3/4 : le mur SE DRESSE (52 px au-dessus de sa tuile) + dalle de pierre.
+// Dessine sur la couche FACES, PAR-DESSUS les personnages, avec transparence :
+// le mur depasse vraiment et on voit l'enqueteur marcher derriere.
+function wallFaceTile(g, f, tx, ty, rng) {
+  const x = tx * TILE, y = ty * TILE;
+  const H = 52, top = y + TILE - H;
+  const wg = g.createLinearGradient(0, top, 0, y + TILE);
+  wg.addColorStop(0, shade("#6a5840", 1.05));
+  wg.addColorStop(0.5, "#54402c");
+  wg.addColorStop(1, shade("#4a3826", 0.92));
+  g.fillStyle = wg;
+  g.fillRect(x, top, TILE, H);
+  g.strokeStyle = "rgba(22,16,10,0.35)";   // lattes verticales
+  g.beginPath();
+  for (let i = 8; i < TILE; i += 8) { g.moveTo(x + i, top); g.lineTo(x + i, y + TILE); }
+  g.stroke();
+  g.fillStyle = "rgba(255,235,190,0.16)";  // moulure haute
+  g.fillRect(x, top + 16, TILE, 2);
+  g.strokeStyle = "rgba(28,18,8,0.75)";    // panneau creuse
+  g.strokeRect(x + 5.5, top + 24, TILE - 11, H - 34);
+  g.fillStyle = "#33271a";                 // plinthe
+  g.fillRect(x, y + TILE - 4, TILE, 4);
+  g.fillStyle = "rgba(255,235,190,0.12)";
+  g.fillRect(x, y + TILE - 4, TILE, 1);
+  g.strokeStyle = "rgba(255,235,190,0.10)"; // damask discret
+  g.beginPath();
+  g.moveTo(x + 16, top + 5); g.lineTo(x + 20, top + 8);
+  g.lineTo(x + 16, top + 11); g.lineTo(x + 12, top + 8); g.closePath();
+  g.stroke();
+  g.fillStyle = shade("#565064", 0.94 + rng() * 0.12);  // dalle de pierre au sommet
+  g.fillRect(x, top - 12, TILE, 12);
+  g.fillStyle = "rgba(255,240,200,0.25)";  // arete tres lumineuse
+  g.fillRect(x, top - 12, TILE, 2);
+  g.fillStyle = "rgba(0,0,0,0.32)";        // seam sous la dalle
+  g.fillRect(x, top - 2, TILE, 2);
+  const sh = g.createLinearGradient(0, top - 30, 0, top - 12);  // ombre sur le sol derriere
+  sh.addColorStop(0, "rgba(8,6,16,0)");
+  sh.addColorStop(1, "rgba(8,6,16,0.45)");
+  g.fillStyle = sh;
+  g.fillRect(x, top - 30, TILE, 18);
+}
+
+// piano droit (Pauline, couloir cote sud pres de la cuisine)
+function drawPiano(g, x, y) {
+  g.fillStyle = "#241610";
+  g.fillRect(x, y, 62, 26);
+  g.fillStyle = "#3a2418";
+  g.fillRect(x + 2, y + 2, 58, 12);
+  g.fillStyle = "#1a0f0a";
+  g.fillRect(x + 2, y + 14, 58, 3);
+  g.fillStyle = "#f0ece0";                 // clavier
+  g.fillRect(x + 4, y + 17, 54, 6);
+  g.fillStyle = "#1a1a1a";
+  for (let k = 0; k < 9; k++) g.fillRect(x + 7 + k * 6, y + 17, 2, 4);
+  g.fillStyle = "#241610";                 // pieds
+  g.fillRect(x + 3, y + 26, 4, 5);
+  g.fillRect(x + 55, y + 26, 4, 5);
+  g.fillStyle = "#e8e2d2";                 // partition
+  g.fillRect(x + 20, y - 4, 22, 6);
+}
+
+// jeu d'echecs de Jean (il joue seul contre lui-meme)
+function drawChess(g, x, y) {
+  g.fillStyle = "#7a5230";
+  g.fillRect(x, y, 26, 18);
+  g.fillStyle = "#5d3a20";
+  g.fillRect(x, y, 26, 3);
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++) {
+      g.fillStyle = (i + j) % 2 ? "#e8dcc0" : "#6a4a2a";
+      g.fillRect(x + 3 + i * 5, y + 4 + j * 3, 5, 3);
     }
-    return;
+  g.fillStyle = "#f0ead8";
+  for (const [qx, qy] of [[5, 6], [10, 6], [15, 7], [8, 10]]) {
+    g.beginPath(); g.arc(x + qx, y + qy, 1.6, 0, Math.PI * 2); g.fill();
+  }
+  g.fillStyle = "#2a2a30";
+  for (const [qx, qy] of [[20, 6], [13, 9], [17, 11]]) {
+    g.beginPath(); g.arc(x + qx, y + qy, 1.6, 0, Math.PI * 2); g.fill();
+  }
+}
+
+// Agathe chante : bulle "lalalala" + notes de musique qui defilent
+function drawNote(g, x, y, r) {
+  g.beginPath(); g.ellipse(x, y, r, r * 0.72, -0.4, 0, Math.PI * 2); g.fill();
+  g.fillRect(x + r - 1, y - r * 3, 1.4, r * 3);
+  g.beginPath();
+  g.moveTo(x + r, y - r * 3);
+  g.quadraticCurveTo(x + r + 4, y - r * 2.4, x + r + 1, y - r * 1.6);
+  g.quadraticCurveTo(x + r + 2, y - r * 2.2, x + r, y - r * 1.2);
+  g.closePath(); g.fill();
+}
+function drawSingNotes(g, cx, cy, t) {
+  const sec = t / 1000;
+  const txt = Math.floor(sec * 2) % 2 ? "lalala~" : "lalalala";
+  g.font = "8px ui-monospace, monospace";
+  const w = g.measureText(txt).width + 8;
+  const bx = cx + 8, by = cy - 36;
+  g.fillStyle = "rgba(255,255,255,0.88)";
+  g.beginPath(); g.roundRect(bx, by, w, 12, 5); g.fill();
+  g.beginPath(); g.moveTo(bx + 4, by + 12); g.lineTo(bx + 1, by + 17); g.lineTo(bx + 9, by + 12); g.closePath(); g.fill();
+  g.fillStyle = "#5a2a5a";
+  g.textAlign = "center"; g.fillText(txt, bx + w / 2, by + 9); g.textAlign = "left";
+  for (let i = 0; i < 3; i++) {
+    const pr = (sec * 0.6 + i / 3) % 1;
+    const ny = cy - 26 - pr * 22;
+    const nx = cx + 14 + Math.sin((pr + i) * 6) * 5;
+    g.fillStyle = `rgba(140,70,140,${(0.9 * (1 - pr)).toFixed(2)})`;
+    drawNote(g, nx, ny, 3);
+  }
+}
+
+// position d'un suspect (Martin fait la ronde : va-et-vient deterministe)
+function suspectPos(data, tsec) {
+  if (data.patrol) return [data.pos[0], data.pos[1] + Math.sin(tsec * 0.7) * 0.9];
+  return data.pos;
 }
 
 function floorTileFor(g, f, tx, ty, rng) {
@@ -1418,14 +1509,20 @@ function floorTileFor(g, f, tx, ty, rng) {
 function buildBackground(f) {
   const g = bgCanvases[f].getContext("2d");
   const gw = bgWalls[f].getContext("2d");
+  const gf = bgFaces[f].getContext("2d");
   g.scale(DPR, DPR);   // on dessine en unites jeu, le canevas est en pixels physiques
   gw.scale(DPR, DPR);
+  gf.scale(DPR, DPR);
   const rng = mulberry32(20241201 + f * 77);
   const rngW = mulberry32(20241201 + f * 77 + 999);
+  const rngF = mulberry32(20241201 + f * 77 + 555);
 
   for (let ty = 0; ty < MAP_H; ty++) {
     for (let tx = 0; tx < MAP_W; tx++) {
-      if (isWallTileF(f, tx, ty) && !isDoorTileF(f, tx, ty)) wallTileFor(gw, f, tx, ty, rngW);
+      if (isWallTileF(f, tx, ty) && !isDoorTileF(f, tx, ty)) {
+        if (ty + 1 < MAP_H && !isWallTileF(f, tx, ty + 1)) wallFaceTile(gf, f, tx, ty, rngF);
+        else wallTileFor(gw, f, tx, ty, rngW);
+      }
       else floorTileFor(g, f, tx, ty, rng);
     }
   }
@@ -1453,7 +1550,7 @@ function buildBackground(f) {
 
   // fenêtres sur la couche murs (elles suivent la transparence)
   for (const [wf, tx, ty] of WINDOW_POS) {
-    if (wf === f) drawWindow(gw, tx, ty, LIT_WINDOWS[f].has(`${tx},${ty}`));
+    if (wf === f) drawWindow(gf, tx, ty, LIT_WINDOWS[f].has(`${tx},${ty}`));
   }
 
   if (f === 0) {
@@ -1477,6 +1574,9 @@ function buildBackground(f) {
     drawLampPost(g, 27, 16);
     drawGift(g, 26 * TILE, 15 * TILE, 16, 12, "#3a5a8a", "#e65a5a");
 
+    // piano de Pauline (couloir, côté sud près de la cuisine)
+    drawPiano(g, 9.1 * TILE, 12.05 * TILE);
+
     // séjour : cheminée, canapé, fauteuil, grand sapin + cadeaux
     drawFireplace(g);
     drawCouch(g, 9.2 * TILE, 6 * TILE);
@@ -1485,6 +1585,7 @@ function buildBackground(f) {
     drawGift(g, 11.3 * TILE, 3.2 * TILE, 16, 12, "#be78e6", "#fad250");
     drawGift(g, 12.9 * TILE, 8.6 * TILE, 14, 10, "#3a5a8a", "#e65a5a");
     drawRug(g, 10, 6, 3, 2, "#6e2a30", "#caa04a");
+    drawChess(g, 11.15 * TILE, 4.3 * TILE);   // Jean joue aux échecs seul
     g.fillStyle = "#7a5230";
     g.fillRect(10.6 * TILE, 6.4 * TILE, 40, 20);
 
@@ -1493,8 +1594,8 @@ function buildBackground(f) {
     g.fillStyle = "#5d4326";
     g.fillRect(15.15 * TILE, 6.2 * TILE, 24, 12);
     drawWreath(g, 18, 8);
-    drawPainting(gw, 14, 8, 41);   // tableaux accroches aux murs : couche murs
-    drawPainting(gw, 14, 10, 43);
+    drawPainting(gf, 10, 10, 41);   // tableaux accroches aux murs hauts : couche faces
+    drawPainting(gf, 12, 13, 43);
 
     // salle à manger : table de fête
     drawTableFete(g, 16.5 * TILE, 3.6 * TILE);
@@ -1521,8 +1622,8 @@ function buildBackground(f) {
     // grand palier central : tapis, tableaux, console
     drawRug(g, 11, 10, 2, 1, "#5a3a2a", "#caa04a");
     drawRug(g, 14, 10, 4, 1, "#5a3a2a", "#caa04a");
-    drawPainting(gw, 12, 8, 51);   // tableaux du palier : couche murs
-    drawPainting(gw, 15, 8, 53);
+    drawPainting(gf, 12, 8, 51);   // tableaux du palier : couche faces (mur haut)
+    drawPainting(gf, 15, 8, 53);
     g.fillStyle = "#5d4326";
     g.fillRect(13.35 * TILE, 8.55 * TILE, 40, 12);
     // Chambre 4 (sud-ouest) : lit, table de nuit, tapis
@@ -1908,7 +2009,8 @@ function drawVignette() {
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 }
 
-function drawCharacter(g, cx, cy, look, facing) {
+function drawCharacter(g, cx, cy, look, facing, lunge) {
+  lunge = lunge || 0;
   const eo = facing * 1.5;
   // ombre portee douce (gradient radial)
   const sh = g.createRadialGradient(cx, cy + 10, 1, cx, cy + 10, 13);
@@ -2003,6 +2105,36 @@ function drawCharacter(g, cx, cy, look, facing) {
     g.moveTo(cx + 2.5 + eo, cy - 14);
     g.arc(cx + 2.5 + eo, cy - 14, 2.7, 0, Math.PI * 2);
     g.stroke();
+  }
+  if (look.wand) { // baguette magique (Louis)
+    g.strokeStyle = "#4a3018";
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(cx + 6, cy + 4); g.lineTo(cx + 13, cy - 7); g.stroke();
+    g.lineWidth = 1;
+    g.fillStyle = "rgba(250,230,140,0.95)";
+    g.beginPath(); g.arc(cx + 14, cy - 8, 1.6, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(250,230,140,0.6)";
+    g.beginPath();
+    g.moveTo(cx + 14, cy - 12); g.lineTo(cx + 14, cy - 5);
+    g.moveTo(cx + 10, cy - 8); g.lineTo(cx + 18, cy - 8);
+    g.stroke();
+  }
+  if (look.gun) { // mitraillette (Martin)
+    g.fillStyle = "#3c3c44";
+    g.fillRect(cx + 1, cy + 1, 13, 3);
+    g.fillRect(cx - 4, cy + 1, 5, 4);
+    g.fillRect(cx + 4, cy + 4, 3, 6);
+    g.fillStyle = "#565660";
+    g.fillRect(cx + 1, cy, 8, 1);
+  }
+  if (look.fleuret) { // fleuret (Edouard) - s'allonge pendant la fente
+    const ext = 10 + lunge * 9;
+    g.strokeStyle = "#c8c8d4";
+    g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(cx + 6, cy + 1); g.lineTo(cx + 6 + ext, cy - 5 - lunge * 2); g.stroke();
+    g.lineWidth = 1;
+    g.fillStyle = "#8a8a96";
+    g.beginPath(); g.arc(cx + 6, cy + 1, 2.6, 0, Math.PI * 2); g.fill();
   }
 }
 
@@ -2551,7 +2683,7 @@ function interact() {
     }
   }
   for (const [key, data] of Object.entries(SUSPECTS)) {
-    if (near(data.pos, data.floor)) {
+    if (near(suspectPos(data, Date.now() / 1000), data.floor)) {
       game.heard.add(key);
       game.dialog = data.testimony;
       game.state = "dialog";
@@ -4019,14 +4151,15 @@ function drawLabels() {
   // étiquettes des suspects présents DANS la pièce affichée (espace écran)
   if (!game.view) return;
   const { s, ox, oy } = game.view;
-  ctx.font = "12px ui-monospace, Menlo, monospace";
+  const tsec = Date.now() / 1000;
+  ctx.font = "bold 16px ui-monospace, Menlo, monospace";
   ctx.textAlign = "center";
   for (const data of Object.values(SUSPECTS)) {
     if (data.floor !== game.floor) continue;
-    const tx = data.pos[0], ty = data.pos[1];
-    if (!game.explored[game.floor].has(tx + "," + ty)) continue; // cache par le brouillard
-    const cx = ox + (tx * TILE + 16) * s;
-    const cy = oy + (ty * TILE + 34) * s;
+    const p = suspectPos(data, tsec);
+    if (!game.explored[game.floor].has(Math.floor(p[0]) + "," + Math.floor(p[1]))) continue;
+    const cx = ox + (p[0] * TILE + 16) * s;
+    const cy = oy + (p[1] * TILE + 34) * s;
     const label = data.name.split(" ")[0];
     ctx.fillStyle = "rgba(0,0,0,0.6)";
     ctx.fillText(label, cx + 1, cy + 1);
@@ -4155,17 +4288,28 @@ function draw() {
   // suspects + enquêteur dessinés du plus au moins profond (tri en y)
   {
     const cast = [];
+    const tsec = t / 1000;
     for (const data of Object.values(SUSPECTS)) {
       if (data.floor !== game.floor) continue;
-      cast.push([data.pos[1] * TILE + 16, data]);
+      const p = suspectPos(data, tsec);
+      cast.push([p[1] * TILE + 16, data, p]);
     }
-    cast.push([game.player.y + 10, null]);
+    cast.push([game.player.y + 10, null, null]);
     cast.sort((a, b) => a[0] - b[0]);
-    for (const [, data] of cast) {
-      if (data) drawCharacter(ctx, data.pos[0] * TILE + 16, data.pos[1] * TILE + 16, data.look, 0);
-      else drawPlayer(ctx, game.player, game.facing);
+    for (const [, data, p] of cast) {
+      if (data) {
+        const ph = tsec % 2.6;   // fente d'escrime d'Edouard (periodique)
+        const lunge = data.lunge && ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) : 0;
+        drawCharacter(ctx, p[0] * TILE + 16 + lunge * 8, p[1] * TILE + 16, data.look, 0, lunge);
+        if (data.sing) drawSingNotes(ctx, p[0] * TILE + 16, p[1] * TILE + 16, t);
+      } else drawPlayer(ctx, game.player, game.facing);
     }
   }
+  // murs HAUTS translucides PAR-DESSUS les personnages : le mur departe
+  // vraiment au-dessus de sa tuile et on voit l'enqueteur marcher derriere
+  ctx.globalAlpha = 0.72;
+  ctx.drawImage(bgFaces[game.floor], 0, 0, MAP_W * TILE, MAP_H * TILE);
+  ctx.globalAlpha = 1;
 
   drawLighting(game.floor, t, game.player.x + 10, game.player.y + 10);
   // brouillard de guerre : les zones jamais visitees restent obscures

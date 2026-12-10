@@ -61,36 +61,36 @@ FLOOR_ZONES = [
 
 SUSPECTS = {
     "pauline": {
-        "name": "Pauline (40 ans)", "floor": 0, "pos": (11, 15),
+        "name": "Pauline (40 ans)", "floor": 0, "pos": (10, 11),
         "look": {"body": (138, 58, 90), "hair": (90, 58, 30), "skin": (232, 185, 138)},
-        "testimony": ("Pauline : « Je préparais la bûche au volant de la cuisine quand "
+        "testimony": ("Pauline : « Je jouais du piano, juste à côté de la cuisine, quand "
                       "Louis est passé en coup de vent avec le grand seau... Il disait "
                       "qu'il allait \"sauver une créature\". »"),
     },
     "jean": {
         "name": "Jean (40 ans)", "floor": 0, "pos": (10, 4),
-        "look": {"body": (46, 74, 114), "hair": (184, 176, 164), "skin": (216, 168, 120), "bald": True},
+        "look": {"body": (46, 74, 114), "hair": (90, 58, 30), "skin": (216, 168, 120)},
         "testimony": ("Jean : « Je réchauffais mes pieds devant la cheminée. Par la "
                       "fenêtre, j'ai vu des petites traces de pas dans la neige... elles "
                       "allaient vers l'étang gelé du jardin. »"),
     },
     "martin": {
-        "name": "Martin (18 ans)", "floor": 0, "pos": (16, 3),
-        "look": {"body": (106, 122, 74), "hair": (42, 32, 24), "skin": (223, 168, 120), "hat": (85, 100, 47)},
+        "name": "Martin (18 ans)", "floor": 0, "pos": (16, 3), "patrol": True,
+        "look": {"body": (106, 122, 74), "hair": (42, 32, 24), "skin": (223, 168, 120), "hat": (85, 100, 47), "gun": True},
         "testimony": ("Martin : « En patrouille dans le couloir, j'ai entendu un bruit de "
                       "seau et des gouttes sur les marches. Un militaire ne se trompe pas : "
                       "il y a eu un passage ! »"),
     },
     "agathe": {
-        "name": "Agathe (15 ans)", "floor": 1, "pos": (10, 4),
+        "name": "Agathe (15 ans)", "floor": 1, "pos": (10, 4), "sing": True,
         "look": {"body": (194, 42, 106), "hair": (232, 201, 106), "skin": (232, 185, 138)},
         "testimony": ("Agathe : « La la la~ Je chantais des cantiques dans ma chambre ! "
                       "Entre deux couplets, j'ai entendu un glou-glou et une petite voix : "
                       "\"ils auront plus chaud là-haut\"... »"),
     },
     "edouard": {
-        "name": "Édouard (13 ans)", "floor": 2, "pos": (15, 4),
-        "look": {"body": (232, 232, 240), "hair": (42, 42, 48), "skin": (232, 185, 138)},
+        "name": "Édouard (13 ans)", "floor": 2, "pos": (15, 4), "lunge": True,
+        "look": {"body": (232, 232, 240), "hair": (42, 42, 48), "skin": (232, 185, 138), "fleuret": True},
         "testimony": ("Édouard : « Riposte ! Je m'entraînais à l'escrime à la salle "
                       "de jeux. J'ai failli tomber sur la boîte de l'aquarium, VIDE, avec "
                       "une traînée d'eau qui filait vers le grenier ! »"),
@@ -98,7 +98,7 @@ SUSPECTS = {
     "louis": {
         "name": "Louis (9 ans)", "floor": 2, "pos": (15, 15),
         "look": {"body": (42, 42, 58), "hair": (26, 26, 32), "skin": (232, 185, 138),
-                 "scarf": (138, 26, 26), "glasses": True},
+                 "scarf": (138, 26, 26), "glasses": True, "wand": True},
         "testimony": ("Louis : « Vous avez trouvé... C'est moi ! Avec mon sortilège de "
                       "Repelimoissons, j'ai mis les six poissons dans le vieil aquarium, "
                       "caché SOUS la grande table du grenier. Ils seront au chaud pour "
@@ -960,33 +960,114 @@ def open_door_tile(surf, x, y):
 
 
 def wall_tile_for(surf, f, tx, ty, rng):
-    """Tuile de mur (ou haie de bordure) - couche murs du fond pre-rendu."""
+    """Tuile de mur vue de plongee (dalle de toit) ou haie de bordure."""
     x, y = tx * TILE, ty * TILE
     border = f == 0 and (tx in (0, MAP_W - 1) or ty in (0, MAP_H - 1))
     if border:
         hedge_tile(surf, x, y, rng)
-    elif ty + 1 < MAP_H and not is_wall_tile(f, tx, ty + 1):
-        # faux 3D : le mur SE DRESSE - face sud debordant de 16 px au-dessus
-        # de sa tuile (devant le toit ou la haie derriere), dalle au sommet
-        wall_tile(surf, x, y, ty, rng)
-        sh = pygame.Surface((TILE, 8), pygame.SRCALPHA)
-        for i in range(8):
-            pygame.draw.line(sh, (8, 6, 16, int(140 * (1 - i / 8))), (0, i), (TILE, i))
-        surf.blit(sh, (x, y - 24))                      # ombre portee derriere
-        pygame.draw.rect(surf, (86, 80, 100), (x, y - 16, TILE, 16))  # dessus pierre
-        pygame.draw.line(surf, (30, 27, 38), (x, y - 8), (x + TILE, y - 8))
-        pygame.draw.line(surf, (30, 27, 38),
-                         (x + ((ty % 2) * 16) + 8, y - 16),
-                         (x + ((ty % 2) * 16) + 8, y - 8))
-        pygame.draw.line(surf, (128, 120, 140), (x, y - 16), (x + TILE, y - 16))  # arete
-        pygame.draw.line(surf, (38, 34, 46), (x, y - 1), (x + TILE, y - 1))       # seam
-    else:
-        # vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
-        roof_tile(surf, x, y, ty, rng)
-        if tx + 1 < MAP_W and not is_wall_tile(f, tx + 1, ty):
-            pygame.draw.rect(surf, (104, 98, 114), (x + TILE - 3, y, 3, TILE))
-        if tx - 1 >= 0 and not is_wall_tile(f, tx - 1, ty):
-            pygame.draw.rect(surf, (30, 28, 38), (x, y, 3, TILE))
+        return
+    # vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
+    roof_tile(surf, x, y, ty, rng)
+    if tx + 1 < MAP_W and not is_wall_tile(f, tx + 1, ty):
+        pygame.draw.rect(surf, (104, 98, 114), (x + TILE - 3, y, 3, TILE))
+    if tx - 1 >= 0 and not is_wall_tile(f, tx - 1, ty):
+        pygame.draw.rect(surf, (30, 28, 38), (x, y, 3, TILE))
+
+
+def wall_face_tile(surf, f, tx, ty, rng):
+    """VRAI 3/4 : le mur SE DRESSE (52 px au-dessus de sa tuile) + dalle de
+    pierre. Dessine sur la couche FACES, PAR-DESSUS les personnages, avec
+    transparence : le mur depasse vraiment et on voit l'enqueteur derriere."""
+    x, y = tx * TILE, ty * TILE
+    h = 52
+    top = y + TILE - h
+    for i in range(h):  # degrade des boiseries
+        frac = i / h
+        pygame.draw.line(surf, shade((106, 88, 64), 1.05 - 0.18 * frac),
+                         (x, top + i), (x + TILE, top + i))
+    for i in range(8, TILE, 8):  # lattes verticales
+        pygame.draw.line(surf, (40, 30, 18), (x + i, top), (x + i, y + TILE))
+    pygame.draw.rect(surf, (128, 110, 82), (x, top + 16, TILE, 2))   # moulure haute
+    pygame.draw.rect(surf, (48, 34, 20), (x + 5, top + 24, TILE - 10, h - 34), 1)  # panneau
+    pygame.draw.rect(surf, (51, 39, 26), (x, y + TILE - 4, TILE, 4))  # plinthe
+    pygame.draw.rect(surf, (90, 80, 60), (x, y + TILE - 4, TILE, 1))
+    pygame.draw.lines(surf, (110, 96, 72), False,          # damask discret
+                      [(x + 16, top + 5), (x + 20, top + 8),
+                       (x + 16, top + 11), (x + 12, top + 8), (x + 16, top + 5)])
+    pygame.draw.rect(surf, shade((86, 80, 100), 0.94 + rng.random() * 0.12),
+                     (x, top - 12, TILE, 12))               # dalle de pierre
+    pygame.draw.rect(surf, (128, 120, 140), (x, top - 12, TILE, 2))  # arete lumineuse
+    pygame.draw.rect(surf, (48, 44, 58), (x, top - 2, TILE, 2))      # seam
+    sh = pygame.Surface((TILE, 18), pygame.SRCALPHA)  # ombre sur le sol derriere
+    for i in range(18):
+        pygame.draw.line(sh, (8, 6, 16, int(115 * (1 - i / 18))), (0, i), (TILE, i))
+    surf.blit(sh, (x, top - 30))
+
+
+def draw_piano(surf, x, y):
+    """Piano droit (Pauline, couloir cote sud pres de la cuisine)."""
+    pygame.draw.rect(surf, (36, 22, 16), (x, y, 62, 26))
+    pygame.draw.rect(surf, (58, 36, 24), (x + 2, y + 2, 58, 12))
+    pygame.draw.rect(surf, (26, 15, 10), (x + 2, y + 14, 58, 3))
+    pygame.draw.rect(surf, (240, 236, 224), (x + 4, y + 17, 54, 6))  # clavier
+    for k in range(9):
+        pygame.draw.rect(surf, (26, 26, 26), (x + 7 + k * 6, y + 17, 2, 4))
+    pygame.draw.rect(surf, (36, 22, 16), (x + 3, y + 26, 4, 5))      # pieds
+    pygame.draw.rect(surf, (36, 22, 16), (x + 55, y + 26, 4, 5))
+    pygame.draw.rect(surf, (232, 226, 210), (x + 20, y - 4, 22, 6))  # partition
+
+
+def draw_chess(surf, x, y):
+    """Jeu d'echecs de Jean (il joue seul contre lui-meme)."""
+    pygame.draw.rect(surf, (122, 82, 48), (x, y, 26, 18))
+    pygame.draw.rect(surf, (93, 58, 32), (x, y, 26, 3))
+    for i in range(4):
+        for j in range(4):
+            col = (232, 220, 192) if (i + j) % 2 else (106, 74, 42)
+            pygame.draw.rect(surf, col, (x + 3 + i * 5, y + 4 + j * 3, 5, 3))
+    for qx, qy in ((5, 6), (10, 6), (15, 7), (8, 10)):
+        pygame.draw.circle(surf, (240, 234, 216), (x + qx, y + qy), 1)
+    for qx, qy in ((20, 6), (13, 9), (17, 11)):
+        pygame.draw.circle(surf, (42, 42, 48), (x + qx, y + qy), 1)
+
+
+_NOTE_FONT = [None]
+
+
+def _note_font():
+    if _NOTE_FONT[0] is None:
+        _NOTE_FONT[0] = pygame.font.SysFont("monospace", 10, bold=True)
+    return _NOTE_FONT[0]
+
+
+def _draw_note(surf, x, y, r, col):
+    pygame.draw.ellipse(surf, col, (int(x - r), int(y - r * 0.7), int(2 * r), int(1.4 * r)))
+    pygame.draw.line(surf, col, (int(x + r - 1), int(y - r * 2.6)), (int(x + r - 1), int(y + 0.3 * r)))
+    pygame.draw.line(surf, col, (int(x + r - 1), int(y - r * 2.6)), (int(x + r + 3), int(y - r * 1.8)))
+
+
+def draw_sing_notes(surf, cx, cy, t):
+    """Agathe chante : bulle lalalala + notes de musique qui defilent."""
+    tsec = t / 1000
+    txt = "lalala~" if int(tsec * 2) % 2 else "lalalala"
+    lbl = _note_font().render(txt, True, (90, 42, 90))
+    bx, by = int(cx) + 8, int(cy) - 36
+    pygame.draw.rect(surf, (245, 245, 250), (bx, by, lbl.get_width() + 8, 13), border_radius=5)
+    pygame.draw.polygon(surf, (245, 245, 250), [(bx + 4, by + 13), (bx + 1, by + 18), (bx + 9, by + 13)])
+    surf.blit(lbl, (bx + 4, by + 1))
+    for i in range(3):
+        pr = (tsec * 0.6 + i / 3) % 1
+        ny = cy - 26 - pr * 22
+        nx = cx + 14 + math.sin((pr + i) * 6) * 5
+        col = (int(140 + 100 * pr), int(70 + 90 * pr), int(140 + 60 * pr))
+        _draw_note(surf, nx, ny, 3, col)
+
+
+def suspect_pos(s, tsec):
+    """Position d'un suspect (Martin fait la ronde : va-et-vient deterministe)."""
+    if s.get("patrol"):
+        return (s["pos"][0], s["pos"][1] + math.sin(tsec * 0.7) * 0.9)
+    return s["pos"]
 
 
 def floor_tile(surf, f, tx, ty, rng):
@@ -1030,12 +1111,17 @@ def floor_tile(surf, f, tx, ty, rng):
 def build_background(f):
     bg = pygame.Surface((WIDTH, WORLD_H))
     bw = pygame.Surface((WIDTH, WORLD_H), pygame.SRCALPHA)  # couche MURS (compositee translucide)
+    bf = pygame.Surface((WIDTH, WORLD_H), pygame.SRCALPHA)  # couche FACES : murs HAUTS (par-dessus les personnages)
     rng = random.Random(20241201 + f * 77)
     rngW = random.Random(20241201 + f * 77 + 999)
+    rngF = random.Random(20241201 + f * 77 + 555)
     for ty in range(MAP_H):
         for tx in range(MAP_W):
             if is_wall_tile(f, tx, ty) and not is_door_tile(f, tx, ty):
-                wall_tile_for(bw, f, tx, ty, rngW)
+                if ty + 1 < MAP_H and not is_wall_tile(f, tx, ty + 1):
+                    wall_face_tile(bf, f, tx, ty, rngF)
+                else:
+                    wall_tile_for(bw, f, tx, ty, rngW)
             else:
                 floor_tile(bg, f, tx, ty, rng)
 
@@ -1057,7 +1143,7 @@ def build_background(f):
 
     for wf, tx, ty in WINDOW_POS:
         if wf == f:
-            draw_window(bw, tx, ty, (str(tx), str(ty)) in LIT_WINDOWS[f])
+            draw_window(bf, tx, ty, (str(tx), str(ty)) in LIT_WINDOWS[f])
 
     for gf, pts in GARLANDS:
         if gf == f:
@@ -1086,12 +1172,14 @@ def build_background(f):
         draw_gift(bg, int(11.3 * TILE), int(3.2 * TILE), 16, 12, (190, 120, 230), (250, 210, 80))
         draw_gift(bg, int(12.9 * TILE), int(8.6 * TILE), 14, 10, (58, 90, 138), (230, 90, 90))
         draw_rug(bg, 10, 6, 3, 2, (110, 42, 48), (202, 160, 74))
+        draw_chess(bg, int(11.15 * TILE), int(4.3 * TILE))   # Jean joue aux echecs seul
         pygame.draw.rect(bg, (122, 82, 48), (int(10.6 * TILE), int(6.4 * TILE), 40, 20))
         draw_rug(bg, 15, 7, 3, 4, (138, 48, 48), (232, 213, 160))
         pygame.draw.rect(bg, (93, 67, 38), (int(15.15 * TILE), int(6.2 * TILE), 24, 12))
         draw_wreath(bg, 18, 8)
-        draw_painting(bw, 14, 8, 41)
-        draw_painting(bw, 14, 10, 43)
+        draw_piano(bg, int(9.1 * TILE), int(12.05 * TILE))   # piano de Pauline (couloir, pres de la cuisine)
+        draw_painting(bf, 10, 10, 41)
+        draw_painting(bf, 12, 13, 43)
         draw_table_fete(bg, int(16.5 * TILE), int(3.6 * TILE))
         draw_stove(bg, int(9.3 * TILE), int(14.2 * TILE))
         draw_counter(bg, int(11.2 * TILE), int(14.2 * TILE), 52, 20)
@@ -1111,8 +1199,8 @@ def build_background(f):
         # grand palier central
         draw_rug(bg, 11, 10, 2, 1, (90, 58, 42), (202, 160, 74))
         draw_rug(bg, 14, 10, 4, 1, (90, 58, 42), (202, 160, 74))
-        draw_painting(bw, 12, 8, 51)
-        draw_painting(bw, 15, 8, 53)
+        draw_painting(bf, 12, 8, 51)
+        draw_painting(bf, 15, 8, 53)
         pygame.draw.rect(bg, (93, 67, 38), (int(13.35 * TILE), int(8.55 * TILE), 40, 12))
         # Chambre 4 (sud-ouest)
         draw_bed(bg, int(9.3 * TILE), int(14.3 * TILE), 74, 42, (46, 74, 114))
@@ -1139,7 +1227,8 @@ def build_background(f):
         draw_nightstand(bg, int(16.4 * TILE), int(14.5 * TILE))
         draw_desk(bg, int(14.3 * TILE), int(16.6 * TILE), 52, 24)
     bw.fill((255, 255, 255, 200), special_flags=pygame.BLEND_RGBA_MULT)  # alpha 200/255
-    return bg, bw
+    bf.fill((255, 255, 255, 184), special_flags=pygame.BLEND_RGBA_MULT)  # murs hauts translucides
+    return bg, bw, bf
 
 
 # ------------------------------------------------------------------ lumières
@@ -1185,7 +1274,7 @@ def make_vignette():
 
 # ------------------------------------------------------------------ personnages
 
-def draw_character(surf, cx, cy, look, facing=0):
+def draw_character(surf, cx, cy, look, facing=0, anim=0):
     shadow = pygame.Surface((30, 14), pygame.SRCALPHA)  # ombre portee douce
     pygame.draw.ellipse(shadow, (0, 0, 0, 95), (2, 2, 26, 10))
     surf.blit(shadow, (cx - 15, cy + 4))
@@ -1217,6 +1306,21 @@ def draw_character(surf, cx, cy, look, facing=0):
     if look.get("glasses"):  # lunettes rondes (Louis)
         pygame.draw.circle(surf, (21, 21, 21), (cx - 3 + eo, cy - 14), 3, 1)
         pygame.draw.circle(surf, (21, 21, 21), (cx + 3 + eo, cy - 14), 3, 1)
+    if look.get("wand"):  # baguette magique (Louis)
+        pygame.draw.line(surf, (74, 48, 24), (cx + 6, cy + 4), (cx + 13, cy - 7), 2)
+        pygame.draw.circle(surf, (250, 230, 140), (cx + 14, cy - 8), 1)
+        pygame.draw.line(surf, (250, 230, 140), (cx + 14, cy - 11), (cx + 14, cy - 5))
+        pygame.draw.line(surf, (250, 230, 140), (cx + 11, cy - 8), (cx + 17, cy - 8))
+    if look.get("gun"):  # mitraillette (Martin)
+        pygame.draw.rect(surf, (60, 60, 68), (cx + 1, cy + 1, 13, 3))
+        pygame.draw.rect(surf, (60, 60, 68), (cx - 4, cy + 1, 5, 4))
+        pygame.draw.rect(surf, (60, 60, 68), (cx + 4, cy + 4, 3, 6))
+        pygame.draw.rect(surf, (86, 86, 96), (cx + 1, cy, 8, 1))
+    if look.get("fleuret"):  # fleuret (Edouard) - s'allonge pendant la fente
+        ext = 10 + int(anim * 9)
+        pygame.draw.line(surf, (200, 200, 212), (cx + 6, cy + 1),
+                         (cx + 6 + ext, cy - 5 - int(anim * 2)), 2)
+        pygame.draw.circle(surf, (138, 138, 150), (cx + 6, cy + 1), 2)
 
 def draw_clue_object(surf, key, cx, cy):
     if key == "seau":
@@ -1416,6 +1520,7 @@ class Game:
         self.font = pygame.font.SysFont("monospace", 16)
         self.font_big = pygame.font.SysFont("georgia", 30, bold=True)
         self.font_small = pygame.font.SysFont("monospace", 14)
+        self.font_lbl = pygame.font.SysFont("monospace", 18, bold=True)
         self.font_title = pygame.font.SysFont("georgia", 40, bold=True)
         self.font_play = pygame.font.SysFont("georgia", 42, bold=True)
         self.font_med = pygame.font.SysFont("monospace", 22, bold=True)
@@ -1433,7 +1538,7 @@ class Game:
                         coords.add((x * TILE, y * TILE))
             tiles = [pygame.Rect(x, y, TILE, TILE) for (x, y) in coords]
             self.solids_f.append(sorted(tiles, key=lambda r: (r.y, r.x)))
-        self.bgs, self.bgs_walls = zip(*[build_background(f) for f in (0, 1, 2)])
+        self.bgs, self.bgs_walls, self.bgs_faces = zip(*[build_background(f) for f in (0, 1, 2)])
         # obscurité pré-trouée par les lumières + halo chaud additif
         self.darkness = {}
         self.glows = {}
@@ -1577,7 +1682,7 @@ class Game:
                 self.banner = "Indice noté dans le journal (J)."
                 return
         for key, s in SUSPECTS.items():
-            if key not in self.heard and self.near(s["pos"], s["floor"]):
+            if key not in self.heard and self.near(suspect_pos(s, pygame.time.get_ticks() / 1000), s["floor"]):
                 self.heard.add(key)
                 self.journal.append(s["testimony"])
                 self.dialog = (s["name"], s["testimony"])
@@ -1784,7 +1889,7 @@ class Game:
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
              HEIGHT // 2 + 116)
-        vs = self.font_small.render("v37", True, (106, 100, 128))
+        vs = self.font_small.render("v38", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
 
     def draw_intro(self, t):
@@ -1844,7 +1949,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v37", True, (106, 100, 128))
+        vs = self.font_small.render("v38", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -3184,19 +3289,28 @@ class Game:
 
         # suspects + enquêteur, du plus au moins profond (tri en y)
         cast = []
+        tsec = t / 1000
         for s in SUSPECTS.values():
             if s["floor"] != self.floor:
                 continue
-            cx, cy = s["pos"][0] * TILE + TILE // 2, s["pos"][1] * TILE + TILE // 2
+            px_, py_ = suspect_pos(s, tsec)
+            cx, cy = px_ * TILE + TILE // 2, py_ * TILE + TILE // 2
             cast.append((cy, s, cx))
         cast.append((self.player.rect.centery, None, 0))
         cast.sort(key=lambda it: it[0])
         for cy_, s, cx in cast:
             if s is not None:
-                draw_character(surf, cx, cy_, s["look"],
-                               1 if self.player.rect.centerx > cx else -1)
+                ph = tsec % 2.6   # fente d'escrime d'Edouard (periodique)
+                lunge = math.sin(ph / 0.6 * math.pi) if (s.get("lunge") and ph < 0.6) else 0.0
+                draw_character(surf, cx + int(lunge * 8), int(cy_), s["look"],
+                               1 if self.player.rect.centerx > cx else -1, lunge)
+                if s.get("sing"):
+                    draw_sing_notes(surf, cx, int(cy_), t)
             else:
                 draw_player(surf, self.player)
+        # murs HAUTS translucides PAR-DESSUS les personnages : le mur departe
+        # vraiment au-dessus de sa tuile et on voit l'enqueteur marcher derriere
+        surf.blit(self.bgs_faces[self.floor], (0, 0))
 
         # esprit Noël : étoiles + guirlandes scintillantes
         draw_twinkles(surf, self.floor, t)
@@ -3264,13 +3378,16 @@ class Game:
         self.screen.blit(self.vignette, (0, int(oy)))
 
         # étiquettes des suspects présents dans la pièce (espace écran)
+        tsec = t / 1000
         for s_ in SUSPECTS.values():
-            if s_["floor"] != self.floor or not self.near(s_["pos"]):
+            if s_["floor"] != self.floor:
                 continue
-            tx_, ty_ = s_["pos"]
-            sx = ox + (tx_ * TILE + TILE // 2 - cx0) * s
-            sy = oy + (ty_ * TILE - cy0) * s - 26
-            lbl = self.font_small.render(s_["name"] + " (E)", True, (255, 240, 200))
+            sp = suspect_pos(s_, tsec)
+            if not self.near(sp):
+                continue
+            sx = ox + (sp[0] * TILE + TILE // 2 - cx0) * s
+            sy = oy + (sp[1] * TILE - cy0) * s - 26
+            lbl = self.font_lbl.render(s_["name"] + " (E)", True, (255, 240, 200))
             rect = lbl.get_rect(center=(int(sx), int(sy)))
             bg = rect.inflate(10, 6)
             pygame.draw.rect(self.screen, (20, 18, 26), bg, border_radius=5)

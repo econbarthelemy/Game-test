@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=37
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=38
 ```
 
 Sur iPhone :
@@ -293,8 +293,34 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=37`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=38`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
+
+## v38 : vraie 3/4 (murs qui se dressent) + personnages vivants
+
+- **Murs qui dépassent vraiment** : chaque mur qui fait face au sud se
+  **dresse maintenant de 52 px au-dessus de sa tuile** (hautes boiseries
+  avec moulure, panneau et plinthe) coiffé d'une **dalle de pierre** qui
+  déborde encore de 12 px avec son arête lumineuse, plus une ombre portée
+  sur le sol derrière.
+- **Murs transparents PAR-DESSUS le personnage** : ces murs hauts sont
+  dessinés sur une couche compositée à 72 % **après** les personnages —
+  quand l'enquêteur marche derrière un mur, **on le voit à travers** (la
+  fenêtres et les tableaux sont accrochés à cette couche).
+- **Personnages vivants** :
+  - **Pauline** a quitté la cuisine : elle **joue du piano** au RDC, côté
+    sud près de la cuisine (piano droit dessiné dans le couloir) ;
+  - **Jean** a de nouveau des cheveux **bruns** (et plus nombreux) et
+    **joue aux échecs seul** (échiquier sur sa table du séjour) ;
+  - **Martin** porte une **mitraillette** et **fait la ronde** (il patrolle
+    en va-et-vient dans la salle à manger — suivez-le pour l'interroger) ;
+  - **Édouard** brandit son **fleuret** et fait périodiquement des
+    **fentes d'escrime** ;
+  - **Agathe** chante : une petite bulle **« lalalala »** et des **notes de
+    musique qui défilent** au-dessus d'elle ;
+  - **Louis** tient sa **baguette magique** (étincelle au bout).
+- **Noms des personnages plus grands** (16 px gras sur le web, 18 px gras
+  dans la version pygame) pour être bien lisibles.
 
 ## v37 : murs translucides, portes logiques, boutons discrets
 
