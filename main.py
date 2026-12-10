@@ -42,15 +42,15 @@ BULB_COLORS = [(230, 90, 90), (250, 210, 80), (120, 220, 120), (110, 160, 250)]
 # ------------------------------------------------------------------ carte (3 étages)
 # Rects de tuiles (x, y, w, h) par étage.
 FLOOR_WALLS = [
-    [(0, 0, 30, 1), (0, 19, 30, 1), (0, 0, 1, 20), (29, 0, 1, 20), (8, 1, 11, 1), (8, 2, 1, 1), (18, 2, 1, 1), (8, 3, 1, 1), (18, 3, 1, 1), (8, 4, 1, 1), (18, 4, 1, 2), (8, 6, 1, 1), (18, 6, 1, 1), (8, 7, 1, 1), (18, 7, 1, 1), (8, 8, 1, 2), (18, 9, 1, 1), (8, 10, 1, 1), (13, 10, 1, 1), (18, 10, 1, 1), (8, 11, 1, 1), (18, 11, 1, 1), (8, 12, 1, 1), (18, 12, 1, 1), (8, 13, 1, 1), (13, 13, 1, 1), (18, 13, 1, 1), (8, 14, 1, 1), (18, 14, 1, 1), (8, 15, 1, 1), (18, 15, 1, 1), (8, 16, 1, 1), (18, 16, 1, 1), (8, 17, 1, 1), (18, 17, 1, 1), (8, 18, 11, 1)],
+    [(0, 0, 30, 1), (0, 19, 30, 1), (0, 0, 1, 20), (29, 0, 1, 20), (14, 2, 1, 16), (9, 10, 4, 1), (9, 13, 4, 1), (15, 5, 3, 1), (15, 11, 3, 1), (15, 14, 3, 1), (8, 1, 11, 1), (8, 2, 1, 1), (18, 2, 1, 1), (8, 3, 1, 1), (18, 3, 1, 1), (8, 4, 1, 1), (18, 4, 1, 2), (8, 6, 1, 1), (18, 6, 1, 1), (8, 7, 1, 1), (18, 7, 1, 1), (8, 8, 1, 2), (18, 9, 1, 1), (8, 10, 1, 1), (13, 10, 1, 1), (18, 10, 1, 1), (8, 11, 1, 1), (18, 11, 1, 1), (8, 12, 1, 1), (18, 12, 1, 1), (8, 13, 1, 1), (13, 13, 1, 1), (18, 13, 1, 1), (8, 14, 1, 1), (18, 14, 1, 1), (8, 15, 1, 1), (18, 15, 1, 1), (8, 16, 1, 1), (18, 16, 1, 1), (8, 17, 1, 1), (18, 17, 1, 1), (8, 18, 11, 1)],
     [(0, 0, 30, 2), (0, 2, 9, 1), (18, 2, 12, 1), (0, 3, 9, 1), (18, 3, 12, 1), (0, 4, 9, 1), (18, 4, 12, 1), (0, 5, 9, 1), (18, 5, 12, 1), (0, 6, 9, 1), (18, 6, 12, 1), (0, 7, 9, 1), (18, 7, 12, 1), (13, 2, 1, 6), (0, 8, 9, 1), (9, 8, 9, 1), (18, 8, 12, 1), (0, 9, 9, 1), (18, 9, 12, 1), (0, 10, 9, 1), (13, 10, 1, 1), (18, 10, 12, 1), (0, 11, 9, 1), (18, 11, 12, 1), (0, 12, 9, 1), (18, 12, 12, 1), (0, 13, 9, 1), (9, 13, 9, 1), (18, 13, 12, 1), (0, 14, 9, 1), (13, 14, 1, 4), (18, 14, 12, 1), (0, 15, 9, 1), (18, 15, 12, 1), (0, 16, 9, 1), (18, 16, 12, 1), (0, 17, 9, 1), (18, 17, 12, 1), (0, 18, 30, 2)],
     [(0, 0, 30, 2), (0, 2, 9, 1), (18, 2, 12, 1), (0, 3, 9, 1), (18, 3, 12, 1), (0, 4, 9, 1), (18, 4, 12, 1), (0, 5, 9, 1), (18, 5, 12, 1), (0, 6, 9, 1), (18, 6, 12, 1), (0, 7, 9, 1), (18, 7, 12, 1), (0, 8, 9, 1), (18, 8, 12, 1), (0, 9, 9, 1), (18, 9, 12, 1), (0, 10, 9, 1), (13, 10, 1, 1), (18, 10, 12, 1), (0, 11, 9, 1), (18, 11, 12, 1), (0, 12, 9, 1), (18, 12, 12, 1), (0, 13, 9, 1), (13, 13, 1, 1), (18, 13, 12, 1), (0, 14, 9, 1), (18, 14, 12, 1), (0, 15, 9, 1), (18, 15, 12, 1), (0, 16, 9, 1), (18, 16, 12, 1), (0, 17, 9, 1), (18, 17, 12, 1), (0, 18, 30, 2)],
 ]
 
 FLOOR_DOORS = [
-    {("8", "5"), ("11", "10"), ("11", "13"), ("14", "3"), ("14", "12"), ("16", "5"), ("16", "11"), ("16", "14"), ("18", "8")},
-    {("10", "8"), ("11", "8"), ("16", "8"), ("17", "8"), ("10", "13"), ("11", "13"), ("16", "13"), ("17", "13")},
-    {("9", "13"), ("10", "10"), ("15", "9"), ("15", "10"), ("15", "13")},
+    {(8, 5), (18, 8), (11, 10), (11, 13), (14, 3), (14, 8), (14, 12), (14, 16), (16, 5), (16, 11), (16, 14)},
+    {(10, 8), (11, 8), (16, 8), (17, 8), (10, 13), (11, 13), (16, 13), (17, 13)},
+    set(),
 ]
 
 FLOOR_ZONES = [
@@ -498,7 +498,7 @@ def is_wall_tile(floor, tx, ty):
 
 
 def is_door_tile(floor, tx, ty):
-    return (str(tx), str(ty)) in FLOOR_DOORS[floor]
+    return (tx, ty) in FLOOR_DOORS[floor]
 
 
 def room_at(floor, tx, ty):
@@ -959,39 +959,48 @@ def open_door_tile(surf, x, y):
     pygame.draw.rect(surf, (200, 168, 106), (x + 8, y + 14, 3, 3))
 
 
-def floor_tile(surf, f, tx, ty, rng):
+def wall_tile_for(surf, f, tx, ty, rng):
+    """Tuile de mur (ou haie de bordure) - couche murs du fond pre-rendu."""
     x, y = tx * TILE, ty * TILE
     border = f == 0 and (tx in (0, MAP_W - 1) or ty in (0, MAP_H - 1))
-    if f == 1 and is_door_tile(f, tx, ty):
-        # ouvertures de l'etage des chambres AVANT le test mur
-        open_door_tile(surf, x, y)
-    elif is_wall_tile(f, tx, ty):
-        if border:
-            hedge_tile(surf, x, y, rng)
-        elif ty + 1 < MAP_H and not is_wall_tile(f, tx, ty + 1):
-            # faux 3D : le mur SE DRESSE - face sud debordant de 10 px au-dessus
-            # de sa tuile (devant le toit ou la haie derriere), dalle au sommet
-            wall_tile(surf, x, y, ty, rng)
-            sh = pygame.Surface((TILE, 8), pygame.SRCALPHA)
-            for i in range(8):
-                pygame.draw.line(sh, (8, 6, 16, int(140 * (1 - i / 8))), (0, i), (TILE, i))
-            surf.blit(sh, (x, y - 24))                      # ombre portee derriere
-            pygame.draw.rect(surf, (86, 80, 100), (x, y - 16, TILE, 16))  # dessus pierre
-            pygame.draw.line(surf, (30, 27, 38), (x, y - 8), (x + TILE, y - 8))
-            pygame.draw.line(surf, (30, 27, 38),
-                             (x + ((ty % 2) * 16) + 8, y - 16),
-                             (x + ((ty % 2) * 16) + 8, y - 8))
-            pygame.draw.line(surf, (128, 120, 140), (x, y - 16), (x + TILE, y - 16))  # arete
-            pygame.draw.line(surf, (38, 34, 46), (x, y - 1), (x + TILE, y - 1))       # seam
+    if border:
+        hedge_tile(surf, x, y, rng)
+    elif ty + 1 < MAP_H and not is_wall_tile(f, tx, ty + 1):
+        # faux 3D : le mur SE DRESSE - face sud debordant de 16 px au-dessus
+        # de sa tuile (devant le toit ou la haie derriere), dalle au sommet
+        wall_tile(surf, x, y, ty, rng)
+        sh = pygame.Surface((TILE, 8), pygame.SRCALPHA)
+        for i in range(8):
+            pygame.draw.line(sh, (8, 6, 16, int(140 * (1 - i / 8))), (0, i), (TILE, i))
+        surf.blit(sh, (x, y - 24))                      # ombre portee derriere
+        pygame.draw.rect(surf, (86, 80, 100), (x, y - 16, TILE, 16))  # dessus pierre
+        pygame.draw.line(surf, (30, 27, 38), (x, y - 8), (x + TILE, y - 8))
+        pygame.draw.line(surf, (30, 27, 38),
+                         (x + ((ty % 2) * 16) + 8, y - 16),
+                         (x + ((ty % 2) * 16) + 8, y - 8))
+        pygame.draw.line(surf, (128, 120, 140), (x, y - 16), (x + TILE, y - 16))  # arete
+        pygame.draw.line(surf, (38, 34, 46), (x, y - 1), (x + TILE, y - 1))       # seam
+    else:
+        # vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
+        roof_tile(surf, x, y, ty, rng)
+        if tx + 1 < MAP_W and not is_wall_tile(f, tx + 1, ty):
+            pygame.draw.rect(surf, (104, 98, 114), (x + TILE - 3, y, 3, TILE))
+        if tx - 1 >= 0 and not is_wall_tile(f, tx - 1, ty):
+            pygame.draw.rect(surf, (30, 28, 38), (x, y, 3, TILE))
+
+
+def floor_tile(surf, f, tx, ty, rng):
+    x, y = tx * TILE, ty * TILE
+    # portes AVANT le test mur : les tuiles-portes sont contenues dans les
+    # rects de murs. Portes interieures = ouvertures beantes ; les deux portes
+    # d'entree (jardin et cour) gardent leur feuille de porte + couronne.
+    if is_door_tile(f, tx, ty):
+        if f == 0 and ((tx, ty) == (8, 5) or (tx, ty) == (18, 8)):
+            door_tile(surf, x, y, wreath=(tx, ty) == (18, 8))
         else:
-            # vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
-            roof_tile(surf, x, y, ty, rng)
-            if tx + 1 < MAP_W and not is_wall_tile(f, tx + 1, ty):
-                pygame.draw.rect(surf, (104, 98, 114), (x + TILE - 3, y, 3, TILE))
-            if tx - 1 >= 0 and not is_wall_tile(f, tx - 1, ty):
-                pygame.draw.rect(surf, (30, 28, 38), (x, y, 3, TILE))
-    elif is_door_tile(f, tx, ty):
-        door_tile(surf, x, y, wreath=(f == 0 and (tx, ty) == (18, 8)))
+            open_door_tile(surf, x, y)
+    elif is_wall_tile(f, tx, ty):
+        wall_tile_for(surf, f, tx, ty, rng)
     elif (tx, ty) == STAIR_UP:
         stair_tile(surf, x, y, True)
     elif (tx, ty) == STAIR_DOWN:
@@ -1020,10 +1029,15 @@ def floor_tile(surf, f, tx, ty, rng):
 
 def build_background(f):
     bg = pygame.Surface((WIDTH, WORLD_H))
+    bw = pygame.Surface((WIDTH, WORLD_H), pygame.SRCALPHA)  # couche MURS (compositee translucide)
     rng = random.Random(20241201 + f * 77)
+    rngW = random.Random(20241201 + f * 77 + 999)
     for ty in range(MAP_H):
         for tx in range(MAP_W):
-            floor_tile(bg, f, tx, ty, rng)
+            if is_wall_tile(f, tx, ty) and not is_door_tile(f, tx, ty):
+                wall_tile_for(bw, f, tx, ty, rngW)
+            else:
+                floor_tile(bg, f, tx, ty, rng)
 
     # occlusion ambiante : ombre douce au pied des murs (profondeur)
     ao_v = pygame.Surface((TILE, 16), pygame.SRCALPHA)
@@ -1043,7 +1057,7 @@ def build_background(f):
 
     for wf, tx, ty in WINDOW_POS:
         if wf == f:
-            draw_window(bg, tx, ty, (str(tx), str(ty)) in LIT_WINDOWS[f])
+            draw_window(bw, tx, ty, (str(tx), str(ty)) in LIT_WINDOWS[f])
 
     for gf, pts in GARLANDS:
         if gf == f:
@@ -1076,8 +1090,8 @@ def build_background(f):
         draw_rug(bg, 15, 7, 3, 4, (138, 48, 48), (232, 213, 160))
         pygame.draw.rect(bg, (93, 67, 38), (int(15.15 * TILE), int(6.2 * TILE), 24, 12))
         draw_wreath(bg, 18, 8)
-        draw_painting(bg, 14, 8, 41)
-        draw_painting(bg, 14, 10, 43)
+        draw_painting(bw, 14, 8, 41)
+        draw_painting(bw, 14, 10, 43)
         draw_table_fete(bg, int(16.5 * TILE), int(3.6 * TILE))
         draw_stove(bg, int(9.3 * TILE), int(14.2 * TILE))
         draw_counter(bg, int(11.2 * TILE), int(14.2 * TILE), 52, 20)
@@ -1097,8 +1111,8 @@ def build_background(f):
         # grand palier central
         draw_rug(bg, 11, 10, 2, 1, (90, 58, 42), (202, 160, 74))
         draw_rug(bg, 14, 10, 4, 1, (90, 58, 42), (202, 160, 74))
-        draw_painting(bg, 12, 8, 51)
-        draw_painting(bg, 15, 8, 53)
+        draw_painting(bw, 12, 8, 51)
+        draw_painting(bw, 15, 8, 53)
         pygame.draw.rect(bg, (93, 67, 38), (int(13.35 * TILE), int(8.55 * TILE), 40, 12))
         # Chambre 4 (sud-ouest)
         draw_bed(bg, int(9.3 * TILE), int(14.3 * TILE), 74, 42, (46, 74, 114))
@@ -1124,7 +1138,8 @@ def build_background(f):
         draw_bed(bg, int(14.3 * TILE), int(14.3 * TILE), 80, 42, (160, 106, 42))
         draw_nightstand(bg, int(16.4 * TILE), int(14.5 * TILE))
         draw_desk(bg, int(14.3 * TILE), int(16.6 * TILE), 52, 24)
-    return bg
+    bw.fill((255, 255, 255, 200), special_flags=pygame.BLEND_RGBA_MULT)  # alpha 200/255
+    return bg, bw
 
 
 # ------------------------------------------------------------------ lumières
@@ -1413,12 +1428,12 @@ class Game:
             for (rx, ry, rw, rh) in FLOOR_WALLS[f]:
                 for x in range(rx, rx + rw):
                     for y in range(ry, ry + rh):
-                        if (str(x), str(y)) in doors:
+                        if (x, y) in doors:
                             continue
                         coords.add((x * TILE, y * TILE))
             tiles = [pygame.Rect(x, y, TILE, TILE) for (x, y) in coords]
             self.solids_f.append(sorted(tiles, key=lambda r: (r.y, r.x)))
-        self.bgs = [build_background(f) for f in (0, 1, 2)]
+        self.bgs, self.bgs_walls = zip(*[build_background(f) for f in (0, 1, 2)])
         # obscurité pré-trouée par les lumières + halo chaud additif
         self.darkness = {}
         self.glows = {}
@@ -1769,7 +1784,7 @@ class Game:
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
              HEIGHT // 2 + 116)
-        vs = self.font_small.render("v36", True, (106, 100, 128))
+        vs = self.font_small.render("v37", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
 
     def draw_intro(self, t):
@@ -1829,7 +1844,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v36", True, (106, 100, 128))
+        vs = self.font_small.render("v37", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -3113,6 +3128,7 @@ class Game:
         self.update_room()
         surf = self.world
         surf.blit(self.bgs[self.floor], (0, 0))
+        surf.blit(self.bgs_walls[self.floor], (0, 0))   # murs translucides
 
         # feu animé (cheminée du salon, RDC)
         if self.floor == 0:

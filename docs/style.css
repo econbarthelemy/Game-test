@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --bg: #0e0e14;
-  --panel: rgba(24, 24, 32, 0.78);
+  --panel: rgba(24, 24, 32, 0.42);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -90,8 +90,8 @@ html, body {
   position: absolute;
   right: 10px;
   bottom: calc(10px + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, 42px);
   gap: 5px;
 }
 

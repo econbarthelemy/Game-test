@@ -25,16 +25,16 @@ const BULB_COLORS = ["#e65a5a", "#fad250", "#78dc78", "#6ea0fa"];
 // ------------------------------------------------------------- carte : murs
 // Rects de tuiles [x, y, w, h] par étage.
 const FLOOR_WALLS = [
-  [[0, 0, 30, 1], [0, 19, 30, 1], [0, 0, 1, 20], [29, 0, 1, 20], [8, 1, 11, 1], [8, 2, 1, 1], [18, 2, 1, 1], [8, 3, 1, 1], [18, 3, 1, 1], [8, 4, 1, 1], [18, 4, 1, 2], [8, 6, 1, 1], [18, 6, 1, 1], [8, 7, 1, 1], [18, 7, 1, 1], [8, 8, 1, 2], [18, 9, 1, 1], [8, 10, 1, 1], [13, 10, 1, 1], [18, 10, 1, 1], [8, 11, 1, 1], [18, 11, 1, 1], [8, 12, 1, 1], [18, 12, 1, 1], [8, 13, 1, 1], [13, 13, 1, 1], [18, 13, 1, 1], [8, 14, 1, 1], [18, 14, 1, 1], [8, 15, 1, 1], [18, 15, 1, 1], [8, 16, 1, 1], [18, 16, 1, 1], [8, 17, 1, 1], [18, 17, 1, 1], [8, 18, 11, 1]],
+  [[0, 0, 30, 1], [0, 19, 30, 1], [0, 0, 1, 20], [29, 0, 1, 20], [14, 2, 1, 16], [9, 10, 4, 1], [9, 13, 4, 1], [15, 5, 3, 1], [15, 11, 3, 1], [15, 14, 3, 1], [8, 1, 11, 1], [8, 2, 1, 1], [18, 2, 1, 1], [8, 3, 1, 1], [18, 3, 1, 1], [8, 4, 1, 1], [18, 4, 1, 2], [8, 6, 1, 1], [18, 6, 1, 1], [8, 7, 1, 1], [18, 7, 1, 1], [8, 8, 1, 2], [18, 9, 1, 1], [8, 10, 1, 1], [13, 10, 1, 1], [18, 10, 1, 1], [8, 11, 1, 1], [18, 11, 1, 1], [8, 12, 1, 1], [18, 12, 1, 1], [8, 13, 1, 1], [13, 13, 1, 1], [18, 13, 1, 1], [8, 14, 1, 1], [18, 14, 1, 1], [8, 15, 1, 1], [18, 15, 1, 1], [8, 16, 1, 1], [18, 16, 1, 1], [8, 17, 1, 1], [18, 17, 1, 1], [8, 18, 11, 1]],
   [[0, 0, 30, 2], [0, 2, 9, 1], [18, 2, 12, 1], [0, 3, 9, 1], [18, 3, 12, 1], [0, 4, 9, 1], [18, 4, 12, 1], [0, 5, 9, 1], [18, 5, 12, 1], [0, 6, 9, 1], [18, 6, 12, 1], [0, 7, 9, 1], [18, 7, 12, 1], [13, 2, 1, 6], [0, 8, 9, 1], [9, 8, 9, 1], [18, 8, 12, 1], [0, 9, 9, 1], [18, 9, 12, 1], [0, 10, 9, 1], [13, 10, 1, 1], [18, 10, 12, 1], [0, 11, 9, 1], [18, 11, 12, 1], [0, 12, 9, 1], [18, 12, 12, 1], [0, 13, 9, 1], [9, 13, 9, 1], [18, 13, 12, 1], [0, 14, 9, 1], [13, 14, 1, 4], [18, 14, 12, 1], [0, 15, 9, 1], [18, 15, 12, 1], [0, 16, 9, 1], [18, 16, 12, 1], [0, 17, 9, 1], [18, 17, 12, 1], [0, 18, 30, 2]],
   [[0, 0, 30, 2], [0, 2, 9, 1], [18, 2, 12, 1], [0, 3, 9, 1], [18, 3, 12, 1], [0, 4, 9, 1], [18, 4, 12, 1], [0, 5, 9, 1], [18, 5, 12, 1], [0, 6, 9, 1], [18, 6, 12, 1], [0, 7, 9, 1], [18, 7, 12, 1], [0, 8, 9, 1], [18, 8, 12, 1], [0, 9, 9, 1], [18, 9, 12, 1], [0, 10, 9, 1], [13, 10, 1, 1], [18, 10, 12, 1], [0, 11, 9, 1], [18, 11, 12, 1], [0, 12, 9, 1], [18, 12, 12, 1], [0, 13, 9, 1], [13, 13, 1, 1], [18, 13, 12, 1], [0, 14, 9, 1], [18, 14, 12, 1], [0, 15, 9, 1], [18, 15, 12, 1], [0, 16, 9, 1], [18, 16, 12, 1], [0, 17, 9, 1], [18, 17, 12, 1], [0, 18, 30, 2]]
 ];
 
 // Portes (tuiles retirées des murs) par étage.
 const FLOOR_DOORS = [
-  new Set(["8,5", "11,10", "11,13", "14,3", "14,12", "16,5", "16,11", "16,14", "18,8"]),
+  new Set(["8,5", "18,8", "11,10", "11,13", "14,3", "14,8", "14,12", "14,16", "16,5", "16,11", "16,14"]),
   new Set(["10,8", "11,8", "16,8", "17,8", "10,13", "11,13", "16,13", "17,13"]),
-  new Set(["9,13", "10,10", "15,9", "15,10", "15,13"])
+  new Set()
 ];
 
 // Pièces [x, y, w, h, nom] par étage (le premier qui correspond gagne).
@@ -368,7 +368,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v36";
+const VERSION = "v37";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1311,12 +1311,14 @@ function drawRoofBeams(g) {
 
 // ------------------------------------------------------------- fond pré-rendu (3 étages)
 
-const bgCanvases = [0, 1, 2].map(() => {
+const mkLayer = () => {
   const c = document.createElement("canvas");
   c.width = WIDTH * DPR;             // fonds pre-rendus en haute resolution
   c.height = MAP_H * TILE * DPR;     // taille de la CARTE (jamais de la vue)
   return c;
-});
+};
+const bgCanvases = [0, 1, 2].map(mkLayer); // couche SOL + mobilier
+const bgWalls = [0, 1, 2].map(mkLayer);    // couche MURS (compositee translucide)
 
 // Ouverture beante (etage des chambres) : chambranle bois clair, seuil et
 // battant ouvert - le passage est evident, meme en petit sur l'ecran.
@@ -1339,14 +1341,13 @@ function openDoorTile(g, x, y) {
   g.fillRect(x + 8, y + 14, 3, 3);
 }
 
-function floorTileFor(g, f, tx, ty, rng) {
+// murs : haies, faces sud avec extrusion 3D, dalles vues de plongee.
+// Dessines sur la COUCHE MURS (bgWalls), compositee translucide a l'affichage :
+// on devine ce qui se trouve derriere les murs.
+function wallTileFor(g, f, tx, ty, rng) {
   const x = tx * TILE, y = ty * TILE;
-  // les ouvertures de l'etage des chambres AVANT le test mur : sinon la
-  // tuile-porte, contenue dans un rectangle de mur, serait dessinee en mur
-  if (f === 1 && isDoorTileF(f, tx, ty)) { openDoorTile(g, x, y); return; }
-  if (isWallTileF(f, tx, ty)) {
-    if (isBorderHedge(f, tx, ty)) { hedgeTile(g, x, y, rng); return; }
-    if (ty + 1 < MAP_H && !isWallTileF(f, tx, ty + 1)) {
+  if (isBorderHedge(f, tx, ty)) { hedgeTile(g, x, y, rng); return; }
+  if (ty + 1 < MAP_H && !isWallTileF(f, tx, ty + 1)) {
       // faux 3D : le mur SE DRESSE - la face sud deborde de 10 px au-dessus de
       // sa tuile (devant le toit ou la haie derriere) et porte sa dalle
       wallTile(g, x, y, tx, ty, rng);
@@ -1384,11 +1385,22 @@ function floorTileFor(g, f, tx, ty, rng) {
       }
     }
     return;
-  }
+}
+
+function floorTileFor(g, f, tx, ty, rng) {
+  const x = tx * TILE, y = ty * TILE;
+  // portes AVANT le test mur : les tuiles-portes sont contenues dans les
+  // rects de murs. Portes interieures = ouvertures beantes ; les deux portes
+  // d'entree (jardin et cour) gardent leur feuille de porte + couronne.
   if (isDoorTileF(f, tx, ty)) {
-    doorTile(g, x, y, f === 0 && tx === 18 && ty === 8);
+    if (f === 0 && ((tx === 8 && ty === 5) || (tx === 18 && ty === 8))) {
+      doorTile(g, x, y, tx === 18 && ty === 8);
+      return;
+    }
+    openDoorTile(g, x, y);
     return;
   }
+  if (isWallTileF(f, tx, ty)) { wallTileFor(g, f, tx, ty, rng); return; }
   if (tx === STAIR_UP[0] && ty === STAIR_UP[1]) { stairTile(g, x, y, true); return; }
   if (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1]) { stairTile(g, x, y, false); return; }
   const name = zoneNameAt(f, tx, ty);
@@ -1405,11 +1417,17 @@ function floorTileFor(g, f, tx, ty, rng) {
 
 function buildBackground(f) {
   const g = bgCanvases[f].getContext("2d");
-  g.scale(DPR, DPR); // on dessine en unites jeu, le canevas est en pixels physiques
+  const gw = bgWalls[f].getContext("2d");
+  g.scale(DPR, DPR);   // on dessine en unites jeu, le canevas est en pixels physiques
+  gw.scale(DPR, DPR);
   const rng = mulberry32(20241201 + f * 77);
+  const rngW = mulberry32(20241201 + f * 77 + 999);
 
   for (let ty = 0; ty < MAP_H; ty++) {
-    for (let tx = 0; tx < MAP_W; tx++) floorTileFor(g, f, tx, ty, rng);
+    for (let tx = 0; tx < MAP_W; tx++) {
+      if (isWallTileF(f, tx, ty) && !isDoorTileF(f, tx, ty)) wallTileFor(gw, f, tx, ty, rngW);
+      else floorTileFor(g, f, tx, ty, rng);
+    }
   }
 
   // occlusion ambiante : ombre douce au pied des murs (profondeur)
@@ -1433,9 +1451,9 @@ function buildBackground(f) {
     }
   }
 
-  // fenêtres
+  // fenêtres sur la couche murs (elles suivent la transparence)
   for (const [wf, tx, ty] of WINDOW_POS) {
-    if (wf === f) drawWindow(g, tx, ty, LIT_WINDOWS[f].has(`${tx},${ty}`));
+    if (wf === f) drawWindow(gw, tx, ty, LIT_WINDOWS[f].has(`${tx},${ty}`));
   }
 
   if (f === 0) {
@@ -1475,8 +1493,8 @@ function buildBackground(f) {
     g.fillStyle = "#5d4326";
     g.fillRect(15.15 * TILE, 6.2 * TILE, 24, 12);
     drawWreath(g, 18, 8);
-    drawPainting(g, 14, 8, 41);
-    drawPainting(g, 14, 10, 43);
+    drawPainting(gw, 14, 8, 41);   // tableaux accroches aux murs : couche murs
+    drawPainting(gw, 14, 10, 43);
 
     // salle à manger : table de fête
     drawTableFete(g, 16.5 * TILE, 3.6 * TILE);
@@ -1503,8 +1521,8 @@ function buildBackground(f) {
     // grand palier central : tapis, tableaux, console
     drawRug(g, 11, 10, 2, 1, "#5a3a2a", "#caa04a");
     drawRug(g, 14, 10, 4, 1, "#5a3a2a", "#caa04a");
-    drawPainting(g, 12, 8, 51);
-    drawPainting(g, 15, 8, 53);
+    drawPainting(gw, 12, 8, 51);   // tableaux du palier : couche murs
+    drawPainting(gw, 15, 8, 53);
     g.fillStyle = "#5d4326";
     g.fillRect(13.35 * TILE, 8.55 * TILE, 40, 12);
     // Chambre 4 (sud-ouest) : lit, table de nuit, tapis
@@ -4108,6 +4126,10 @@ function draw() {
   ctx.clip();
   ctx.imageSmoothingEnabled = view.s < 1; // lissage uniquement au dézoom
   ctx.drawImage(bgCanvases[game.floor], 0, 0, MAP_W * TILE, MAP_H * TILE);
+  // murs TRANSLUCIDES : on devine les pieces voisines derriere eux
+  ctx.globalAlpha = 0.78;
+  ctx.drawImage(bgWalls[game.floor], 0, 0, MAP_W * TILE, MAP_H * TILE);
+  ctx.globalAlpha = 1;
 
   drawGarlands(ctx, t);
   drawTwinkles(ctx, t);

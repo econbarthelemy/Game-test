@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=36
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=37
 ```
 
 Sur iPhone :
@@ -293,8 +293,26 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=36`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=37`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
+
+## v37 : murs translucides, portes logiques, boutons discrets
+
+- **Murs translucides** : les murs sont désormais dessinés sur une couche
+  séparée, compositée à 78 % d'opacité — on **devine les pièces derrière**
+  les murs pendant qu'on se déplace. Les fenêtres et tableaux suivent la
+  transparence. Le faux 3D v36 (extrusion pierre + arête lumineuse + ombre
+  portée) est conservé, appliqué à cette couche.
+- **RDC : cloisons intérieures cohérentes** — chaque porte mène maintenant
+  logiquement d'une pièce à l'autre : Séjour↔Salle à manger, Séjour↔Lobby,
+  Séjour↔Couloir, Couloir↔Cuisine, Couloir↔Dégagement, Lobby↔Dégagement,
+  Dégagement↔Placard, plus 2 nouvelles ouvertures (Séjour↔Lobby et
+  Cuisine↔Placard). Les portes orphelines du grenier (sans mur) sont
+  supprimées, et le bug pygame des portes du RDC (chaînes au lieu de
+  tuples) est corrigé.
+- **Boutons** : les 4 boutons de droite (Journal, Son, +, −) passent en
+  grille 2×2 alignée avec les flèches, et **tous les boutons** deviennent
+  plus translucides pour agrandir le terrain de jeu visible.
 
 ## Vérification de la circulation (BFS)
 
