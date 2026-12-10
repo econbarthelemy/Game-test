@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --bg: #0e0e14;
-  --panel: #181820;
+  --panel: rgba(24, 24, 32, 0.78);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -17,21 +17,22 @@ html, body {
   touch-action: manipulation;
 }
 
+/* Le canvas occupe tout l'ecran : les commandes sont des surimpressions */
 #app {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
+  position: relative;
+  width: 100%;
   max-width: 1004px;
   margin: 0 auto;
   min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 #game {
   width: 100%;
   height: auto;
-  max-height: calc(100dvh - 260px);
+  max-height: 100dvh;
   aspect-ratio: 960 / 704;
   border-radius: 10px;
   background: #181820;
@@ -39,24 +40,12 @@ html, body {
 }
 
 #touch {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 0 4px env(safe-area-inset-bottom);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-#topctl {
-  display: flex;
-  align-items: flex-end;
-  gap: 18px;
-}
-
-#dpad {
-  display: grid;
-  grid-template-areas: ". u ." "l d r";
-  gap: 6px;
-}
+#touch button { pointer-events: auto; }
 
 .pad, .act {
   border: 1px solid #3a3a48;
@@ -64,48 +53,62 @@ html, body {
   color: #f0f0f0;
   border-radius: 12px;
   font-family: inherit;
-  font-size: 18px;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.pad {
-  width: 58px;
-  height: 58px;
-  font-size: 20px;
+  backdrop-filter: blur(2px);
 }
 
 .pad:active, .act:active { background: #2a2a38; }
 
-#actions {
+/* --- commandes de deplacement : en bas a gauche ----------------------- */
+#leftctl {
+  position: absolute;
+  left: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+#dpad {
   display: grid;
-  grid-template-columns: repeat(2, auto);
-  gap: 8px;
+  grid-template-areas: "e u b" "l d r";
+  gap: 5px;
 }
 
-.act {
-  padding: 10px 14px;
-  font-size: 14px;
-  min-width: 128px;
+.pad {
+  width: 48px;
+  height: 48px;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
-.act.green { border-color: #78dc78; color: #78dc78; }
-.act.yellow { border-color: #fad250; color: #fad250; }
-.act.red { border-color: #e65a5a; color: #e65a5a; }
-.act.broom { border-color: #be78e6; color: #be78e6; }
-.act.sound { border-color: #7ac8f0; color: #7ac8f0; }
+.pad.green { border-color: #78dc78; color: #78dc78; font-weight: bold; }
+.pad.broom { border-color: #be78e6; color: #be78e6; }
 
-#zoomctl {
+/* --- journal / son / zoom : colonne en haut a droite ------------------- */
+#rightctl {
+  position: absolute;
+  right: 10px;
+  top: 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
 }
 
-.zoom {
-  width: 58px;
-  height: 44px;
-  font-size: 18px;
+.act.sq {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
+
+.act.yellow { border-color: #fad250; }
+.act.sound { border-color: #7ac8f0; }
+.act.zoom { border-color: #8a8a98; }
 
 @media (min-width: 900px) and (pointer: fine) {
   #touch { display: none; }

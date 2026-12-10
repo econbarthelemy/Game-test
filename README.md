@@ -107,6 +107,22 @@ côté, guirlandes, sapin, cheminée, neige…
   a son lit, son bureau ou table de nuit, son tapis et ses objets ; les 4 portes
   ouvrent toutes sur le palier.
 
+### Commandes, découverte progressive & étage refait (v31)
+
+- **Commandes tactiles compactes** (surimpressions, l'écran de jeu prend toute
+  la place) : en bas à gauche la croix directionnelle avec, au-dessus des
+  flèches gauche et droite, **Fouiller (?)** et **Balai (🧹)** ; en haut à
+  droite une colonne **Journal (📖)**, **Son (🔊)** puis **Zoom + / −**.
+  Le bouton Son affiche 🔇 quand le son est coupé.
+- **Découverte au fur et à mesure** : seules les zones déjà visitées sont
+  visibles (brouillard de guerre, sur l'écran comme sur la mini-carte) — la
+  maison se révèle en explorant.
+- **1er étage réellement praticable** : les 4 portes (2 tuiles de large)
+  s'affichent désormais comme de vraies ouvertures béantes (chambranle bois,
+  seuil, battant ouvert) — elles étaient dessinées comme des murs, d'où
+  l'impression de chambres inaccessibles. Éclairage plus généreux : une lampe
+  par pièce, tapis/tableaux/console du palier dégagés des passages.
+
 ### Vue d'ensemble & panneau latéral
 
 - **Tout l'étage tient à l'écran** (dézoom complet) : la maison, la cour et le
@@ -208,7 +224,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=30
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=31
 ```
 
 Sur iPhone :
@@ -222,7 +238,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=30`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=31`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)

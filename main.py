@@ -49,7 +49,7 @@ FLOOR_WALLS = [
 
 FLOOR_DOORS = [
     {("8", "5"), ("11", "10"), ("11", "13"), ("14", "3"), ("14", "12"), ("16", "5"), ("16", "11"), ("16", "14"), ("18", "8")},
-    {("10", "8"), ("16", "8"), ("10", "13"), ("16", "13")},
+    {("10", "8"), ("11", "8"), ("16", "8"), ("17", "8"), ("10", "13"), ("11", "13"), ("16", "13"), ("17", "13")},
     {("9", "13"), ("10", "10"), ("15", "9"), ("15", "10"), ("15", "13")},
 ]
 
@@ -403,13 +403,13 @@ LIGHTS_F = [
         {"pos": (24 * TILE, 8 * TILE), "r": 85, "warm": 0.35, "speed": 5, "phase": 4.2},
     ],
     [
-        {"pos": (10.5 * TILE, 4 * TILE), "r": 70, "warm": 0.6, "speed": 7, "phase": 0},
-        {"pos": (15.5 * TILE, 4 * TILE), "r": 65, "warm": 0.6, "speed": 8, "phase": 2.3},
-        {"pos": (9.8 * TILE, 9 * TILE), "r": 45, "warm": 0.4, "speed": 6, "phase": 1.1},
-        {"pos": (14 * TILE, 10 * TILE), "r": 70, "warm": 0.5, "speed": 7, "phase": 3.2},
-        {"pos": (10 * TILE, 15 * TILE), "r": 50, "warm": 0.5, "speed": 8, "phase": 0.5},
-        {"pos": (11.5 * TILE, 16 * TILE), "r": 55, "warm": 0.5, "speed": 6, "phase": 1.9},
-        {"pos": (16.5 * TILE, 16 * TILE), "r": 45, "warm": 0.4, "speed": 7, "phase": 2.8},
+        {"pos": (10.5 * TILE, 4.5 * TILE), "r": 100, "warm": 0.8, "speed": 7, "phase": 0},
+        {"pos": (15.5 * TILE, 4.5 * TILE), "r": 100, "warm": 0.8, "speed": 8, "phase": 2.3},
+        {"pos": (10.8 * TILE, 10.6 * TILE), "r": 90, "warm": 0.65, "speed": 6, "phase": 1.1},
+        {"pos": (16.2 * TILE, 10.6 * TILE), "r": 90, "warm": 0.65, "speed": 7, "phase": 3.2},
+        {"pos": (10.5 * TILE, 15.5 * TILE), "r": 100, "warm": 0.8, "speed": 8, "phase": 0.5},
+        {"pos": (15.5 * TILE, 15.5 * TILE), "r": 100, "warm": 0.8, "speed": 6, "phase": 1.9},
+        {"pos": (13.5 * TILE, 11.5 * TILE), "r": 75, "warm": 0.6, "speed": 5, "phase": 2.8},
     ],
     [
         {"pos": (10.5 * TILE, 5 * TILE), "r": 90, "warm": 0.25, "speed": 5, "phase": 0},
@@ -476,7 +476,7 @@ GARLANDS = [
     (0, [(9, 14), (10, 14), (11, 14), (12, 14), (13, 14)]),
     (1, [(9, 2), (10, 2), (11, 2), (12, 2)]),
     (1, [(14, 2), (15, 2), (16, 2), (17, 2)]),
-    (1, [(12, 8), (13, 8), (14, 8), (15, 8), (16, 8), (17, 8)]),
+    (1, [(12, 13), (13, 13), (14, 13), (15, 13)]),
     (2, [(14, 2), (15, 2), (16, 2), (17, 2)]),
     (2, [(9, 11), (10, 11), (11, 11), (12, 11), (13, 11), (14, 11), (15, 11), (16, 11)]),
 ]
@@ -943,10 +943,26 @@ def draw_garland_static(surf, pts):
 
 # ------------------------------------------------------------------ fond pré-rendu
 
+def open_door_tile(surf, x, y):
+    """Ouverture beante (etage des chambres) : chambranle bois, seuil, battant ouvert."""
+    surf.fill((107, 74, 47), (x, y, TILE, TILE))
+    pygame.draw.rect(surf, (60, 42, 26), (x, y + 2, TILE, 3))
+    pygame.draw.rect(surf, (138, 109, 59), (x + 2, y + TILE - 9, TILE - 4, 5))
+    pygame.draw.rect(surf, (93, 67, 38), (x, y, 6, TILE))
+    pygame.draw.rect(surf, (93, 67, 38), (x + TILE - 6, y, 6, TILE))
+    pygame.draw.rect(surf, (74, 56, 38), (x + 6, y, 2, TILE))
+    pygame.draw.rect(surf, (74, 56, 38), (x + TILE - 8, y, 2, TILE))
+    pygame.draw.rect(surf, (122, 92, 56), (x + 7, y + 4, 5, TILE - 10))
+    pygame.draw.rect(surf, (200, 168, 106), (x + 8, y + 14, 3, 3))
+
+
 def floor_tile(surf, f, tx, ty, rng):
     x, y = tx * TILE, ty * TILE
     border = f == 0 and (tx in (0, MAP_W - 1) or ty in (0, MAP_H - 1))
-    if is_wall_tile(f, tx, ty):
+    if f == 1 and is_door_tile(f, tx, ty):
+        # ouvertures de l'etage des chambres AVANT le test mur
+        open_door_tile(surf, x, y)
+    elif is_wall_tile(f, tx, ty):
         hedge_tile(surf, x, y, rng) if border else wall_tile(surf, x, y, ty, rng)
     elif is_door_tile(f, tx, ty):
         door_tile(surf, x, y, wreath=(f == 0 and (tx, ty) == (18, 8)))
@@ -1054,9 +1070,9 @@ def build_background(f):
         draw_shelf(bg, int(16.6 * TILE), int(5.4 * TILE), 20, 30, 33)
         # grand palier central
         draw_rug(bg, 11, 10, 7, 2, (90, 58, 42), (202, 160, 74))
-        draw_painting(bg, 11, 8, 51)
+        draw_painting(bg, 12, 8, 51)
         draw_painting(bg, 15, 8, 53)
-        pygame.draw.rect(bg, (93, 67, 38), (int(12.15 * TILE), int(8.6 * TILE), 40, 12))
+        pygame.draw.rect(bg, (93, 67, 38), (int(13.35 * TILE), int(8.55 * TILE), 40, 12))
         # Chambre 4 (sud-ouest)
         draw_bed(bg, int(9.3 * TILE), int(14.3 * TILE), 74, 42, (46, 74, 114))
         draw_nightstand(bg, int(11.7 * TILE), int(14.5 * TILE))
@@ -1432,6 +1448,7 @@ class Game:
         self.floor = 0
         self.stair_lock = False
         self.clues_left = set(CLUES)
+        self.explored = [set(), set(), set()]
         self.journal = []
         self.heard = set()
         self.state = "play"          # play/dialog/journal/win
@@ -1468,8 +1485,22 @@ class Game:
 
     # -- logique ------------------------------------------------------------
 
+    def reveal_around(self):
+        """Decouverte progressive (brouillard de guerre) autour de l'enqueteur."""
+        tx = self.player.rect.centerx // TILE
+        ty = self.player.rect.centery // TILE
+        ex = self.explored[self.floor]
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                if dx * dx + dy * dy > 6:
+                    continue
+                x, y = tx + dx, ty + dy
+                if 0 <= x < MAP_W and 0 <= y < MAP_H:
+                    ex.add((x, y))
+
     def update_room(self):
         """Change de pièce quand l'enquêteur franchit une porte."""
+        self.reveal_around()
         tx = self.player.rect.centerx // TILE
         ty = self.player.rect.centery // TILE
         r = room_at(self.floor, tx, ty)
@@ -1711,7 +1742,7 @@ class Game:
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
              HEIGHT // 2 + 116)
-        vs = self.font_small.render("v30", True, (106, 100, 128))
+        vs = self.font_small.render("v31", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
 
     def draw_intro(self, t):
@@ -1771,7 +1802,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v30", True, (106, 100, 128))
+        vs = self.font_small.render("v31", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -2931,6 +2962,14 @@ class Game:
         mx = x0 + (w - mw) // 2
         pygame.draw.rect(surf, (8, 7, 12), (mx - 4, my - 4, mw + 8, mh + 8))
         surf.blit(self.mini[self.floor], (mx, my))
+        # mini-carte : seules les zones explorees sont dessinees
+        ex = self.explored[self.floor]
+        fog_m = pygame.Surface((MINI_S, MINI_S), pygame.SRCALPHA)
+        fog_m.fill((5, 6, 14, 210))
+        for my2 in range(MAP_H):
+            for mx2 in range(MAP_W):
+                if (mx2, my2) not in ex:
+                    surf.blit(fog_m, (mx + mx2 * MINI_S, my + my2 * MINI_S))
         if self.room:
             rx, ry, rw, rh = self.room
             hl = pygame.Surface((rw * MINI_S, rh * MINI_S), pygame.SRCALPHA)
@@ -3120,6 +3159,20 @@ class Game:
         dark.blit(make_light_mask(torch), (px - torch, py - torch),
                   special_flags=pygame.BLEND_RGBA_SUB)
         surf.blit(dark, (0, 0))
+
+        # brouillard de guerre : les zones jamais visitees restent obscures
+        ex = self.explored[self.floor]
+        fog_edge = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+        fog_edge.fill((5, 6, 14, 128))
+        fog_full = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+        fog_full.fill((5, 6, 14, 237))
+        for fy in range(MAP_H):
+            for fx in range(MAP_W):
+                    if (fx, fy) in ex:
+                        continue
+                    edge = any((fx + dx, fy + dy) in ex
+                               for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+                    surf.blit(fog_edge if edge else fog_full, (fx * TILE, fy * TILE))
 
         # ---- vue d'ensemble : TOUT l'étage est visible, la caméra suit l'enquêteur
         if self.room is None:

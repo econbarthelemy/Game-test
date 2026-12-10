@@ -27,7 +27,7 @@ const FLOOR_WALLS = [
 // Portes (tuiles retirées des murs) par étage.
 const FLOOR_DOORS = [
   new Set(["8,5", "11,10", "11,13", "14,3", "14,12", "16,5", "16,11", "16,14", "18,8"]),
-  new Set(["10,8", "16,8", "10,13", "16,13"]),
+  new Set(["10,8", "11,8", "16,8", "17,8", "10,13", "11,13", "16,13", "17,13"]),
   new Set(["9,13", "10,10", "15,9", "15,10", "15,13"])
 ];
 
@@ -275,7 +275,7 @@ const GARLANDS = [
   { floor: 0, pts: [[9, 14], [10, 14], [11, 14], [12, 14], [13, 14]] },
   { floor: 1, pts: [[9, 2], [10, 2], [11, 2], [12, 2]] },
   { floor: 1, pts: [[14, 2], [15, 2], [16, 2], [17, 2]] },
-  { floor: 1, pts: [[12, 8], [13, 8], [14, 8], [15, 8], [16, 8], [17, 8]] },
+  { floor: 1, pts: [[12, 13], [13, 13], [14, 13], [15, 13]] },
   { floor: 2, pts: [[14, 2], [15, 2], [16, 2], [17, 2]] },
   { floor: 2, pts: [[9, 11], [10, 11], [11, 11], [12, 11], [13, 11], [14, 11], [15, 11], [16, 11]] },
 ];
@@ -343,13 +343,13 @@ const LIGHTS_F = [
     { pos: [24 * TILE, 8 * TILE], r: 85, warm: 0.35, speed: 5, phase: 4.2 },
   ],
   [
-    { pos: [10.5 * TILE, 4 * TILE], r: 70, warm: 0.6, speed: 7, phase: 0 },
-    { pos: [15.5 * TILE, 4 * TILE], r: 65, warm: 0.6, speed: 8, phase: 2.3 },
-    { pos: [9.8 * TILE, 9 * TILE], r: 45, warm: 0.4, speed: 6, phase: 1.1 },
-    { pos: [14 * TILE, 10 * TILE], r: 70, warm: 0.5, speed: 7, phase: 3.2 },
-    { pos: [10 * TILE, 15 * TILE], r: 50, warm: 0.5, speed: 8, phase: 0.5 },
-    { pos: [11.5 * TILE, 16 * TILE], r: 55, warm: 0.5, speed: 6, phase: 1.9 },
-    { pos: [16.5 * TILE, 16 * TILE], r: 45, warm: 0.4, speed: 7, phase: 2.8 },
+    { pos: [10.5 * TILE, 4.5 * TILE], r: 100, warm: 0.8, speed: 7, phase: 0 },
+    { pos: [15.5 * TILE, 4.5 * TILE], r: 100, warm: 0.8, speed: 8, phase: 2.3 },
+    { pos: [10.8 * TILE, 10.6 * TILE], r: 90, warm: 0.65, speed: 6, phase: 1.1 },
+    { pos: [16.2 * TILE, 10.6 * TILE], r: 90, warm: 0.65, speed: 7, phase: 3.2 },
+    { pos: [10.5 * TILE, 15.5 * TILE], r: 100, warm: 0.8, speed: 8, phase: 0.5 },
+    { pos: [15.5 * TILE, 15.5 * TILE], r: 100, warm: 0.8, speed: 6, phase: 1.9 },
+    { pos: [13.5 * TILE, 11.5 * TILE], r: 75, warm: 0.6, speed: 5, phase: 2.8 },
   ],
   [
     { pos: [10.5 * TILE, 5 * TILE], r: 90, warm: 0.25, speed: 5, phase: 0 },
@@ -362,7 +362,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v30";
+const VERSION = "v31";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1307,8 +1307,32 @@ const bgCanvases = [0, 1, 2].map(() => {
   return c;
 });
 
+// Ouverture beante (etage des chambres) : chambranle bois clair, seuil et
+// battant ouvert - le passage est evident, meme en petit sur l'ecran.
+function openDoorTile(g, x, y) {
+  g.fillStyle = "#6b4a2f";
+  g.fillRect(x, y, TILE, TILE);
+  g.fillStyle = "rgba(0,0,0,0.14)";
+  g.fillRect(x, y + 2, TILE, 3);
+  g.fillStyle = "#8a6d3b";
+  g.fillRect(x + 2, y + TILE - 9, TILE - 4, 5);
+  g.fillStyle = "#5d4326";
+  g.fillRect(x, y, 6, TILE);
+  g.fillRect(x + TILE - 6, y, 6, TILE);
+  g.fillStyle = "#4a3826";
+  g.fillRect(x + 6, y, 2, TILE);
+  g.fillRect(x + TILE - 8, y, 2, TILE);
+  g.fillStyle = "#7a5c38";
+  g.fillRect(x + 7, y + 4, 5, TILE - 10);
+  g.fillStyle = "#c8a86a";
+  g.fillRect(x + 8, y + 14, 3, 3);
+}
+
 function floorTileFor(g, f, tx, ty, rng) {
   const x = tx * TILE, y = ty * TILE;
+  // les ouvertures de l'etage des chambres AVANT le test mur : sinon la
+  // tuile-porte, contenue dans un rectangle de mur, serait dessinee en mur
+  if (f === 1 && isDoorTileF(f, tx, ty)) { openDoorTile(g, x, y); return; }
   if (isWallTileF(f, tx, ty)) {
     if (isBorderHedge(f, tx, ty)) hedgeTile(g, x, y, rng);
     else wallTile(g, x, y, tx, ty, rng);
@@ -1431,10 +1455,10 @@ function buildBackground(f) {
     drawShelf(g, 16.6 * TILE, 5.4 * TILE, 20, 30, 33);
     // grand palier central : tapis, tableaux, console
     drawRug(g, 11, 10, 7, 2, "#5a3a2a", "#caa04a");
-    drawPainting(g, 11, 8, 51);
+    drawPainting(g, 12, 8, 51);
     drawPainting(g, 15, 8, 53);
     g.fillStyle = "#5d4326";
-    g.fillRect(12.15 * TILE, 8.6 * TILE, 40, 12);
+    g.fillRect(13.35 * TILE, 8.55 * TILE, 40, 12);
     // Chambre 4 (sud-ouest) : lit, table de nuit, tapis
     drawBed(g, 9.3 * TILE, 14.3 * TILE, 74, 42, "#2e4a72");
     drawNightstand(g, 11.7 * TILE, 14.5 * TILE);
@@ -1490,7 +1514,21 @@ function roomAt(f, tx, ty) {
   return null;
 }
 
+// ---- decouverte progressive (brouillard de guerre) ---------------------
+function revealAround() {
+  const [tx, ty] = playerTile();
+  const set = game.explored[game.floor];
+  for (let dx = -2; dx <= 2; dx++) {
+    for (let dy = -2; dy <= 2; dy++) {
+      if (dx * dx + dy * dy > 6) continue;
+      const x = tx + dx, y = ty + dy;
+      if (x >= 0 && y >= 0 && x < MAP_W && y < MAP_H) set.add(x + "," + y);
+    }
+  }
+}
+
 function updateRoom() {
+  revealAround();
   const [tx, ty] = playerTile();
   const room = roomAt(game.floor, tx, ty);
   if (room && (!game.room || game.roomFloor !== game.floor ||
@@ -1594,6 +1632,12 @@ function drawSidebar(t) {
   ctx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
 
   ctx.drawImage(miniMaps[game.floor], mx, my);
+  // mini-carte : seules les zones explorees sont dessinees
+  const exM = game.explored[game.floor];
+  ctx.fillStyle = "rgba(5,6,14,0.82)";
+  for (let ty2 = 0; ty2 < MAP_H; ty2++)
+    for (let tx2 = 0; tx2 < MAP_W; tx2++)
+      if (!exM.has(tx2 + "," + ty2)) ctx.fillRect(mx + tx2 * MINI_S, my + ty2 * MINI_S, MINI_S, MINI_S);
   const room = game.room;
   if (room) {
     const [rx, ry, rw2, rh2] = room.r;
@@ -2092,6 +2136,7 @@ const game = {
   zoom: 0,
   showMap: false,
   cluesLeft: new Set(Object.keys(CLUES)),
+  explored: [new Set(), new Set(), new Set()],
   journal: [],
   heard: new Set(),
   state: "title",
@@ -2331,6 +2376,7 @@ function reset() {
   game.stairLock = false;
   game.lastDy = 0;
   game.cluesLeft = new Set(Object.keys(CLUES));
+  game.explored = [new Set(), new Set(), new Set()];
   game.giftsFound = new Set();
   game.stepT = 0;
   setMusicFloor(game.floor);
@@ -2671,6 +2717,9 @@ function toggleSound() {
   game.muted = !game.muted;
   try { localStorage.setItem("noel-mute", game.muted ? "1" : "0"); } catch (_) {}
   if (masterG) masterG.gain.value = game.muted ? 0 : 1;
+  const sndBtn = (typeof document !== "undefined" && document.querySelector)
+    ? document.querySelector('[data-key="Sound"]') : null;
+  if (sndBtn) sndBtn.textContent = game.muted ? "\uD83D\uDD07" : "\uD83D\uDD0A";
   if (!game.muted) {
     if (AC && AC.state === "suspended") AC.resume().catch(() => {});
     if (game.state !== "title") setMusicFloor(game.floor); // on relance l'ambiance
@@ -4027,6 +4076,19 @@ function draw() {
   drawPlayer(ctx, game.player, game.facing);
 
   drawLighting(game.floor, t, game.player.x + 10, game.player.y + 10);
+  // brouillard de guerre : les zones jamais visitees restent obscures
+  const exF = game.explored[game.floor];
+  for (let ty = 0; ty < MAP_H; ty++) {
+    for (let tx = 0; tx < MAP_W; tx++) {
+      if (exF.has(tx + "," + ty)) continue;
+      let edge = false;
+      for (let dx = -1; dx <= 1 && !edge; dx++)
+        for (let dy = -1; dy <= 1 && !edge; dy++)
+          if (exF.has((tx + dx) + "," + (ty + dy))) edge = true;
+      ctx.fillStyle = edge ? "rgba(5,6,14,0.5)" : "rgba(5,6,14,0.93)";
+      ctx.fillRect(tx * TILE, ty * TILE, TILE, TILE);
+    }
+  }
   ctx.restore();
 
   // ---- interface (espace écran)
