@@ -1,7 +1,7 @@
 "use strict";
 
 const TILE = 32;
-const MAP_W = 30, MAP_H = 20;
+const MAP_W = 30, MAP_H = 26;
 const HUD_H = 64;
 // Ecran vertical (telephone en portrait) : la vue gagne en hauteur pour que le
 // jeu occupe tout l'ecran ; paysage / desktop : vue classique 960x704.
@@ -13,8 +13,8 @@ const HEIGHT = MAP_H * TILE + HUD_H + (TALL_VIEW ? MAP_H * TILE : 0);
 
 const TITLE = "Le Mystère de la Nuit de Noël — 3, rue Coli";
 const FLOOR_NAMES = ["Rez-de-chaussée", "1er étage", "2e étage"];
-const STAIR_UP = [13, 11];   // marcher vers le nord dans l'escalier = monter
-const STAIR_DOWN = [13, 12]; // marcher vers le sud = descendre
+const STAIR_UP = [12, 6];   // marcher vers le nord dans l'escalier = monter
+const STAIR_DOWN = [12, 7]; // marcher vers le sud = descendre
 
 const COLORS = {
   WHITE: "#f0f0f0", YELLOW: "#fad250", GREEN: "#78dc78", RED: "#e65a5a",
@@ -25,86 +25,83 @@ const BULB_COLORS = ["#e65a5a", "#fad250", "#78dc78", "#6ea0fa"];
 // ------------------------------------------------------------- carte : murs
 // Rects de tuiles [x, y, w, h] par étage.
 const FLOOR_WALLS = [
-  [[0, 0, 30, 1], [0, 19, 30, 1], [0, 0, 1, 20], [29, 0, 1, 20], [14, 2, 1, 16], [9, 10, 4, 1], [9, 13, 4, 1], [15, 5, 3, 1], [15, 11, 3, 1], [15, 14, 3, 1], [8, 1, 11, 1], [8, 2, 1, 1], [18, 2, 1, 1], [8, 3, 1, 1], [18, 3, 1, 1], [8, 4, 1, 1], [18, 4, 1, 2], [8, 6, 1, 1], [18, 6, 1, 1], [8, 7, 1, 1], [18, 7, 1, 1], [8, 8, 1, 2], [18, 9, 1, 1], [8, 10, 1, 1], [13, 10, 1, 1], [18, 10, 1, 1], [8, 11, 1, 1], [18, 11, 1, 1], [8, 12, 1, 1], [18, 12, 1, 1], [8, 13, 1, 1], [13, 13, 1, 1], [18, 13, 1, 1], [8, 14, 1, 1], [18, 14, 1, 1], [8, 15, 1, 1], [18, 15, 1, 1], [8, 16, 1, 1], [18, 16, 1, 1], [8, 17, 1, 1], [18, 17, 1, 1], [8, 18, 11, 1]],
-  [[0, 0, 30, 2], [0, 2, 9, 1], [18, 2, 12, 1], [0, 3, 9, 1], [18, 3, 12, 1], [0, 4, 9, 1], [18, 4, 12, 1], [0, 5, 9, 1], [18, 5, 12, 1], [0, 6, 9, 1], [18, 6, 12, 1], [0, 7, 9, 1], [18, 7, 12, 1], [13, 2, 1, 6], [0, 8, 9, 1], [9, 8, 9, 1], [18, 8, 12, 1], [0, 9, 9, 1], [18, 9, 12, 1], [0, 10, 9, 1], [13, 10, 1, 1], [18, 10, 12, 1], [0, 11, 9, 1], [18, 11, 12, 1], [0, 12, 9, 1], [18, 12, 12, 1], [0, 13, 9, 1], [9, 13, 9, 1], [18, 13, 12, 1], [0, 14, 9, 1], [13, 14, 1, 4], [18, 14, 12, 1], [0, 15, 9, 1], [18, 15, 12, 1], [0, 16, 9, 1], [18, 16, 12, 1], [0, 17, 9, 1], [18, 17, 12, 1], [0, 18, 30, 2]],
-  [[0, 0, 30, 2], [0, 2, 9, 1], [18, 2, 12, 1], [0, 3, 9, 1], [18, 3, 12, 1], [0, 4, 9, 1], [18, 4, 12, 1], [0, 5, 9, 1], [18, 5, 12, 1], [0, 6, 9, 1], [18, 6, 12, 1], [0, 7, 9, 1], [18, 7, 12, 1], [0, 8, 9, 1], [18, 8, 12, 1], [0, 9, 9, 1], [18, 9, 12, 1], [0, 10, 9, 1], [13, 10, 1, 1], [18, 10, 12, 1], [0, 11, 9, 1], [18, 11, 12, 1], [0, 12, 9, 1], [18, 12, 12, 1], [0, 13, 9, 1], [13, 13, 1, 1], [18, 13, 12, 1], [0, 14, 9, 1], [18, 14, 12, 1], [0, 15, 9, 1], [18, 15, 12, 1], [0, 16, 9, 1], [18, 16, 12, 1], [0, 17, 9, 1], [18, 17, 12, 1], [0, 18, 30, 2]]
+  [[0, 0, 30, 1], [0, 25, 30, 1], [0, 0, 1, 26], [29, 0, 1, 26], [0, 5, 30, 1], [0, 18, 30, 1], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [11, 6, 1, 3], [15, 6, 1, 11], [15, 17, 1, 1], [16, 9, 3, 1]],
+  [[0, 0, 30, 6], [0, 18, 30, 8], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [11, 6, 1, 3], [16, 6, 1, 4], [9, 10, 10, 1], [12, 11, 1, 7], [16, 11, 1, 7]],
+  [[0, 0, 30, 6], [0, 18, 30, 8], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [13, 6, 1, 6], [9, 12, 10, 1], [12, 13, 1, 5]]
 ];
 
 // Portes (tuiles retirées des murs) par étage.
 const FLOOR_DOORS = [
-  new Set(["8,5", "18,8", "11,10", "11,13", "14,3", "14,8", "14,12", "14,16", "16,5", "16,11", "16,14"]),
-  new Set(["10,8", "11,8", "16,8", "17,8", "10,13", "11,13", "16,13", "17,13"]),
-  new Set()
+  new Set(["13,5", "15,7", "15,14"]),   // entree nord (couronne), garage (feuille), embrasure cuisine
+  new Set(["11,8", "16,8", "11,10", "14,10", "16,14"]),
+  new Set(["13,8", "10,12", "16,12"])
 ];
 
 // Pièces [x, y, w, h, nom] par étage (le premier qui correspond gagne).
 const FLOOR_ZONES = [
   [
-    { r: [9, 2, 5, 8], name: "Séjour" },
-    { r: [15, 2, 3, 3], name: "Salle à manger" },
-    { r: [15, 6, 3, 5], name: "Lobby" },
-    { r: [15, 12, 3, 2], name: "Dégagement" },
-    { r: [15, 15, 3, 3], name: "Placard garage" },
-    { r: [9, 11, 5, 2], name: "Couloir" },
-    { r: [9, 14, 5, 4], name: "Cuisine" },
-    { r: [19, 0, 11, 20], name: "Cour" },
-    { r: [0, 0, 8, 20], name: "Jardin" },
+    { r: [0, 0, 30, 1], name: "Rue" },
+    { r: [1, 1, 28, 4], name: "Cour" },
+    { r: [9, 6, 2, 3], name: "Boudoir" },
+    { r: [16, 6, 3, 3], name: "Garage" },
+    { r: [13, 6, 2, 3], name: "Hall" },
+    { r: [12, 6, 1, 3], name: "Escalier" },
+    { r: [9, 9, 6, 9], name: "Salle à manger" },
+    { r: [16, 10, 3, 8], name: "Cuisine" },
+    { r: [1, 19, 28, 2], name: "Terrasse" },
+    { r: [1, 21, 28, 4], name: "Jardin" },
   ],
   [
-    { r: [9, 2, 4, 6], name: "Chambre 2" },
-    { r: [14, 2, 4, 6], name: "Chambre 1" },
-    { r: [9, 8, 9, 6], name: "Palier" },
-    { r: [9, 14, 4, 4], name: "Chambre 4" },
-    { r: [14, 14, 4, 4], name: "Chambre 3" },
-    { r: [0, 0, 30, 1], name: "Toit" },
-    { r: [0, 19, 30, 1], name: "Toit" },
-    { r: [0, 0, 8, 20], name: "Toit" },
-    { r: [19, 0, 11, 20], name: "Toit" },
+    { r: [9, 6, 2, 4], name: "Chambre 2" },
+    { r: [11, 6, 5, 4], name: "Palier" },
+    { r: [17, 6, 2, 4], name: "Chambre 1" },
+    { r: [9, 11, 3, 7], name: "Chambre 4" },
+    { r: [13, 11, 3, 7], name: "Bibliothèque" },
+    { r: [17, 11, 2, 7], name: "Chambre 3" },
+    { r: [0, 0, 30, 6], name: "Toit" },
+    { r: [0, 18, 30, 8], name: "Toit" },
   ],
   [
-    { r: [9, 2, 4, 8], name: "Grenier" },
-    { r: [14, 2, 4, 7], name: "Salle de jeux" },
-    { r: [9, 11, 8, 2], name: "Palier" },
-    { r: [9, 14, 2, 3], name: "Salle de bain" },
-    { r: [14, 14, 4, 4], name: "Chambre 5" },
-    { r: [0, 0, 30, 1], name: "Toit" },
-    { r: [0, 19, 30, 1], name: "Toit" },
-    { r: [0, 0, 8, 20], name: "Toit" },
-    { r: [19, 0, 11, 20], name: "Toit" },
+    { r: [9, 6, 4, 6], name: "Grenier" },
+    { r: [14, 6, 5, 6], name: "Salle de jeux" },
+    { r: [9, 13, 3, 5], name: "Salle de bain" },
+    { r: [13, 13, 6, 5], name: "Chambre 5" },
+    { r: [0, 0, 30, 6], name: "Toit" },
+    { r: [0, 18, 30, 8], name: "Toit" },
   ]
 ];
 
-const OUTSIDE = { "Jardin": 1, "Cour": 1 };
+const OUTSIDE = { "Jardin": 1, "Cour": 1, "Terrasse": 1 };
 
 // ------------------------------------------------------------- personnages
 const SUSPECTS = {
   pauline: {
-    name: "Pauline (40 ans)", floor: 0, pos: [10, 11],
+    name: "Pauline (40 ans)", floor: 0, pos: [14, 13],
     look: { body: "#8a3a5a", hair: "#5a3a1e", skin: "#e8b98a" },
     testimony: "Pauline : « Je jouais du piano, juste à côté de la cuisine, quand Louis est passé en coup de vent avec le grand seau... Il disait qu'il allait \"sauver une créature\". »",
   },
   jean: {
-    name: "Jean (40 ans)", floor: 0, pos: [10, 4],
+    name: "Jean (40 ans)", floor: 0, pos: [10, 14],
     look: { body: "#2e4a72", hair: "#5a3a1e", skin: "#d8a878" },
     testimony: "Jean : « Je réchauffais mes pieds devant la cheminée. Par la fenêtre, j'ai vu des petites traces de pas dans la neige... elles allaient vers l'étang gelé du jardin. »",
   },
   martin: {
-    name: "Martin (18 ans)", floor: 0, pos: [16, 3], patrol: true,
+    name: "Martin (18 ans)", floor: 0, pos: [12, 9], patrol: true,
     look: { body: "#6a7a4a", hair: "#2a2018", skin: "#dfa878", hat: "#55642f", gun: true },
-    testimony: "Martin : « En patrouille dans le couloir, j'ai entendu un bruit de seau et des gouttes sur les marches. Un militaire ne se trompe pas : il y a eu un passage ! »",
+    testimony: "Martin : « En patrouille dans le hall, j'ai entendu un bruit de seau et des gouttes sur les marches. Un militaire ne se trompe pas : il y a eu un passage ! »",
   },
   agathe: {
-    name: "Agathe (15 ans)", floor: 1, pos: [10, 4], sing: true,
+    name: "Agathe (15 ans)", floor: 1, pos: [10, 7], sing: true,
     look: { body: "#c22a6a", hair: "#e8c96a", skin: "#e8b98a" },
     testimony: "Agathe : « La la la~ Je chantais des cantiques dans ma chambre ! Entre deux couplets, j'ai entendu un glou-glou et une petite voix : \"ils auront plus chaud là-haut\"... »",
   },
   edouard: {
-    name: "Édouard (13 ans)", floor: 2, pos: [15, 4], lunge: true,
+    name: "Édouard (13 ans)", floor: 2, pos: [17, 9], lunge: true,
     look: { body: "#e8e8f0", hair: "#2a2a30", skin: "#e8b98a", fleuret: true },
     testimony: "Édouard : « Riposte ! Je m'entraînais à l'escrime à la salle de jeux. J'ai failli tomber sur la boîte de l'aquarium, VIDE, avec une traînée d'eau qui filait vers le grenier ! »",
   },
   louis: {
-    name: "Louis (9 ans)", floor: 2, pos: [15, 15],
+    name: "Louis (9 ans)", floor: 2, pos: [16, 15],
     look: { body: "#2a2a3a", hair: "#1a1a20", skin: "#e8b98a", scarf: "#8a1a1a", glasses: true, wand: true },
     testimony: "Louis : « Vous avez trouvé... C'est moi ! Avec mon sortilège de Repelimoissons, j'ai mis les six poissons dans le vieil aquarium, caché SOUS la grande table du grenier. Ils seront au chaud pour Noël ! »",
   },
@@ -112,27 +109,27 @@ const SUSPECTS = {
 
 const CLUES = {
   etang: {
-    name: "Étang gelé", floor: 0, pos: [3, 4], decor: true,
+    name: "Étang gelé", floor: 0, pos: [4, 22], decor: true,
     text: "L'étang du jardin est gelé... mais la glace est brisée en un endroit, comme si quelqu'un avait creusé pour sortir quelque chose de l'eau !",
   },
   seau: {
-    name: "Seau mouillé", floor: 0, pos: [10, 16],
+    name: "Seau mouillé", floor: 0, pos: [17, 14],
     text: "Un grand seau traîne près de la cuisinière. Il est encore mouillé... et ça sent furieusement l'étang.",
   },
   traces: {
-    name: "Traces mouillées", floor: 1, pos: [14, 10],
+    name: "Traces mouillées", floor: 1, pos: [13, 8],
     text: "De petites traces de pas mouillées traversent le palier de l’étage... elles montent deux par deux les marches, droit vers le GRENIER !",
   },
   livre: {
-    name: "Grimoire de sorts", floor: 1, pos: [11, 3],
+    name: "Grimoire de sorts", floor: 1, pos: [9, 9],
     text: "Sur le bureau : « Soins des créatures aquatiques », un livre de sorts emprunté à la bibliothèque. La page « Garder l'eau tiède » est marquée.",
   },
   paillettes: {
-    name: "Traînée de paillettes", floor: 1, pos: [9, 5],
+    name: "Traînée de paillettes", floor: 1, pos: [10, 8],
     text: "Des paillettes de nourriture à poissons forment une traînée qui serpente... jusqu'à la GRANDE TABLE du grenier : fouillez SOUS la table !",
   },
   aquarium: {
-    name: "Boîte d'aquarium", floor: 2, pos: [15, 6],
+    name: "Boîte d'aquarium", floor: 2, pos: [16, 8],
     text: "Dans la salle de jeux : la boîte cadeau de Louis est vide, c'était un aquarium... Des gouttes d'eau forment une petite traînée vers le grenier !",
   },
 };
@@ -140,15 +137,15 @@ const CLUES = {
 // Fin de partie : choisir un LIEU (et non une personne).
 // Animaux farceurs : à chasser au balai (B) — E ne fouille pas près d'eux, trois coups et ils déguerpissent !
 const CRITTERS = [
-  { key: "araignee", name: "L'araignée", floor: 2, home: [10, 3], radius: 3, speed: 14, scares: 0, gone: false,
+  { key: "araignee", name: "L'araignée", floor: 2, home: [10, 10], radius: 3, speed: 14, scares: 0, gone: false,
     msgs: ["Paf ! L'araignée remonte par son fil : « Pas la guirlande ! »",
            "L'araignée se cache derrière le vieil aquarium...",
            "L'araignée s'est enfuie par la fenêtre de toit. Le grenier est tranquille !"] },
-  { key: "souris", name: "La souris", floor: 0, home: [10, 15], radius: 3, speed: 18, scares: 0, gone: false,
+  { key: "souris", name: "La souris", floor: 0, home: [17, 13], radius: 3, speed: 18, scares: 0, gone: false,
     msgs: ["Hop ! La souris file vers le placard garage !",
            "La souris se faufile sous le plan de travail...",
            "La souris s'est réfugiée dans sa cachette. La cuisine est calme."] },
-  { key: "chat", name: "Moustache le chat", floor: 0, home: [11, 5], radius: 6, speed: 22, scares: 0, gone: false,
+  { key: "chat", name: "Moustache le chat", floor: 0, home: [12, 11], radius: 6, speed: 22, scares: 0, gone: false,
     msgs: ["Moustache bondit et renverse une boule de Noël : « Miaou, c'est ma faute ? »",
            "Moustache vous fixe... puis plonge sous le sapin.",
            "Moustache va se coucher sur le fauteuil, vaincu. Rendez le balai à Léon."] },
@@ -269,106 +266,67 @@ function drawCritters(g, t) {
 }
 
 // La grande table du grenier : l'aquarium est caché dessous (fouillez avec E).
-const TABLE = { x: 10.8 * TILE, y: 5 * TILE + 6 };
+const TABLE = { x: 10.4 * TILE, y: 8 * TILE + 6 };
 const SOLUTION = "Les six petits poissons nagent dans le vieil aquarium caché sous la grande table du grenier ! Louis les a sortis de l'étang gelé avec son seau pour les sauver du froid... et il a oublié de le dire à tout le monde.";
 
-const START = [22, 8]; // dans la cour, devant la porte d'entrée
+const START = [13, 3]; // dans la cour, devant la porte d'entrée
 
 // ------------------------------------------------------------- décor : guirlandes
 const GARLANDS = [
-  { floor: 0, pts: [[9, 2], [10, 2], [11, 2], [12, 2], [13, 2]] },
-  { floor: 0, pts: [[15, 6], [16, 6], [17, 6]] },
-  { floor: 0, pts: [[9, 14], [10, 14], [11, 14], [12, 14], [13, 14]] },
-  { floor: 1, pts: [[9, 2], [10, 2], [11, 2], [12, 2]] },
-  { floor: 1, pts: [[14, 2], [15, 2], [16, 2], [17, 2]] },
-  { floor: 1, pts: [[12, 13], [13, 13], [14, 13], [15, 13]] },
-  { floor: 2, pts: [[14, 2], [15, 2], [16, 2], [17, 2]] },
-  { floor: 2, pts: [[9, 11], [10, 11], [11, 11], [12, 11], [13, 11], [14, 11], [15, 11], [16, 11]] },
+  { floor: 0, pts: [[12, 5], [13, 5], [14, 5]] },          // porte d'entree
+  { floor: 0, pts: [[9, 9], [10, 9], [11, 9], [12, 9]] },  // salle a manger
+  { floor: 0, pts: [[13, 6], [14, 6]] },                   // hall
+  { floor: 1, pts: [[13, 6], [14, 6], [15, 6]] },
+  { floor: 1, pts: [[9, 11], [10, 11], [11, 11]] },
+  { floor: 1, pts: [[13, 11], [14, 11], [15, 11]] },
+  { floor: 2, pts: [[9, 6], [10, 6], [11, 6]] },
+  { floor: 2, pts: [[14, 6], [15, 6], [16, 6], [17, 6]] },
 ];
 
+// Fenetres [floor, tx, ty] : boudoir au nord (plus petite que les baies),
+// facade nord et sud aux etages. AUCUNE fenetre est/ouest (mitoyens).
 const WINDOW_POS = [
-  [0, 8, 3],
-  [0, 8, 5],
-  [0, 8, 7],
-  [0, 8, 15],
-  [0, 8, 16],
-  [0, 18, 3],
-  [0, 18, 10],
-  [0, 18, 16],
-  [0, 10, 1],
-  [0, 12, 1],
-  [0, 16, 1],
-  [0, 10, 18],
-  [0, 12, 18],
-  [0, 16, 18],
-  [1, 8, 3],
-  [1, 8, 5],
-  [1, 8, 7],
-  [1, 8, 15],
-  [1, 8, 16],
-  [1, 18, 3],
-  [1, 18, 10],
-  [1, 18, 16],
-  [1, 10, 1],
-  [1, 12, 1],
-  [1, 16, 1],
-  [1, 10, 18],
-  [1, 12, 18],
-  [1, 16, 18],
-  [2, 8, 3],
-  [2, 8, 5],
-  [2, 8, 7],
-  [2, 8, 15],
-  [2, 8, 16],
-  [2, 18, 3],
-  [2, 18, 10],
-  [2, 18, 16],
-  [2, 10, 1],
-  [2, 12, 1],
-  [2, 16, 1],
-  [2, 10, 18],
-  [2, 12, 18],
-  [2, 16, 18],
+  [0, 9, 5],
+  [1, 9, 5], [1, 17, 5], [1, 9, 18], [1, 17, 18],
+  [2, 10, 5], [2, 16, 5], [2, 10, 18], [2, 16, 18],
 ];
 const LIT_WINDOWS = [
-  new Set(["10,1", "12,18", "18,10", "8,3"]),
-  new Set(["10,18", "16,1", "18,3", "8,5"]),
-  new Set(["12,1", "16,18", "18,16", "8,7"]),
+  new Set(["9,5"]),
+  new Set(["17,5", "9,18"]),
+  new Set(["16,5", "10,18"]),
 ];
 
 const LIGHTS_F = [
   [
-    { pos: [11.5 * TILE, 5 * TILE], r: 130, warm: 0.9, speed: 9, phase: 0 },
-    { pos: [16.5 * TILE, 3.5 * TILE], r: 75, warm: 0.6, speed: 8, phase: 2.1 },
-    { pos: [16.5 * TILE, 8.5 * TILE], r: 80, warm: 0.7, speed: 7, phase: 1.3 },
-    { pos: [16.5 * TILE, 12.8 * TILE], r: 55, warm: 0.5, speed: 6, phase: 0.7 },
-    { pos: [16.5 * TILE, 16.2 * TILE], r: 50, warm: 0.5, speed: 8, phase: 3.0 },
-    { pos: [11.5 * TILE, 11.8 * TILE], r: 55, warm: 0.5, speed: 6, phase: 2.6 },
-    { pos: [11.5 * TILE, 15.5 * TILE], r: 85, warm: 0.8, speed: 7, phase: 1.8 },
-    { pos: [3 * TILE, 10 * TILE], r: 85, warm: 0.35, speed: 5, phase: 2.6 },
-    { pos: [24 * TILE, 8 * TILE], r: 85, warm: 0.35, speed: 5, phase: 4.2 },
+    { pos: [11.5 * TILE, 12.5 * TILE], r: 130, warm: 0.9, speed: 9, phase: 0 },
+    { pos: [9.7 * TILE, 11 * TILE], r: 80, warm: 1.0, speed: 11, phase: 1.3 },
+    { pos: [17 * TILE, 13.5 * TILE], r: 80, warm: 0.7, speed: 7, phase: 2.1 },
+    { pos: [13.5 * TILE, 7 * TILE], r: 70, warm: 0.7, speed: 6, phase: 0.7 },
+    { pos: [17 * TILE, 7.5 * TILE], r: 60, warm: 0.5, speed: 5, phase: 3.0 },
+    { pos: [9.8 * TILE, 7 * TILE], r: 55, warm: 0.6, speed: 6, phase: 2.6 },
+    { pos: [13 * TILE, 2.5 * TILE], r: 85, warm: 0.35, speed: 5, phase: 1.8 },
+    { pos: [23 * TILE, 3 * TILE], r: 85, warm: 0.35, speed: 5, phase: 4.2 },
+    { pos: [8 * TILE, 22.5 * TILE], r: 80, warm: 0.3, speed: 4, phase: 2.9 },
   ],
   [
-    { pos: [10.5 * TILE, 4.5 * TILE], r: 100, warm: 0.8, speed: 7, phase: 0 },
-    { pos: [15.5 * TILE, 4.5 * TILE], r: 100, warm: 0.8, speed: 8, phase: 2.3 },
-    { pos: [10.8 * TILE, 10.6 * TILE], r: 90, warm: 0.65, speed: 6, phase: 1.1 },
-    { pos: [16.2 * TILE, 10.6 * TILE], r: 90, warm: 0.65, speed: 7, phase: 3.2 },
-    { pos: [10.5 * TILE, 15.5 * TILE], r: 100, warm: 0.8, speed: 8, phase: 0.5 },
-    { pos: [15.5 * TILE, 15.5 * TILE], r: 100, warm: 0.8, speed: 6, phase: 1.9 },
-    { pos: [13.5 * TILE, 11.5 * TILE], r: 75, warm: 0.6, speed: 5, phase: 2.8 },
+    { pos: [9.8 * TILE, 7.5 * TILE], r: 85, warm: 0.8, speed: 7, phase: 0 },
+    { pos: [14 * TILE, 8 * TILE], r: 90, warm: 0.65, speed: 6, phase: 1.1 },
+    { pos: [17.8 * TILE, 7.5 * TILE], r: 85, warm: 0.8, speed: 8, phase: 2.3 },
+    { pos: [10 * TILE, 14 * TILE], r: 95, warm: 0.8, speed: 8, phase: 0.5 },
+    { pos: [14 * TILE, 14 * TILE], r: 90, warm: 0.65, speed: 6, phase: 3.2 },
+    { pos: [17.8 * TILE, 14 * TILE], r: 85, warm: 0.8, speed: 7, phase: 1.9 },
   ],
   [
-    { pos: [10.5 * TILE, 5 * TILE], r: 90, warm: 0.25, speed: 5, phase: 0 },
-    { pos: [15.5 * TILE, 5 * TILE], r: 85, warm: 0.5, speed: 8, phase: 1.4 },
-    { pos: [11 * TILE, 11.5 * TILE], r: 60, warm: 0.4, speed: 6, phase: 2.6 },
+    { pos: [10.5 * TILE, 8.5 * TILE], r: 90, warm: 0.25, speed: 5, phase: 0 },
+    { pos: [16 * TILE, 8.5 * TILE], r: 85, warm: 0.5, speed: 8, phase: 1.4 },
     { pos: [10 * TILE, 15 * TILE], r: 45, warm: 0.4, speed: 7, phase: 0.9 },
-    { pos: [15.5 * TILE, 15.5 * TILE], r: 50, warm: 0.5, speed: 6, phase: 3.4 },
+    { pos: [15.5 * TILE, 15 * TILE], r: 50, warm: 0.5, speed: 6, phase: 3.4 },
   ],
 ];
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v38";
+const VERSION = "v39";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -755,7 +713,8 @@ function drawWindow(g, tx, ty, lit) {
 }
 
 function drawFireplace(g) {
-  const x = 9.3 * TILE, y = 2.35 * TILE, w = 2 * TILE + 8, h = 36;
+  // cheminée du RDC : fond ouest de la salle à manger, contre le mur x8
+  const x = 9 * TILE, y = 10 * TILE + 6, w = 30, h = 2 * TILE + 4;
   // pierres taillées, joints de briques décalés
   g.fillStyle = "#6e6a76";
   g.fillRect(x, y, w, h);
@@ -769,18 +728,18 @@ function drawFireplace(g) {
   }
   g.strokeStyle = "rgba(30,28,38,0.7)";
   g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  g.fillStyle = "#8a6d3b";
-  g.fillRect(x - 3, y - 4, w + 6, 6);
-  g.fillStyle = "#14100c";
-  g.fillRect(x + 10, y + 8, w - 20, h - 12);
+  g.fillStyle = "#8a6d3b";                 // manteau (côté salle)
+  g.fillRect(x + w, y - 4, 6, h + 8);
+  g.fillStyle = "#14100c";                 // âtre
+  g.fillRect(x + 8, y + 12, w - 14, h - 24);
   g.fillStyle = "#8a3018"; // braises
-  g.fillRect(x + 18, y + h - 10, 12, 4);
+  g.fillRect(x + 11, y + h - 18, 13, 5);
   // chaussette de Noël accrochée
   g.fillStyle = "#c22a2a";
-  g.fillRect(x + w - 22, y + 10, 10, 12);
-  g.fillRect(x + w - 22, y + 20, 6, 6);
+  g.fillRect(x + w + 1, y + 8, 12, 8);
+  g.fillRect(x + w + 1, y + 16, 6, 5);
   g.fillStyle = "#f0ede6";
-  g.fillRect(x + w - 23, y + 8, 12, 4);
+  g.fillRect(x + w, y + 6, 14, 4);
 }
 
 function drawSapin(g, cx, baseY, h) {
@@ -1293,17 +1252,17 @@ function drawWreath(g, tx, ty) {
 function drawRoofBeams(g) {
   g.strokeStyle = "rgba(40,30,20,0.8)";
   g.lineWidth = 5;
-  for (const ty of [5.5, 14.4]) {
+  for (const ty of [6.6, 16.4]) {
     g.beginPath();
-    g.moveTo(6 * TILE, ty * TILE);
-    g.lineTo(24 * TILE, ty * TILE);
+    g.moveTo(9 * TILE, ty * TILE);
+    g.lineTo(19 * TILE, ty * TILE);
     g.stroke();
   }
   g.lineWidth = 3;
-  for (const tx of [9.5, 15.5, 21.5]) {
+  for (const tx of [9.5, 13.5, 17.5]) {
     g.beginPath();
-    g.moveTo(tx * TILE, 5.6 * TILE);
-    g.lineTo(tx * TILE + 20, 14.3 * TILE);
+    g.moveTo(tx * TILE, 6.7 * TILE);
+    g.lineTo(tx * TILE + 20, 16.3 * TILE);
     g.stroke();
   }
   g.lineWidth = 1;
@@ -1347,6 +1306,7 @@ function openDoorTile(g, x, y) {
 // on devine ce qui se trouve derriere les murs.
 function wallTileFor(g, f, tx, ty, rng) {
   const x = tx * TILE, y = ty * TILE;
+  if (f === 0 && ty === 0) { rueTile(g, x, y, rng); return; }  // côté rue
   if (isBorderHedge(f, tx, ty)) { hedgeTile(g, x, y, rng); return; }
   // vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
   roofTile(g, x, y, tx, ty, rng);
@@ -1478,16 +1438,133 @@ function suspectPos(data, tsec) {
   return data.pos;
 }
 
+// --- v39 : extérieur (rue au nord, terrasse et jardin au sud) -------------
+
+function rueTile(g, x, y, rng) {
+  // asphalte de la rue (côté nord) avec plaques de neige
+  g.fillStyle = shade("#3c3c44", 0.95 + rng() * 0.1);
+  g.fillRect(x, y, TILE, TILE);
+  g.strokeStyle = "rgba(16,16,20,0.65)";
+  g.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+  for (let i = 0; i < 5; i++) {
+    g.fillStyle = "rgba(238,243,250,0.5)";
+    g.beginPath();
+    g.arc(x + rng() * TILE, y + rng() * TILE, 1 + rng() * 2.4, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function terrasseTile(g, x, y, rng) {
+  // lames de bois exotique (terrasse sud)
+  const tone = 0.92 + rng() * 0.16;
+  g.fillStyle = shade("#6e4a2c", tone);
+  g.fillRect(x, y, TILE, TILE);
+  g.fillStyle = shade("#54371e", tone);
+  g.fillRect(x, y + 14, TILE, 3);
+  g.fillStyle = "rgba(255,225,180,0.16)";
+  g.fillRect(x, y, TILE, 2);
+  if (rng() > 0.72) {
+    g.fillStyle = "rgba(242,248,255,0.5)";
+    g.beginPath();
+    g.ellipse(x + 6 + rng() * 20, y + 6 + rng() * 20, 4 + rng() * 5, 2 + rng() * 3, rng() * 3, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function jardinTile(g, x, y, rng) {
+  // herbe sous la neige : brins qui dépassent du manteau blanc
+  snowTile(g, x, y, rng);
+  for (let i = 0; i < 3; i++) {
+    const gx = x + 4 + rng() * (TILE - 8), gy = y + 8 + rng() * (TILE - 14);
+    g.strokeStyle = "rgba(96,128,74,0.6)";
+    g.beginPath();
+    g.moveTo(gx, gy + 4); g.lineTo(gx + 1.5, gy);
+    g.moveTo(gx + 3, gy + 5); g.lineTo(gx + 4.5, gy + 1);
+    g.stroke();
+  }
+}
+
+function drawShrub(g, x, y) {
+  // joli petit arbuste sous la neige (jardin sud)
+  g.fillStyle = "rgba(0,0,0,0.25)";
+  g.beginPath(); g.ellipse(x + 9, y + 13, 9, 3, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#2e5a34";
+  g.beginPath();
+  g.arc(x + 9, y + 7, 7, 0, Math.PI * 2);
+  g.arc(x + 4, y + 10, 5, 0, Math.PI * 2);
+  g.arc(x + 14, y + 10, 5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "rgba(242,248,255,0.85)";
+  g.beginPath(); g.arc(x + 9, y + 3, 5, 0, Math.PI * 2); g.fill();
+}
+
+function drawPingPong(g, cx, cy) {
+  // table de ping-pong de la cour (côté rue)
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.fillRect(cx - 26, cy - 10, 56, 30);
+  g.fillStyle = "#5d4326";
+  g.fillRect(cx - 27, cy + 8, 5, 10); g.fillRect(cx + 22, cy + 8, 5, 10);
+  g.fillStyle = "#2e6a3a";
+  g.fillRect(cx - 30, cy - 16, 60, 26);
+  g.fillStyle = "#3f8a4c";
+  g.fillRect(cx - 30, cy - 16, 60, 4);
+  g.fillStyle = "rgba(242,248,255,0.55)";
+  g.fillRect(cx - 30, cy - 16, 60, 2);
+  g.fillStyle = "#e8e2d2";
+  g.fillRect(cx - 2, cy - 24, 4, 14);
+  g.fillStyle = "#c22a2a";
+  g.beginPath(); g.arc(cx - 38, cy + 6, 4.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#6ea0fa";
+  g.beginPath(); g.arc(cx + 38, cy + 4, 4.5, 0, Math.PI * 2); g.fill();
+}
+
+function drawWoodPile(g, x, y) {
+  // tas de bûches (cour, côté rue)
+  for (let r = 0; r < 3; r++) {
+    for (let i = 0; i < 4 - r; i++) {
+      const bx = x + i * 11 + r * 5.5, by = y + 16 - r * 7;
+      g.fillStyle = "#8a6238";
+      g.beginPath(); g.arc(bx + 5, by, 5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#c8a86a";
+      g.beginPath(); g.arc(bx + 5, by, 3, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "#6a4a28";
+      g.beginPath(); g.arc(bx + 5, by, 1.4, 0, Math.PI * 2); g.stroke();
+    }
+  }
+  g.fillStyle = "rgba(242,248,255,0.75)";
+  g.fillRect(x + 2, y - 4, 34, 3);
+}
+
+function drawBayWindow(g, tx, ty, lit) {
+  // longue baie vitrée (façade sud) : plus grande qu'une fenêtre
+  const x = tx * TILE, y = ty * TILE;
+  g.fillStyle = "#4a3826";
+  g.fillRect(x + 1, y - 2, TILE - 2, TILE - 6);
+  g.fillStyle = lit ? "rgba(250,222,150,0.95)" : "rgba(150,190,230,0.82)";
+  g.fillRect(x + 4, y + 1, TILE - 8, TILE - 12);
+  g.strokeStyle = "rgba(30,24,16,0.8)";
+  g.beginPath();
+  g.moveTo(x + TILE / 2, y + 1); g.lineTo(x + TILE / 2, y + TILE - 11);
+  g.moveTo(x + 4, y + (TILE - 10) / 2); g.lineTo(x + TILE - 4, y + (TILE - 10) / 2);
+  g.stroke();
+  g.fillStyle = "rgba(255,255,255,0.28)";
+  g.beginPath();
+  g.moveTo(x + 6, y + TILE - 12); g.lineTo(x + 14, y + 1);
+  g.lineTo(x + 19, y + 1); g.lineTo(x + 9, y + TILE - 12);
+  g.closePath(); g.fill();
+  g.fillStyle = "#33271a";
+  g.fillRect(x - 1, y + TILE - 8, TILE + 2, 4);
+}
+
 function floorTileFor(g, f, tx, ty, rng) {
   const x = tx * TILE, y = ty * TILE;
   // portes AVANT le test mur : les tuiles-portes sont contenues dans les
-  // rects de murs. Portes interieures = ouvertures beantes ; les deux portes
-  // d'entree (jardin et cour) gardent leur feuille de porte + couronne.
+  // rects de murs. Portes interieures = ouvertures beantes ; la porte
+  // d'entree (nord) garde sa couronne, la porte du garage sa feuille,
+  // l'embrasure de la cuisine est une ouverture sans porte.
   if (isDoorTileF(f, tx, ty)) {
-    if (f === 0 && ((tx === 8 && ty === 5) || (tx === 18 && ty === 8))) {
-      doorTile(g, x, y, tx === 18 && ty === 8);
-      return;
-    }
+    if (f === 0 && tx === 13 && ty === 5) { doorTile(g, x, y, true); return; }
+    if (f === 0 && tx === 15 && ty === 7) { doorTile(g, x, y, false); return; }
     openDoorTile(g, x, y);
     return;
   }
@@ -1495,13 +1572,14 @@ function floorTileFor(g, f, tx, ty, rng) {
   if (tx === STAIR_UP[0] && ty === STAIR_UP[1]) { stairTile(g, x, y, true); return; }
   if (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1]) { stairTile(g, x, y, false); return; }
   const name = zoneNameAt(f, tx, ty);
-  if (name === "Jardin") snowTile(g, x, y, rng);
+  if (name === "Rue") rueTile(g, x, y, rng);
   else if (name === "Cour") courtTile(g, x, y, rng);
+  else if (name === "Terrasse") terrasseTile(g, x, y, rng);
+  else if (name === "Jardin") jardinTile(g, x, y, rng);
   else if (name === "Toit") roofTile(g, x, y, tx, ty, rng);
   else if (name === "Cuisine") checkerTile(g, x, y, tx, ty, "#8a8378", "#6e685e");
   else if (name === "Salle de bain") bathTile(g, x, y, tx, ty);
-  else if (name === "Couloir" || name === "Palier") stoneTile(g, x, y, tx, ty, rng);
-  else if (name === "Salon") woodTile(g, x, y, rng, "#4e3a24");
+  else if (name === "Palier" || name === "Hall" || name === "Escalier" || name === "Garage") stoneTile(g, x, y, tx, ty, rng);
   else if (name === "Grenier" || name === "Salle de jeux") woodTile(g, x, y, rng, "#5a4428");
   else woodTile(g, x, y, rng, "#6b4a2f");
 }
@@ -1520,7 +1598,7 @@ function buildBackground(f) {
   for (let ty = 0; ty < MAP_H; ty++) {
     for (let tx = 0; tx < MAP_W; tx++) {
       if (isWallTileF(f, tx, ty) && !isDoorTileF(f, tx, ty)) {
-        if (ty + 1 < MAP_H && !isWallTileF(f, tx, ty + 1)) wallFaceTile(gf, f, tx, ty, rngF);
+        if (ty > 0 && ty + 1 < MAP_H && !isWallTileF(f, tx, ty + 1)) wallFaceTile(gf, f, tx, ty, rngF);
         else wallTileFor(gw, f, tx, ty, rngW);
       }
       else floorTileFor(g, f, tx, ty, rng);
@@ -1554,109 +1632,128 @@ function buildBackground(f) {
   }
 
   if (f === 0) {
-    // allées déneigées : de la cour à la porte d'entrée, et vers le jardin
-    for (const [tx, ty] of [[19, 8], [20, 8], [21, 8], [22, 8], [7, 5], [6, 5], [5, 5]]) pathTile(g, tx * TILE, ty * TILE, rng);
+    // --- extérieur : rue au nord, cour, terrasse et jardin au sud ---
+    // allée déneigée : de la cour à la porte d'entrée
+    for (const [tx, ty] of [[13, 2], [13, 3], [13, 4]]) pathTile(g, tx * TILE, ty * TILE, rng);
+    // cour (entre la rue et la maison) : table de ping-pong, bois, lampadaires, sapin
+    drawPingPong(g, 24.5 * TILE, 2.8 * TILE);
+    drawWoodPile(g, 5 * TILE, 2 * TILE);
+    drawLampPost(g, 4, 3);
+    drawLampPost(g, 20, 3);
+    drawSapin(g, 27.5 * TILE, 4 * TILE, 76);
+    drawGift(g, 21 * TILE, 3 * TILE, 16, 12, "#3a5a8a", "#e65a5a");
+    // terrasse + jardin (sud) : étang, arbustes sous la neige, sapins, bonhomme de neige
+    drawPond(g, 4 * TILE + 16, 22 * TILE + 16);
+    drawSapin(g, 2.5 * TILE, 23 * TILE, 70);
+    drawSapin(g, 26.5 * TILE, 24 * TILE, 60);
+    drawSnowman(g, 24 * TILE + 16, 23 * TILE);
+    drawShrub(g, 8 * TILE, 21.2 * TILE);
+    drawShrub(g, 12 * TILE, 23 * TILE);
+    drawShrub(g, 16 * TILE, 21.5 * TILE);
+    drawShrub(g, 20 * TILE, 23.2 * TILE);
+    drawShrub(g, 6 * TILE, 23.5 * TILE);
+    drawShrub(g, 22 * TILE, 21.2 * TILE);
+    drawLampPost(g, 14, 24);
+    drawGift(g, 3 * TILE, 24 * TILE, 20, 14, "#3a5a8a", "#fad250");
 
-    // jardin (ouest) : étang, sapins, bonhomme de neige, lampadaires, cadeaux
-    drawPond(g, 3 * TILE + 16, 4 * TILE + 16);
-    drawSapin(g, 1 * TILE + 16, 2 * TILE, 84);
-    drawSapin(g, 5 * TILE + 16, 11 * TILE, 70);
-    drawSapin(g, 1 * TILE + 16, 16 * TILE, 60);
-    drawSnowman(g, 5 * TILE + 16, 7 * TILE);
-    drawLampPost(g, 3, 10);
-    drawLampPost(g, 6, 17);
-    drawGift(g, 2 * TILE, 14 * TILE, 20, 14, "#3a5a8a", "#fad250");
-    drawGift(g, 5 * TILE, 2 * TILE, 16, 12, "#8a3030", "#e8e2d2");
-
-    // cour (est, côté rue) : sapin, lampadaire, cadeaux
-    drawSapin(g, 27 * TILE + 16, 3 * TILE, 76);
-    drawLampPost(g, 24, 3);
-    drawLampPost(g, 27, 16);
-    drawGift(g, 26 * TILE, 15 * TILE, 16, 12, "#3a5a8a", "#e65a5a");
-
-    // piano de Pauline (couloir, côté sud près de la cuisine)
-    drawPiano(g, 9.1 * TILE, 12.05 * TILE);
-
-    // séjour : cheminée, canapé, fauteuil, grand sapin + cadeaux
+    // --- rez-de-chaussée ---
+    // boudoir (nord-ouest, ouvert sur la salle à manger) : canapé, fauteuil
+    drawCouch(g, 9.15 * TILE, 6.1 * TILE);
+    drawArmchair(g, 9.6 * TILE, 7.3 * TILE);
+    drawPainting(gf, 10, 5, 41);
+    // garage (nord-est) : cartons, établi, chaudière, vélo, haltères
+    drawBoxes(g, 17, 6, 71);
+    drawCounter(g, 16.2 * TILE, 7.6 * TILE, 50, 20);
+    g.fillStyle = "#8a3030";
+    g.fillRect(18.2 * TILE, 6.3 * TILE, 22, 30);
+    g.fillStyle = "#c8c8d0";
+    g.fillRect(18.5 * TILE, 6.2 * TILE, 4, 8); g.fillRect(19.4 * TILE, 6.2 * TILE, 4, 8);
+    g.strokeStyle = "#3a4a5a"; g.lineWidth = 2;
+    g.beginPath();
+    g.arc(16.6 * TILE, 8.6 * TILE, 7, 0, Math.PI * 2);
+    g.arc(17.4 * TILE, 8.6 * TILE, 7, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(16.6 * TILE, 8.6 * TILE); g.lineTo(16.9 * TILE, 8.1 * TILE);
+    g.lineTo(17.4 * TILE, 8.6 * TILE); g.closePath(); g.stroke();
+    g.lineWidth = 1;
+    g.fillStyle = "#2a2a30"; g.fillRect(17.9 * TILE, 8.2 * TILE, 26, 3);
+    g.fillStyle = "#3a3a44"; g.fillRect(17.8 * TILE, 7.9 * TILE, 5, 9); g.fillRect(18.6 * TILE, 7.9 * TILE, 5, 9);
+    // hall : tapis + console + couronne sur la porte d'entrée
+    drawRug(g, 13, 7, 2, 2, "#8a3030", "#e8d5a0");
+    g.fillStyle = "#5d4326";
+    g.fillRect(13.2 * TILE, 8.3 * TILE, 24, 10);
+    drawWreath(gf, 13, 5);
+    // salle à manger : table + chaises, sapin, cheminée (fond ouest)
+    drawTableFete(g, 12.2 * TILE, 12.8 * TILE);
+    drawSapin(g, 10.6 * TILE, 12.4 * TILE, 92);
+    drawGift(g, 9.6 * TILE, 12.9 * TILE, 14, 10, "#be78e6", "#fad250");
     drawFireplace(g);
-    drawCouch(g, 9.2 * TILE, 6 * TILE);
-    drawArmchair(g, 12.3 * TILE, 7.6 * TILE);
-    drawSapin(g, 12.6 * TILE, 3.4 * TILE, 92);
-    drawGift(g, 11.3 * TILE, 3.2 * TILE, 16, 12, "#be78e6", "#fad250");
-    drawGift(g, 12.9 * TILE, 8.6 * TILE, 14, 10, "#3a5a8a", "#e65a5a");
-    drawRug(g, 10, 6, 3, 2, "#6e2a30", "#caa04a");
-    drawChess(g, 11.15 * TILE, 4.3 * TILE);   // Jean joue aux échecs seul
-    g.fillStyle = "#7a5230";
-    g.fillRect(10.6 * TILE, 6.4 * TILE, 40, 20);
-
-    // lobby : tapis rouge + console + couronne sur la porte d'entrée
-    drawRug(g, 15, 7, 3, 4, "#8a3030", "#e8d5a0");
-    g.fillStyle = "#5d4326";
-    g.fillRect(15.15 * TILE, 6.2 * TILE, 24, 12);
-    drawWreath(g, 18, 8);
-    drawPainting(gf, 10, 10, 41);   // tableaux accroches aux murs hauts : couche faces
-    drawPainting(gf, 12, 13, 43);
-
-    // salle à manger : table de fête
-    drawTableFete(g, 16.5 * TILE, 3.6 * TILE);
-
+    drawChess(g, 10.4 * TILE, 14.4 * TILE);   // Jean joue aux échecs seul (près du feu)
+    // piano de Pauline le long du mur est, embrasure de la cuisine derrière
+    drawPiano(g, 13.05 * TILE, 11.15 * TILE);
+    drawPainting(gf, 11, 8, 43);
     // cuisine : cuisinière + marmite, plan de travail, table
-    drawStove(g, 9.3 * TILE, 14.2 * TILE);
-    drawCounter(g, 11.2 * TILE, 14.2 * TILE, 52, 20);
+    drawStove(g, 16.3 * TILE, 10.4 * TILE);
+    drawCounter(g, 16.3 * TILE, 12.4 * TILE, 52, 20);
     g.fillStyle = "#7a5230";
-    g.fillRect(10.4 * TILE, 16.4 * TILE, 44, 22);
+    g.fillRect(17.1 * TILE, 15 * TILE, 44, 22);
     g.fillStyle = "#c8a86a";
-    g.fillRect(10.6 * TILE, 16.6 * TILE, 18, 12);
+    g.fillRect(17.3 * TILE, 15.2 * TILE, 18, 12);
+    // les 3 longues baies vitrées du sud (2 SAM + 1 cuisine), couche FACES
+    drawBayWindow(gf, 10, 18, true);
+    drawBayWindow(gf, 12, 18, false);
+    drawBayWindow(gf, 17, 18, true);
   } else if (f === 1) {
-    // --- étage des chambres : 4 chambres lisibles autour d'un grand palier ---
-    // Chambre 2 (nord-ouest) : lit, bureau, jouets, tapis
-    drawBed(g, 9.3 * TILE, 2.3 * TILE, 82, 46, "#3a6a3a");
-    drawDesk(g, 11.6 * TILE, 2.3 * TILE, 60, 36);
-    drawToys(g, 9, 6, 91);
-    drawRug(g, 10, 4, 2, 1, "#3a5a3a", "#caa04a");
-    // Chambre 1 (nord-est) : lit double, table de nuit, étagère, tapis
-    drawBed(g, 14.3 * TILE, 2.3 * TILE, 80, 42, "#7a3a8a");
-    drawNightstand(g, 16.4 * TILE, 2.5 * TILE);
-    drawRug(g, 15, 4, 2, 1, "#4a2a5a", "#caa04a");
-    drawShelf(g, 16.6 * TILE, 5.4 * TILE, 20, 30, 33);
-    // grand palier central : tapis, tableaux, console
-    drawRug(g, 11, 10, 2, 1, "#5a3a2a", "#caa04a");
-    drawRug(g, 14, 10, 4, 1, "#5a3a2a", "#caa04a");
-    drawPainting(gf, 12, 8, 51);   // tableaux du palier : couche faces (mur haut)
-    drawPainting(gf, 15, 8, 53);
+    // --- 1er étage : 4 chambres + bibliothèque autour du palier ---
+    // Chambre 2 (nord-ouest, Agathe)
+    drawBed(g, 9.05 * TILE, 6.15 * TILE, 46, 84, "#3a6a3a");
+    drawDesk(g, 9.2 * TILE, 9.05 * TILE, 50, 20);
+    // palier (escalier en (12,6)/(12,7)) : tapis, console, tableaux
+    drawRug(g, 12, 8, 3, 1, "#5a3a2a", "#caa04a");
+    drawPainting(gf, 13, 10, 51);
+    drawPainting(gf, 15, 10, 53);
     g.fillStyle = "#5d4326";
-    g.fillRect(13.35 * TILE, 8.55 * TILE, 40, 12);
-    // Chambre 4 (sud-ouest) : lit, table de nuit, tapis
-    drawBed(g, 9.3 * TILE, 14.3 * TILE, 74, 42, "#2e4a72");
-    drawNightstand(g, 11.7 * TILE, 14.5 * TILE);
-    drawRug(g, 10, 16, 2, 1, "#2a3a5a", "#caa04a");
-    // Chambre 3 (sud-est) : lit vertical, bureau, tapis
-    drawBed(g, 16.15 * TILE, 14.3 * TILE, 46, 82, "#8a3a3a");
-    drawDesk(g, 14.4 * TILE, 16.6 * TILE, 40, 24);
-    drawRug(g, 15, 16, 2, 1, "#5a2a2a", "#caa04a");
+    g.fillRect(14.35 * TILE, 8.55 * TILE, 40, 12);
+    // Chambre 1 (nord-est)
+    drawBed(g, 17.15 * TILE, 6.3 * TILE, 46, 78, "#7a3a8a");
+    drawNightstand(g, 17.5 * TILE, 8.9 * TILE);
+    // Chambre 4 (sud-ouest)
+    drawBed(g, 9.3 * TILE, 11.3 * TILE, 82, 46, "#2e4a72");
+    drawNightstand(g, 10.85 * TILE, 12.9 * TILE);
+    drawRug(g, 10, 14, 2, 1, "#2a3a5a", "#caa04a");
+    // Bibliothèque (sud, au centre) : étagères, fauteuil, table de lecture
+    drawShelf(g, 13.1 * TILE, 11.3 * TILE, 88, 24, 33);
+    drawShelf(g, 13.1 * TILE, 16.5 * TILE, 88, 22, 34);
+    drawArmchair(g, 13.3 * TILE, 13.3 * TILE);
+    g.fillStyle = "#7a5230";
+    g.fillRect(14.8 * TILE, 14.2 * TILE, 30, 16);
+    // Chambre 3 (sud-est)
+    drawBed(g, 17.15 * TILE, 11.3 * TILE, 46, 78, "#8a3a3a");
+    drawDesk(g, 17.25 * TILE, 15.3 * TILE, 42, 20);
   } else {
-    // 2e etage : poutres du toit
+    // 2e étage : poutres du toit
     drawRoofBeams(g);
-    // grenier (ouest) : cartons, fauteuil, le VIEIL AQUARIUM (poissons dessinés animés)
-    drawBoxes(g, 9, 2, 71);
-    drawBoxes(g, 11, 3, 72);
-    drawBoxes(g, 9, 8, 73);
-    drawArmchair(g, 11.4 * TILE, 7.4 * TILE);
-    drawHiddenTable(g, 10.8 * TILE, 5 * TILE + 6);
-    // salle de jeux : coffre à jouets, tapis de jeu, aquarium VIDE sur sa table
-    drawToys(g, 16, 2, 61);
+    // grenier (ouest) : cartons, fauteuil, la GRANDE TABLE (aquarium caché dessous)
+    drawBoxes(g, 9, 6, 71);
+    drawBoxes(g, 11, 6, 72);
+    drawBoxes(g, 12, 11, 73);
+    drawArmchair(g, 11.3 * TILE, 9.6 * TILE);
+    drawHiddenTable(g, 10.4 * TILE, 8 * TILE + 6);
+    // salle de jeux (est) : coffre à jouets, tapis, aquarium VIDE sur sa table
+    drawToys(g, 17, 6, 61);
     g.fillStyle = "#8a6a44";
-    g.fillRect(14.4 * TILE, 5.2 * TILE, 52, 20);
+    g.fillRect(14.4 * TILE, 9.2 * TILE, 52, 20);
     g.fillStyle = "#5d4326";
-    g.fillRect(14.4 * TILE, 5.2 * TILE, 52, 5);
-    drawAquariumEmpty(g, 15.5 * TILE + 16, 5.2 * TILE + 16);
+    g.fillRect(14.4 * TILE, 9.2 * TILE, 52, 5);
+    drawAquariumEmpty(g, 15.5 * TILE + 16, 9.2 * TILE + 16);
     drawRug(g, 15, 7, 2, 1, "#2a4a6a", "#6ea0fa");
-    // salle de bain du 2e : baignoire
-    drawBathtub(g, 9.3 * TILE, 14.2 * TILE);
-    // chambre 5 : lit + bureau
-    drawBed(g, 14.3 * TILE, 14.3 * TILE, 80, 42, "#a06a2a");
-    drawNightstand(g, 16.4 * TILE, 14.5 * TILE);
-    drawDesk(g, 14.3 * TILE, 16.6 * TILE, 52, 24);
+    // salle de bain : baignoire
+    drawBathtub(g, 9.3 * TILE, 13.3 * TILE);
+    // chambre 5 : lit + table de nuit + bureau
+    drawBed(g, 13.3 * TILE, 13.3 * TILE, 80, 42, "#a06a2a");
+    drawNightstand(g, 15.4 * TILE, 13.5 * TILE);
+    drawDesk(g, 16.3 * TILE, 16.5 * TILE, 46, 22);
   }
 }
 
@@ -1757,11 +1854,13 @@ function miniTileColor(f, tx, ty) {
       (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1])) return "#fad250";
   if (isWallTileF(f, tx, ty)) return isBorderHedge(f, tx, ty) ? "#2b5a34" : "#38333f";
   const zn = zoneNameAt(f, tx, ty);
+  if (zn === "Rue") return "#2e2e36";
+  if (zn === "Terrasse") return "#7a5230";
   if (zn === "Jardin") return "#dfe7f0";
   if (zn === "Cour") return "#8d867a";
   if (zn === "Toit") return "#262230";
   if (zn === "Salle de bain") return "#c2ced6";
-  if (zn === "Couloir" || zn === "Palier") return "#5f5c6a";
+  if (zn === "Couloir" || zn === "Palier" || zn === "Hall" || zn === "Escalier") return "#5f5c6a";
   if (zn === "Cuisine" || zn === "Salle à manger") return "#a08464";
   if (zn === "Grenier" || zn === "Salle de jeux") return "#6e5230";
   return "#7a5c3a";
@@ -1890,11 +1989,10 @@ function drawTwinkles(g, t) {
   g.globalCompositeOperation = "lighter";
   if (game.floor === 0) {
     // étoiles scintillantes au sommet des sapins (salon + jardin)
-    drawStarGlow(g, 11.6 * TILE, 8.6 * TILE - 10 - 92 * 0.9, t, 16);
-    drawStarGlow(g, 3 * TILE + 16, 3 * TILE - 10 - 84 * 0.9, t, 14);
-    drawStarGlow(g, 26 * TILE + 16, 2 * TILE + 24 - 10 - 70 * 0.9, t, 12);
-    drawStarGlow(g, 2 * TILE + 16, 12 * TILE - 10 - 60 * 0.9, t, 12);
-    drawStarGlow(g, 27 * TILE + 16, 12 * TILE - 10 - 66 * 0.9, t, 12);
+    drawStarGlow(g, 10.6 * TILE, 12.4 * TILE - 10 - 92 * 0.9, t, 16);   // sapin de la salle a manger
+    drawStarGlow(g, 27.5 * TILE, 4 * TILE - 10 - 76 * 0.9, t, 12);      // sapin de la cour
+    drawStarGlow(g, 2.5 * TILE, 23 * TILE - 10 - 70 * 0.9, t, 12);      // jardin sud
+    drawStarGlow(g, 26.5 * TILE, 24 * TILE - 10 - 60 * 0.9, t, 12);     // jardin sud
   }
   // halos colorés autour des ampoules des guirlandes
   for (const gar of GARLANDS) {
@@ -2303,7 +2401,7 @@ function drawGarlands(g, t) {
 
 function drawFireAnim(g, t) {
   if (game.floor !== 0) return;
-  const x = 9.3 * TILE + 28, y = 2.35 * TILE + 26;
+  const x = 9 * TILE + 14, y = 11 * TILE + 8;   // âtre de la cheminée (SAM ouest)
   const flames = [[-8, 10, "rgba(240,120,40,0.9)"], [0, 14, "rgba(250,180,60,0.9)"], [8, 9, "rgba(240,120,40,0.9)"]];
   for (let i = 0; i < flames.length; i++) {
     const [dx, h, color] = flames[i];
@@ -2645,11 +2743,15 @@ function checkStairs() {
     if (game.lastDy < 0 && game.floor < 2) {
       game.floor += 1;
       game.stairLock = true;
+      // on atterrit au centre de la colonne d'escalier : evite de rester
+      // cale contre une cloison du nouvel etage
+      game.player.x = STAIR_UP[0] * TILE + (TILE - game.player.w) / 2;
       game.banner = "Vous montez… " + FLOOR_NAMES[game.floor];
       sfxStairs();
     } else if (game.lastDy > 0 && game.floor > 0) {
       game.floor -= 1;
       game.stairLock = true;
+      game.player.x = STAIR_UP[0] * TILE + (TILE - game.player.w) / 2;
       game.banner = "Vous descendez… " + FLOOR_NAMES[game.floor];
       sfxStairs();
     }
@@ -3057,12 +3159,12 @@ function setMusicFloor(f) {
 
 // cadeaux cachés : trouvés en fouillant (E) aux bons endroits
 const HIDDEN_GIFTS = [
-  { key: "jardin", floor: 0, pos: [1, 6] },
-  { key: "cour", floor: 0, pos: [24, 12] },
-  { key: "cuisine", floor: 0, pos: [13, 17] },
-  { key: "degagement", floor: 1, pos: [17, 10] },
-  { key: "chambre", floor: 1, pos: [11, 16] },
-  { key: "grenier", floor: 2, pos: [9, 7] },
+  { key: "boudoir", floor: 0, pos: [10, 6] },
+  { key: "cour", floor: 0, pos: [22, 2] },
+  { key: "cuisine", floor: 0, pos: [17, 16] },
+  { key: "bibliotheque", floor: 1, pos: [14, 15] },
+  { key: "chambre", floor: 1, pos: [10, 15] },
+  { key: "grenier", floor: 2, pos: [9, 10] },
 ];
 const GIFT_COLORS = [["#c22a2a", "#fad250"], ["#2e5a8a", "#e65a5a"], ["#2e6a34", "#fad250"],
                      ["#8a3a8a", "#e8d5a0"], ["#c87a2a", "#2e5a8a"], ["#be78e6", "#fad250"]];

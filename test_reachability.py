@@ -11,7 +11,7 @@ from main import (CLUES, FLOOR_DOORS, FLOOR_NAMES, FLOOR_WALLS, FLOOR_ZONES,
                   MAP_H, MAP_W, STAIR_DOWN, STAIR_UP, SUSPECTS, is_door_tile,
                   is_wall_tile)
 
-STARTS = {0: (22, 8), 1: STAIR_UP, 2: STAIR_UP}  # RDC : départ dans la cour
+STARTS = {0: (13, 3), 1: STAIR_UP, 2: STAIR_UP}  # RDC : départ dans la cour
 
 
 def walkable(f, x, y):
@@ -45,8 +45,9 @@ def main():
                 if not walkable(f, x, y):
                     continue
                 # les rects "Toit" englobent des cases praticables hors maison :
-                # ils sont volontairement inaccessibles
-                if any(zname == "Toit" for (zx, zy, zw, zh), zname
+                # ils sont volontairement inaccessibles (idem Rue/Terrasse/Jardin)
+                if any(zname in ("Toit", "Rue", "Terrasse", "Jardin")
+                       for (zx, zy, zw, zh), zname
                        in FLOOR_ZONES[f] if zx <= x < zx + zw and zy <= y < zy + zh):
                     continue
                 if (x, y) not in reach:
@@ -59,6 +60,8 @@ def main():
             if s["floor"] == f and s["pos"] not in reach:
                 failures.append(f"{FLOOR_NAMES[f]}: suspect {key} inaccessible")
         for key, c in CLUES.items():
+            if c.get("decor"):
+                continue  # l'étang du jardin est purement décoratif
             if c["floor"] == f and c["pos"] not in reach:
                 failures.append(f"{FLOOR_NAMES[f]}: indice {key} inaccessible")
         for door in FLOOR_DOORS[f]:
@@ -71,7 +74,7 @@ def main():
 
         # 3) Chaque zone nommée (hors Toit) contient au moins une case atteignable
         for (zx, zy, zw, zh), zname in FLOOR_ZONES[f]:
-            if zname == "Toit":
+            if zname in ("Toit", "Rue", "Terrasse", "Jardin"):
                 continue
             zone_tiles = [(x, y) for y in range(zy, zy + zh)
                           for x in range(zx, zx + zw) if walkable(f, x, y)]
@@ -91,7 +94,7 @@ def main():
         for y in range(MAP_H):
             for x in range(MAP_W):
                 if walkable(f, x, y) and (x, y) in solid_tiles \
-                        and not any(zname == "Toit"
+                        and not any(zname in ("Toit", "Rue", "Terrasse", "Jardin")
                                     for (zx, zy, zw, zh), zname in FLOOR_ZONES[f]
                                     if zx <= x < zx + zw and zy <= y < zy + zh):
                     failures.append(

@@ -39,7 +39,7 @@ const ok = (msg) => { n++; console.log("ok -", msg); };
 
 const TILE = 32;
 const walkable = (f, tx, ty) =>
-  tx >= 0 && ty >= 0 && tx < 30 && ty < 20 &&
+  tx >= 0 && ty >= 0 && tx < 30 && ty < 26 &&
   (!G.isWallTileF(f, tx, ty) || G.isDoorTileF(f, tx, ty));
 
 // tuiles de l'escalier : un déplacement VERTICAL qui y arrive déclenche un
@@ -64,8 +64,11 @@ function bfsPath(f, from, to) {
     }
     for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const nx = x + dx, ny = y + dy;
-      // interdit d'arriver sur l'escalier par un mouvement vertical (déclencherait un étage)
-      if (dy !== 0 && isStairTile(nx, ny)) continue;
+      // les marches d'escalier ne servent que de DESTINATION (arrivee HORIZONTALE,
+      // comme l'approche de crossStairs) : jamais de tuile de transit, et jamais
+      // d'arrivee verticale — un mouvement vertical pose dessus ou depuis elle
+      // declencherait un changement d'etage
+      if (isStairTile(nx, ny) && (dy !== 0 || !(nx === to[0] && ny === to[1]))) continue;
       if (walkable(f, nx, ny) && !prev.has(key(nx, ny))) {
         prev.set(key(nx, ny), [x, y]);
         q.push([nx, ny]);
@@ -91,16 +94,25 @@ function walkTo(f, target, label) {
     let steps = 0;
     while (steps < 600) {
       const px = G.game.player.x + 10, py = G.game.player.y + 10;
-      const dx = Math.abs(cx - px) > 1 ? Math.sign(cx - px) : 0;
-      const dy = Math.abs(cy - py) > 1 ? Math.sign(cy - py) : 0;
+      // axe par axe (d'abord x puis y) : evite de coincer la boite de collision
+      // sur l'angle d'un mur en marchant en diagonale
+      const dx = Math.abs(cx - px) > 2 ? Math.sign(cx - px) : 0;
+      const dy = !dx && Math.abs(cy - py) > 2 ? Math.sign(cy - py) : 0;
       if (!dx && !dy) break;
+      const bx = G.game.player.x, by = G.game.player.y;
       G.movePlayer(dx, dy);
+      if (G.game.player.x === bx && G.game.player.y === by && (dx || dy)) {
+        // axe bloqu\u00e9 (angle de mur) : tente l'autre axe ce pas-ci
+        const dx2 = dx ? 0 : (Math.abs(cx - px) > 2 ? Math.sign(cx - px) : 0);
+        const dy2 = dy ? 0 : (Math.abs(cy - py) > 2 ? Math.sign(cy - py) : 0);
+        if (dx2 || dy2) G.movePlayer(dx2, dy2);
+      }
       G.checkStairs();
       G.updateRoom();
       steps++;
       if (G.game.floor !== f) return;
       const now = tile();
-      if (Math.abs(now[0] * TILE + 16 - cx) <= 1 && Math.abs(now[1] * TILE + 16 - cy) <= 1) break;
+      if (Math.abs(px - cx) <= 2 && Math.abs(py - cy) <= 2) break;
     }
     if (steps >= 600) fail(`bloqué en marchant vers ${label} tuile ${tx},${ty}`);
   }
@@ -122,13 +134,13 @@ function roomTargets(f) {
   const targets = [];
   const seen = new Set();
   for (const z of G.FLOOR_ZONES[f]) {
-    if (z.name === "Toit" || seen.has(z.name)) continue;
+    if (z.name === "Toit" || z.name === "Rue" || z.name === "Terrasse" || z.name === "Jardin" || seen.has(z.name)) continue;
     seen.add(z.name);
     const [x, y, w, h] = z.r;
     const tiles = [];
     for (let ty = y; ty < y + h; ty++)
       for (let tx = x; tx < x + w; tx++)
-        if (walkable(f, tx, ty) && !G.isDoorTileF(f, tx, ty)) tiles.push([tx, ty]);
+        if (walkable(f, tx, ty) && !G.isDoorTileF(f, tx, ty) && !isStairTile(tx, ty)) tiles.push([tx, ty]);
     targets.push({ candidates: tiles, name: z.name });
   }
   return targets;
@@ -206,7 +218,7 @@ visitFloor(2, null);
 crossStairs(2, 1);
 crossStairs(1, 1);
 ok("escalier : 2e -> 1er -> RDC en marchant vers le sud");
-walkTo(0, [22, 8], "retour cour");
+walkTo(0, [13, 3], "retour cour");
 ok("aller-retour complet RDC <-> 1er <-> 2e <-> cour");
 
 console.log(`\nOK: robot de marche — ${n} vérifications, toutes les pièces visitées`);

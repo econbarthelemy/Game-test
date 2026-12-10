@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import pygame  # noqa: E402
 
-from main import CLUES, STAIR_DOWN, STAIR_UP  # noqa: E402
+from main import CLUES, HIDDEN_GIFTS, STAIR_DOWN, STAIR_UP  # noqa: E402
 from main import SUSPECTS, TILE, Game  # noqa: E402
 
 
@@ -40,18 +40,21 @@ def main():
     game.floor = 0
 
     # Déplacement : collision par rects (départ dans la cour, devant la porte)
-    game.player.rect.topleft = (22 * TILE + 6, 8 * TILE + 6)
+    game.player.rect.topleft = (13 * TILE + 6, 3 * TILE + 6)
     start_y = game.player.rect.centery
-    game.player.move(0, -3 * TILE, game.solids_f[0])
-    assert game.player.rect.centery < start_y, "le joueur avance vers le nord"
-    assert game.zone_at() in ("Cour", "Hall", "Salon", "Rez-de-chaussée")
+    game.player.move(0, -TILE, game.solids_f[0])
+    assert game.player.rect.centery < start_y, "le joueur avance vers le nord (cour)"
+    assert game.zone_at() == "Cour"
+    # la porte d'entree nord (13,5) n'est pas solide : on peut franchir la facade
+    hits = [s for s in game.solids_f[0] if s.collidepoint(13 * TILE + 16, 5 * TILE + 16)]
+    assert not hits, "la porte d'entree (13,5) doit etre franchissable"
 
     # Escalier directionnel : marcher vers le nord = monter, vers le sud = descendre
     teleport(game, STAIR_UP, 0)
     game.player.last_dy = -1
     game.check_stairs()
     assert game.floor == 1 and game.stair_lock, "montée automatique (direction nord)"
-    game.player.rect.center = (10 * TILE + 16, 10 * TILE + 16)  # quitte les marches
+    game.player.rect.center = (10 * TILE + 16, 10 * TILE + 16)  # quitte les marches (colonne x12)
     game.check_stairs()
     assert not game.stair_lock, "verrou relâché en quittant les marches"
     # ping-pong corrigé : depuis le palier du 1er, marcher vers le SUD descend
@@ -97,13 +100,13 @@ def main():
     assert len(game.heard) == 6
 
     # Rien à fouiller ici
-    teleport(game, (15, 17), 0)
+    teleport(game, (10, 12), 0)
     key(game, pygame.K_e)
     assert game.state == "play" and game.banner == "Rien à fouiller ici."
 
     # Fin de partie : fouiller SOUS la grande table du grenier
     assert not game.fish_found, "l'aquarium est caché au début"
-    teleport(game, (10, 5), 2)
+    teleport(game, (10, 8), 2)
     key(game, pygame.K_e)
     assert game.state == "win" and game.fish_found, "fouiller sous la table -> victoire"
     key(game, pygame.K_r)
@@ -113,8 +116,9 @@ def main():
     key(game, pygame.K_a)
     assert game.state == "play"
 
-    # Petits cadeaux cachés : fouiller dans le jardin (1, 6)
-    teleport(game, (1, 6), 0)
+    # Petits cadeaux cachés : fouiller le premier de la liste (boudoir)
+    gift = HIDDEN_GIFTS[0]
+    teleport(game, tuple(gift["pos"]), gift["floor"])
     key(game, pygame.K_e)
     assert len(game.gifts_found) == 1 and "[CADEAU]" in game.journal[-1], \
         "cadeau caché déniché en fouillant"

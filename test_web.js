@@ -29,7 +29,7 @@ let src = fs.readFileSync("docs/app.js", "utf8");
 src += `
 globalThis.__G = {
   game, handleKey, pressed, movePlayer, moveAxes, checkStairs, reset,
-  SUSPECTS, CLUES, TABLE, SOLUTION, STAIR_UP, STAIR_DOWN,
+  SUSPECTS, CLUES, TABLE, SOLUTION, STAIR_UP, STAIR_DOWN, HEIGHT,
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
   CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
@@ -45,7 +45,7 @@ const assert = (c, msg) => { if (!c) { console.error("FAIL:", msg); process.exit
 // ------------------------------------------------------------ reachability (BFS par étage)
 function reachable(f, start) {
   const walk = (tx, ty) =>
-    tx >= 0 && ty >= 0 && tx < 30 && ty < 20 &&
+    tx >= 0 && ty >= 0 && tx < 30 && ty < 26 &&
     (!G.isWallTileF(f, tx, ty) || G.isDoorTileF(f, tx, ty));
   const seen = new Set([`${start[0]},${start[1]}`]);
   const q = [start];
@@ -65,10 +65,11 @@ for (const f of [0, 1, 2]) {
   seenByFloor[f] = reachable(f, STARTS[f]);
   // toutes les cases libres hors "Toit" sont atteignables -> circulation complète
   let unreachable = 0;
-  for (let ty = 0; ty < 20; ty++) {
+  for (let ty = 0; ty < 26; ty++) {
     for (let tx = 0; tx < 30; tx++) {
       if (G.isWallTileF(f, tx, ty) || G.isDoorTileF(f, tx, ty)) continue;
-      if (G.zoneNameAt(f, tx, ty) === "Toit") continue;
+      const zn = G.zoneNameAt(f, tx, ty);
+      if (zn === "Toit" || zn === "Rue" || zn === "Terrasse" || zn === "Jardin") continue;
       if (!seenByFloor[f].has(`${tx},${ty}`)) unreachable++;
     }
   }
@@ -80,6 +81,7 @@ for (const [key, s] of Object.entries(G.SUSPECTS)) {
   assert(seenByFloor[s.floor].has(s.pos.join(",")), `suspect "${s.name}" accessible (étage ${s.floor})`);
 }
 for (const [key, c] of Object.entries(G.CLUES)) {
+  if (c.decor) continue; // l’étang du jardin est purement décoratif
   assert(seenByFloor[c.floor].has(c.pos.join(",")), `indice "${c.name}" accessible (étage ${c.floor})`);
 }
 // portes et marches d'escalier accessibles
@@ -103,8 +105,8 @@ G.handleKey("Space");
 assert(G.game.state === "play", "intro passée -> enquête");
 assert(G.game.floor === 0, "départ au rez-de-chaussée");
 
-// porte d'entrée franchissable : de la cour (22,8) on atteint le lobby via (18,8)
-assert(seenByFloor[0].has("18,8") && seenByFloor[0].has("17,8"), "porte d'entrée franchissable depuis la cour");
+// porte d'entrée franchissable : depuis la cour (13,3) on atteint le hall via (13,5)
+assert(seenByFloor[0].has("13,5") && seenByFloor[0].has("13,6"), "porte d'entrée franchissable depuis la cour");
 
 // déplacement + collision
 const x0 = G.game.player.x;
@@ -116,41 +118,41 @@ G.pressed.delete("ArrowRight");
 // escalier directionnel (alcôve x=13) : marcher vers le NORD = monter, vers le SUD = descendre
 const S = 32; // TILE
 const stairTile = (tx, ty, floor) => { G.game.floor = floor; G.game.player.x = tx * S + 6; G.game.player.y = ty * S + 6; };
-stairTile(13, 12, 0); // tuile STAIR_DOWN (bas de l'alcôve)
+stairTile(12, 7, 0); // tuile STAIR_DOWN (bas de l'alcôve)
 G.game.lastDy = -1;
 G.checkStairs();
 assert(G.game.floor === 1 && G.game.stairLock === true, "marcher vers le nord dans l'escalier -> 1er étage");
-G.game.player.x = 14 * S + 6; // on quitte l'alcôve (horizontalement)
+G.game.player.x = 13 * S + 6; // on quitte l'alcôve (horizontalement, vers le hall)
 G.checkStairs();
 assert(G.game.stairLock === false, "verrou d'escalier relâché en quittant la marche");
 // pas de déclenchement en approche HORIZONTALE (l'alcôve empêche le ping-pong)
-stairTile(14, 11, 1); // à côté de la marche haute
+stairTile(13, 6, 1); // à côté de la marche haute (hall)
 G.game.lastDy = 0;
 G.checkStairs();
 assert(G.game.floor === 1 && G.game.stairLock === false, "approche horizontale : pas de déclenchement");
 // descente depuis le palier du 1er : on marche vers le sud
-stairTile(13, 11, 1); // tuile STAIR_UP (haut de l'alcôve)
+stairTile(12, 6, 1); // tuile STAIR_UP (haut de l'alcôve)
 G.game.lastDy = 1;
 G.checkStairs();
 assert(G.game.floor === 0, "du 1er étage, marcher vers le sud -> retour au rez-de-chaussée");
 // montée via la tuile STAIR_DOWN depuis le 1er -> 2e
-stairTile(13, 12, 1);
+stairTile(12, 7, 1);
 G.checkStairs(); // relâche le verrou hors alcôve ? non : on est dessus, securité
-stairTile(14, 12, 1);
+stairTile(13, 7, 1);
 G.checkStairs();
-stairTile(13, 12, 1);
+stairTile(12, 7, 1);
 G.game.lastDy = -1;
 G.checkStairs();
 assert(G.game.floor === 2, "du 1er étage, marcher vers le nord -> 2e étage");
 // descente au RDC depuis la tuile basse
-stairTile(14, 12, 2);
+stairTile(13, 7, 2);
 G.checkStairs();
-stairTile(13, 12, 2);
+stairTile(12, 7, 2);
 G.game.lastDy = 1;
 G.checkStairs();
 assert(G.game.floor === 1, "du 2e étage, marcher vers le sud -> 1er étage");
 // pas de dépassement au RDC
-stairTile(13, 11, 0);
+stairTile(12, 6, 0);
 G.game.lastDy = 1;
 G.checkStairs();
 assert(G.game.floor === 0, "au rez-de-chaussée, marcher vers le sud ne fait rien");
@@ -172,7 +174,7 @@ assert(G.game.journal.length === 1, "un indice d'un autre étage n'est pas ramas
 
 // suspect (Mémé Coline, étage 2)
 G.game.floor = 2;
-G.game.player.x = 15 * 32 + 6; G.game.player.y = 15 * 32 + 6;
+G.game.player.x = 16 * 32 + 6; G.game.player.y = 15 * 32 + 6; // Louis (chambre 5, étage 2)
 G.handleKey("KeyE");
 assert(G.game.state === "dialog", "parler -> dialog");
 G.handleKey("KeyE");
@@ -199,7 +201,7 @@ assert(G.game.showMap === false, "touche M la masque a nouveau");
 
 // bouton Balai (B) : chasse directe, sans passer par la fouille
 const so = G.CRITTERS.find(c => c.key === "souris");
-so.x = 10 * 32 + 16; so.y = 15 * 32 + 16; so.fleeT = 0;
+so.x = 17 * 32 + 16; so.y = 13 * 32 + 16; so.fleeT = 0;
 G.game.player.x = so.x - 20; G.game.player.y = so.y;
 G.handleKey("KeyB");
 assert(so.scares === 1 && G.game.state === "arkintro",
@@ -222,13 +224,13 @@ assert(G.ark.balls[0].stuck === 0 && G.ark.balls[0].vy < 0, "la balle est lancee
 const gb = G.ark.bricks.find(b => b.kind === "g");
 G.hitBrick(gb, "shot");
 assert(G.ark.drops.length === 1 && G.ark.left === 71, "brique cadeau -> un bonus tombe");
-G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = 704 - 60;
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 60;
 G.updateArk();
 assert(G.ark.drops.length === 0 && G.ark.pad2T > 0, "bonus raquette double attrape (25 s)");
 // brique cadeau canon -> canon actif, puis tir
 const cb = G.ark.bricks.find(b => b.bonus === "canon");
 G.hitBrick(cb, "shot");
-G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = 704 - 60;
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 60;
 G.updateArk();
 assert(G.ark.pad.gun >= 1, "bonus canon attrape");
 const nbBul = G.ark.bullets.length;
@@ -257,7 +259,7 @@ assert(G.game.state === "arkwin", "toutes les briques cassees -> arkwin");
 G.finishArk();
 assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS boules")),
        "indice de la souris ajoute au journal, retour a l'enquete");
-assert(so.x === 10 * 32 + 16 && so.y === 15 * 32 + 16, "la souris est rentree chez elle");
+assert(so.x === 17 * 32 + 16 && so.y === 13 * 32 + 16, "la souris est rentree chez elle");
 so.scares = 0; so.fleeT = 0;
 
 // ---- niveau bonus araignee : 1er coup de balai -> toile qui se tisse -> space invaders
@@ -265,7 +267,7 @@ const ar = G.CRITTERS.find(c => c.key === "araignee");
 assert(G.CRITTERS.length === 3 && ar && ar.floor === 2, "3 animaux farceurs, araignee au grenier");
 assert(!ar.gone && ar.scares === 0, "araignee presente au debut");
 G.game.floor = 2;
-ar.x = 10 * 32 + 16; ar.y = 3 * 32 + 16; ar.fleeT = 0;
+ar.x = 10 * 32 + 16; ar.y = 10 * 32 + 16; ar.fleeT = 0;
 G.game.player.x = ar.x - 20; G.game.player.y = ar.y - 10;
 G.handleKey("KeyB");
 assert(ar.scares === 1 && G.game.state === "invintro", "1er coup de balai sur l'araignee -> la toile se tisse (invintro)");
@@ -281,7 +283,7 @@ const ali = G.inv.aliens.find(a => a.bonus === "double");
 assert(G.hitAlien(ali, "test") && G.inv.left === 31 && G.inv.drops.length === 1,
        "araignee touchee -> un cadeau se détaché de la toile");
 // attraper le cadeau -> tir double
-G.inv.drops[0].x = G.inv.p.x; G.inv.drops[0].y = 704 - 58;
+G.inv.drops[0].x = G.inv.p.x; G.inv.drops[0].y = G.HEIGHT - 58;
 G.updateInv();
 assert(G.inv.gun === 1 && G.inv.gunT > 0, "cadeau rouge attrape -> tir double 12 s");
 // tir double = 2 boules de neige
@@ -291,10 +293,10 @@ G.shootInv();
 assert(G.inv.shots.length === beforeShots + 2, "tir double : 2 boules de neige");
 // bouclier absorbe une goutte de soie, sinon un coeur en moins
 G.inv.shield = true; G.inv.shieldT = 600;
-G.inv.bombs.push({ x: G.inv.p.x, y: 704 - 60 });
+G.inv.bombs.push({ x: G.inv.p.x, y: G.HEIGHT - 60 });
 G.updateInv();
 assert(!G.inv.shield && G.inv.hearts === 3, "bouclier absorbe la goutte de soie");
-G.inv.bombs.push({ x: G.inv.p.x, y: 704 - 60 });
+G.inv.bombs.push({ x: G.inv.p.x, y: G.HEIGHT - 60 });
 G.updateInv();
 assert(G.inv.hearts === 2, "sans bouclier : un coeur en moins");
 // invasion : 0 coeur -> la toile recommence (32 araignees)
@@ -312,10 +314,10 @@ assert(G.game.state === "invwin", "toile entierement dechieree -> invwin");
 G.finishInv();
 assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS toiles")),
        "indice de l'araignee ajoute au journal, retour a l'enquete");
-assert(ar.x === 10 * 32 + 16 && ar.y === 3 * 32 + 16, "l'araignee est rentree chez elle");
+assert(ar.x === 10 * 32 + 16 && ar.y === 10 * 32 + 16, "l'araignee est rentree chez elle");
 // E pres d'un animal : aucune fouille possible (seul le balai marche)
 ar.scares = 0; ar.gone = false; ar.fleeT = 0;
-ar.x = 10 * 32 + 16; ar.y = 3 * 32 + 16;
+ar.x = 10 * 32 + 16; ar.y = 11 * 32 + 16; // (10,11) : loin du cadeau cache (9,10)
 G.game.player.x = ar.x - 20; G.game.player.y = ar.y - 10;
 G.handleKey("KeyE");
 assert(ar.scares === 0 && G.game.banner === "Rien à fouiller ici.",
@@ -323,7 +325,7 @@ assert(ar.scares === 0 && G.game.banner === "Rien à fouiller ici.",
 // coups de balai 2 et 3 : cette fois elle deguerpit simplement
 ar.scares = 1; ar.fleeT = 0;
 for (let hit = 2; hit <= 3; hit++) {
-  ar.x = 10 * 32 + 16; ar.y = 3 * 32 + 16; ar.fleeT = 0;
+  ar.x = 10 * 32 + 16; ar.y = 10 * 32 + 16; ar.fleeT = 0;
   G.game.player.x = ar.x - 20; G.game.player.y = ar.y - 10;
   G.handleKey("KeyB");
   assert(ar.scares === hit && G.game.state === "play", "araignee effrayee (coup " + hit + "), pas d'invasion");
@@ -333,7 +335,7 @@ G.game.floor = 0;
 
 // ---- niveau bonus Moustache : 1er coup de balai sur le chat -> boule de neige -> plateforme
 const chat = G.CRITTERS.find(c => c.key === "chat");
-chat.x = 11 * 32 + 16; chat.y = 5 * 32 + 16; chat.fleeT = 0; chat.scares = 0;
+chat.x = 12 * 32 + 16; chat.y = 11 * 32 + 16; chat.fleeT = 0; chat.scares = 0;
 G.game.player.x = chat.x - 20; G.game.player.y = chat.y;
 G.handleKey("KeyB");
 assert(G.game.state === "platintro", "1er coup de balai sur le chat -> boule de neige (platintro)");

@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=38
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=39
 ```
 
 Sur iPhone :
@@ -293,8 +293,37 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=38`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=39`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
+
+## v39 : maison réorganisée (entrée nord, cour, baies sud, terrasse et jardin)
+
+La maison est entièrement reconstruite (30x26 cases, web + pygame) pour
+correspondre à la vraie description :
+
+- **Côté rue (nord)** : une **rue** borde la parcelle ; entre la rue et la
+  maison, une **cour déneigée** avec **table de ping-pong**, **tas de bois**,
+  sapin et lampadaires. La **porte d'entrée est au nord** (avec sa couronne
+  de Noël).
+- **Maison mitoyenne** est/ouest : aucun mur latéral percé de fenêtres.
+- **Rez-de-chaussée** : en entrant dans le **hall**, l'**escalier est à
+  droite** (il ne fait que monter) ; à gauche, la **porte du garage**
+  (garage nord-est plein de bidules : vélo, musculation, chaudière) ; tout
+  droit, sans porte, la **salle à manger** : table à 6 chaises, sapin,
+  **cheminée qui crépite** au fond ouest ; à droite depuis la cheminée, le
+  **boudoir** (canapés, table basse), **ouvert sur la salle à manger** avec
+  sa petite **fenêtre nord** ; le **piano** le long du mur est, derrière lui
+  une **embrasure sans porte** donnant sur la **cuisine** (sud-est).
+- **Côté sud** : **trois longues baies vitrées identiques** (2 dans la salle
+  à manger, 1 dans la cuisine) ; au sud, la **terrasse en bois exotique**
+  puis le **jardin** (herbe et jolis petits arbustes sous la neige, étang
+  gelé, sapins, bonhomme de neige).
+- **1er étage** : 4 chambres autour d'un grand palier + une **bibliothèque**
+  (étagères, fauteuil, table de lecture) ; **2e étage** : grenier, salle de
+  jeux, salle de bain, chambre 5.
+- **Correctif de circulation** : en franchissant l'escalier, l'enquêteur
+  atterrit **au centre de la colonne d'escalier** (il ne reste plus calé
+  contre une cloison du nouvel étage).
 
 ## v38 : vraie 3/4 (murs qui se dressent) + personnages vivants
 
