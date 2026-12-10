@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v40";
+const VERSION = "v41";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -4596,6 +4596,35 @@ if ("serviceWorker" in navigator) {
   // cache-buster : a chaque version le navigateur re-telecharge le SW,
   // jamais un ancien depuis le cache HTTP du CDN
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=" + VERSION).catch(() => {}));
+}
+
+// Mise a jour quasi instantanee : version.json (petit fichier, anti-cache
+// unique qui contourne aussi le CDN) est verifie au demarrage et a chaque
+// retour sur l'app. Si une version plus recente existe, on affiche une
+// banniere puis on recharge tout seul — sans attendre l'utilisateur.
+let updateCheckedAt = 0;
+function checkUpdate() {
+  if (Date.now() - updateCheckedAt < 30000) return;
+  updateCheckedAt = Date.now();
+  try {
+    fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !data.v || data.v === VERSION) return;
+        if (sessionStorage.getItem("maj-" + data.v)) return; // pas de boucle de reload
+        sessionStorage.setItem("maj-" + data.v, "1");
+        game.banner = "Nouvelle version " + data.v + " : mise \u00e0 jour\u2026";
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+          navigator.serviceWorker.getRegistration().then((reg) => reg && reg.update()).catch(() => {});
+        }
+        setTimeout(() => location.reload(), 1500);
+      })
+      .catch(() => {});
+  } catch (e) { /* pas grave : la version actuelle continue de fonctionner */ }
+}
+checkUpdate();
+if (typeof document.addEventListener === "function") {
+  document.addEventListener("visibilitychange", checkUpdate);
 }
 
 loop();

@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=40
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=41
 ```
 
 Sur iPhone :
@@ -293,8 +293,23 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=40`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=41`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
+
+## v41 : mises à jour quasi instantanées
+
+Fini l'attente : l'app se met à jour **toute seule**, en quelques secondes.
+
+- **Anti-cache du CDN contourné** : à chaque lancement, la page est
+  re-téléchargée avec une requête unique (jamais une copie périmée du
+  CDN), avec repli sur la copie locale si le réseau est lent ou absent.
+- **Chargement instantané des fichiers de jeu** : les assets sont
+  identifiés par leur numéro de version, donc servis directement depuis le
+  cache du téléphone (plus de re-téléchargement complet à chaque fois).
+- **Détection automatique** : un minuscule `version.json` (jamais mis en
+  cache) est vérifié au démarrage et au retour sur l'app ; si une nouvelle
+  version existe, l'app affiche « Nouvelle version : mise à jour… » puis
+  **se recharge toute seule**.
 
 ## v40 : écran-titre enchanteur
 
