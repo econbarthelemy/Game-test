@@ -368,7 +368,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v32";
+const VERSION = "v33";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1309,7 +1309,7 @@ function drawRoofBeams(g) {
 const bgCanvases = [0, 1, 2].map(() => {
   const c = document.createElement("canvas");
   c.width = WIDTH * DPR;             // fonds pre-rendus en haute resolution
-  c.height = (HEIGHT - HUD_H) * DPR;
+  c.height = MAP_H * TILE * DPR;     // taille de la CARTE (jamais de la vue)
   return c;
 });
 
@@ -1752,19 +1752,19 @@ function drawTwinkles(g, t) {
 
 const lightCanvas = document.createElement("canvas");
 lightCanvas.width = WIDTH;
-lightCanvas.height = HEIGHT - HUD_H;
+lightCanvas.height = MAP_H * TILE;
 
 function drawLighting(f, t, px, py) {
   const g = lightCanvas.getContext("2d");
   const lights = LIGHTS_F[f];
   g.globalCompositeOperation = "source-over";
-  g.clearRect(0, 0, WIDTH, HEIGHT - HUD_H);
+  g.clearRect(0, 0, WIDTH, MAP_H * TILE);
   // obscurite en deux tons : dense vers le plafond, plus douce vers le bas
-  const dk = g.createLinearGradient(0, 0, 0, HEIGHT - HUD_H);
+  const dk = g.createLinearGradient(0, 0, 0, MAP_H * TILE);
   if (f === 0) { dk.addColorStop(0, "rgba(5,7,22,0.56)"); dk.addColorStop(1, "rgba(6,8,24,0.42)"); }
   else { dk.addColorStop(0, "rgba(7,5,18,0.62)"); dk.addColorStop(1, "rgba(8,6,20,0.46)"); }
   g.fillStyle = dk;
-  g.fillRect(0, 0, WIDTH, HEIGHT - HUD_H);
+  g.fillRect(0, 0, WIDTH, MAP_H * TILE);
 
   g.globalCompositeOperation = "destination-out";
   const hole = (x, y, r, strength) => {
@@ -2054,7 +2054,7 @@ const flakes = [];
 for (let i = 0; i < 90; i++) {
   flakes.push({
     x: Math.random() * WIDTH,
-    y: Math.random() * (HEIGHT - HUD_H),
+    y: Math.random() * (MAP_H * TILE),
     spd: 0.4 + Math.random() * 0.9,
     drift: Math.random() * 2 * Math.PI,
   });
@@ -2066,7 +2066,7 @@ function drawSnow(g, t) {
   for (const fl of flakes) {
     fl.y += fl.spd;
     fl.x += Math.sin(t / 900 + fl.drift) * 0.4;
-    if (fl.y > HEIGHT - HUD_H) { fl.y = -4; fl.x = Math.random() * WIDTH; }
+    if (fl.y > MAP_H * TILE) { fl.y = -4; fl.x = Math.random() * WIDTH; }
     const tx = Math.floor(fl.x / TILE), ty = Math.floor(fl.y / TILE);
     const zn = zoneNameAt(0, tx, ty);
     if (OUTSIDE[zn]) {
