@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v44";
+const VERSION = "v45";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)

@@ -1,9 +1,9 @@
-const CACHE = "manoir-noel-v44";
+const CACHE = "manoir-noel-v45";
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=44",
-  "./app.js?v=44",
+  "./style.css?v=45",
+  "./app.js?v=45",
   "./version.json",
   "./manifest.webmanifest",
   "./icon-192.png",
@@ -79,7 +79,9 @@ function serveNav(req, url) {
     // 2) copie fraiche en tache de fond
     (async () => {
       const tries = [
-        "https://raw.githubusercontent.com/econbarthelemy/Game-test/main/docs/index.html?cb=" + Date.now(),
+        // raw.githubusercontent suit le chemin de la page (canonical ou /vNN/) :
+        // toujours frais, meme quand le CDN intermediaire sert une copie perimee
+        "https://raw.githubusercontent.com/econbarthelemy/Game-test/main" + url.pathname + "?cb=" + Date.now(),
         url.origin + url.pathname + "?cb=" + Date.now(),
       ];
       let txt = null;

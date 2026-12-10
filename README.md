@@ -279,7 +279,14 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=44
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v45/index.html
+
+Lien canonical (si le dossier v45 n'existe pas encore pour une version plus
+recente) :
+
+```
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=45
+```
 ```
 
 Sur iPhone :
@@ -293,8 +300,26 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=44`
-> (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
+> Si une ancienne version reste affichée : ouvrez le **lien du dossier
+> versionné** (`/docs/v45/index.html`) — ce chemin n'est jamais dans le cache
+> du CDN ni dans le vieux service worker, il arrive donc toujours frais.
+> Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
+> ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v45 : dossier versionne — sortie de secours anti-cache
+
+Constat : le CDN raw.githack a gelé son cache pour les anciens chemins de ce
+dépôt (`/docs/index.html`, `/docs/version.json` servent une copie v42 même
+avec un paramètre d'URL unique). Une page bloquée sur ces chemins ne peut
+plus recevoir aucune mise à jour.
+
+Solution : chaque version dispose d'un **dossier versionné** jamais mis en
+cache (`docs/v45/` : index.html, app.js, style.css, sw.js, manifest,
+version.json). Ses chemins étant neufs, même un vieux service worker les
+rapatrie frais. Le SW télécharge désormais sa copie fraîche depuis
+raw.githubusercontent.com en suivant le chemin de la page (canonical ou
+`/vNN/`). Recipe : à chaque version, copier les fichiers dans `docs/vNN/` et
+bumper les ?v=N. (Plus propre à terme : GitHub Pages.)
 
 ## v44 : ecran-titre retouche
 
