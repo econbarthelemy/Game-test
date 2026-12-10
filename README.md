@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=43
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=44
 ```
 
 Sur iPhone :
@@ -293,8 +293,18 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=43`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=44`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
+
+## v44 : ecran-titre retouche
+
+- **Titre sur deux lignes** (ne depasse plus jamais l'ecran, meme en portrait)
+- **Guirlande plus grande** : festons profonds, grosses ampoules colorees
+- **Animaux farceurs en 1,5x** : Moustache, la souris et l'araignee sont bien plus visibles
+- **Accroche agrandie (28/30 px)** et **mention des poissons retiree** (pas de spoiler)
+- **Vrais flocons de neige a 6 branches**, gros, qui tournoient et se balancent en tombant
+- **Petite maison retiree** (pas assez lisible)
+- Applique au web et au miroir pygame
 
 ## v43 : deblocage de la mise a jour (apprest reste sur une vieille copie)
 

@@ -1612,6 +1612,7 @@ class Game:
         self.font_play = pygame.font.SysFont("georgia", 42, bold=True)
         self.font_med = pygame.font.SysFont("monospace", 22, bold=True)
         self._title_big = None
+        self._title_accr = None
         self._font_ver = None
         self.font_clue = pygame.font.SysFont("monospace", 26, bold=True)
         # collisions : tuiles des rects FLOOR_WALLS moins les tuiles de portes
@@ -1671,6 +1672,7 @@ class Game:
         self.inv_sky = None
         self.plat_flakes = []
         self.plat_sky = None
+        self._flake_sprites = None
         self.reset()
         # ecran-titre + intro BD avant la partie
         self.state = "title"
@@ -1923,6 +1925,24 @@ class Game:
         self.banner = ("Retrouvez les six petits poissons disparus ! "
                        "Fouillez (E), interrogez, puis suivez les indices.")
 
+    def _flake_sprite(self, arm):
+        """Petit flocon a 6 branches pre-rendu (surface SRCALPHA)."""
+        size = int(arm * 2 * 1.5) + 6
+        spr = pygame.Surface((size, size), pygame.SRCALPHA)
+        c = size // 2
+        col = (240, 246, 255, 235)
+        lw = max(1, int(arm * 0.2))
+        for a in range(6):
+            ang = a * math.pi / 3
+            dx, dy = math.cos(ang), math.sin(ang)
+            pygame.draw.line(spr, col, (c, c), (c + dx * arm, c + dy * arm), lw)
+            bx, by = c + dx * arm * 0.62, c + dy * arm * 0.62
+            for sgn in (-1, 1):
+                ba = ang + sgn * math.pi / 3.2
+                pygame.draw.line(spr, col, (bx, by),
+                                 (bx + math.cos(ba) * arm * 0.36, by + math.sin(ba) * arm * 0.36), lw)
+        return spr
+
     def _night_sky(self, t, with_garlands=False):
         scr = self.screen
         if self.plat_sky is None:
@@ -1940,25 +1960,31 @@ class Game:
             pygame.draw.rect(scr, (int(255 * b), int(255 * b), int(240 * b)), (sx, sy, 2, 2))
         pygame.draw.circle(scr, (244, 236, 208), (WIDTH - 110, 90), 34)
         pygame.draw.circle(scr, (37, 44, 88), (WIDTH - 124, 80), 30)
-        # flocons lents : 3 couches de profondeur, gros flocons moelleux
-        for i in range(110):
+        # flocons : vrais flocons a 6 branches, gros, qui tournoient et se
+        # balancent en descendant (chute lente + balancement + rotation)
+        if self._flake_sprites is None:
+            self._flake_sprites = [self._flake_sprite(8 + layer * 5) for layer in range(3)]
+        for i in range(64):
             layer = i % 3
-            fx = (math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH + math.sin(t / 1.6 + i) * (10 + layer * 9)
-            fy = ((i * 137) % (HEIGHT + 24) + t * (45 + layer * 40)) % (HEIGHT + 24) - 12
-            r = 1.4 + layer * 1.5
-            pygame.draw.circle(scr, (240, 246, 255) if layer else (214, 224, 244),
-                               (int(fx), int(fy)), int(r))
+            fy = ((i * 197) % (HEIGHT + 60) + t * (22 + layer * 14)) % (HEIGHT + 60) - 30
+            sway = math.sin(t / 1.9 + i * 1.7) * (26 + layer * 18)
+            fx = ((math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH + sway + WIDTH) % WIDTH
+            rot = t / 2.4 * (1 if i % 2 else -1) + i
+            img = pygame.transform.rotate(self._flake_sprites[layer], math.degrees(rot) % 360)
+            img.set_alpha(int(255 * (0.4 + layer * 0.2)))
+            scr.blit(img, img.get_rect(center=(int(fx), int(fy))))
         if with_garlands:
             fest = [(230, 90, 90), (250, 210, 80), (120, 220, 120), (110, 160, 250)]
             for row in range(2):
-                y_base = 34 + row * 44
-                pts = [(x, y_base + math.sin((x / WIDTH) * math.pi * 4) * 16 + row * 8)
+                y_base = 26 + row * 64
+                amp = 26 + row * 4
+                pts = [(x, y_base + math.sin((x / WIDTH) * math.pi * 4) * amp + row * 8)
                        for x in range(0, WIDTH + 1, 8)]
-                pygame.draw.lines(scr, (70, 58, 34), False, pts, 2)
-                for i in range(17):
-                    x = i / 16 * WIDTH
-                    y = y_base + math.sin((x / WIDTH) * math.pi * 4) * 16 + row * 8 + 9
-                    pygame.draw.circle(scr, fest[(i + row * 2 + int(t / 0.45)) % 4], (int(x), int(y)), 4)
+                pygame.draw.lines(scr, (70, 58, 34), False, pts, 3)
+                for i in range(13):
+                    x = i / 12 * WIDTH
+                    y = y_base + math.sin((x / WIDTH) * math.pi * 4) * amp + row * 8 + 15
+                    pygame.draw.circle(scr, fest[(i + row * 2 + int(t / 0.45)) % 4], (int(x), int(y)), 7)
 
     def draw_title(self, t):
         scr = self.screen
@@ -1969,80 +1995,99 @@ class Game:
             ts = font.render(s, True, color)
             scr.blit(ts, (cx - ts.get_width() // 2, y))
 
-        hy0 = HEIGHT // 2 + 232
-        pygame.draw.rect(scr, (20, 26, 48), (cx - 60, hy0 - 26, 120, 46))
-        pygame.draw.polygon(scr, (20, 26, 48), [(cx - 70, hy0 - 26), (cx, hy0 - 66), (cx + 70, hy0 - 26)])
-        pygame.draw.rect(scr, (250, 210, 80), (cx - 14, hy0 - 14, 28, 20))
+        # titre sur deux lignes pour ne jamais depasser l'ecran
         if self._title_big is None:
             self._title_big = pygame.font.SysFont("georgia", 64, bold=True)
-        ts = self._title_big.render("Le Mystère de la Nuit de Noël", True, (250, 210, 80))
-        halo = pygame.Surface((ts.get_width() + 28, ts.get_height() + 22), pygame.SRCALPHA)
-        pygame.draw.rect(halo, (250, 210, 80, 56), halo.get_rect(), border_radius=18)
-        scr.blit(halo, (cx - halo.get_width() // 2, HEIGHT // 2 - 138))
-        scr.blit(ts, (cx - ts.get_width() // 2, HEIGHT // 2 - 128))
-        ctxt("— 3, rue Coli —", self.font_big, (240, 232, 216), HEIGHT // 2 - 54)
+        for line, ytop in (("Le Mystère", HEIGHT // 2 - 226), ("de la Nuit de Noël", HEIGHT // 2 - 150)):
+            ts = self._title_big.render(line, True, (250, 210, 80))
+            halo = pygame.Surface((ts.get_width() + 28, ts.get_height() + 22), pygame.SRCALPHA)
+            pygame.draw.rect(halo, (250, 210, 80, 56), halo.get_rect(), border_radius=18)
+            scr.blit(halo, (cx - halo.get_width() // 2, ytop - 10))
+            scr.blit(ts, (cx - ts.get_width() // 2, ytop))
+        ctxt("— 3, rue Coli —", self.font_big, (240, 232, 216), HEIGHT // 2 - 62)
         glow = 0.75 + 0.25 * math.sin(t / 0.3)
         pygame.draw.rect(scr, (46, 90, 52), (cx - 150, HEIGHT // 2 + 6, 300, 78))
         pygame.draw.rect(scr, (int(250 * glow), int(210 * glow), int(80 * glow)),
                          (cx - 150, HEIGHT // 2 + 6, 300, 78), 5)
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
-        ctxt("Retrouve les six petits poissons disparus…", self.font_med, (240, 232, 216),
-             HEIGHT // 2 + 122)
-        ctxt("Fouille, interroge les habitants,", self.font_med, (122, 200, 240),
-             HEIGHT // 2 + 156)
-        ctxt("et méfie-toi des animaux farceurs !", self.font_med, (122, 200, 240),
-             HEIGHT // 2 + 186)
+        if self._title_accr is None:
+            self._title_accr = pygame.font.SysFont("georgia", 30, italic=True)
+        ctxt("Fouille, interroge les habitants,", self._title_accr, (122, 200, 240),
+             HEIGHT // 2 + 112)
+        ctxt("et méfie-toi des animaux farceurs !", self._title_accr, (122, 200, 240),
+             HEIGHT // 2 + 152)
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v43", True, (138, 132, 160))
+        vs = self._font_ver.render("v44", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
-        """Les trois animaux farceurs se baladent sur l'ecran-titre."""
+        """Les trois animaux farceurs se baladent sur l'ecran-titre, en 1.5x."""
+        k = 1.5
         # -- l'araignee pend a son fil (legere balancoire) --
         spx = int(WIDTH * 0.24)
-        s_top = 116
-        spy = int(s_top + 78 + math.sin(t / 0.62) * 26)
-        pygame.draw.line(scr, (196, 204, 222), (spx, s_top), (spx, spy - 10), 2)
-        for l in range(4):
-            wig = math.sin(t / 0.26 + l * 1.4) * 5
-            ly = spy - 10 + l * 7
-            pygame.draw.line(scr, (28, 24, 34), (spx, spy), (spx - 18 - l * 2, int(ly + wig * 0.5)), 3)
-            pygame.draw.line(scr, (28, 24, 34), (spx, spy), (spx + 18 + l * 2, int(ly + wig * 0.5)), 3)
-        pygame.draw.ellipse(scr, (28, 24, 34), (spx - 13, spy - 10, 26, 20))
-        pygame.draw.circle(scr, (28, 24, 34), (spx, spy - 11), 7)
-        pygame.draw.circle(scr, (232, 228, 240), (spx - 3, spy - 12), 2)
-        pygame.draw.circle(scr, (232, 228, 240), (spx + 3, spy - 12), 2)
+        surf = pygame.Surface((150, 150), pygame.SRCALPHA)
+        self._draw_spider(surf, 75, 4, t)
+        surf = pygame.transform.smoothscale(surf, (int(150 * k), int(150 * k)))
+        scr.blit(surf, (spx - int(75 * k), 116 - int(4 * k)))
         # -- Moustache le chat traverse (gauche -> droite) --
         cat_x = int((t * 45) % (WIDTH + 360)) - 180
         cat_y = HEIGHT - 92 + int(math.sin(t / 0.11) * 2)
-        pts = [(cat_x - 22, cat_y - 4),
-               (cat_x - 42, cat_y - 10 + int(math.sin(t / 0.2) * 8)),
-               (cat_x - 48, cat_y - 26)]
-        pygame.draw.lines(scr, (58, 51, 64), False, pts, 5)
-        for l in range(4):
-            lx = cat_x - 14 + l * 11
-            ph = math.sin(t / 0.09 + l * 1.6) * 3
-            pygame.draw.rect(scr, (58, 51, 64), (lx, int(cat_y + 6 + ph * 0.4), 4, 12))
-        pygame.draw.ellipse(scr, (58, 51, 64), (cat_x - 22, cat_y - 12, 44, 24))
-        pygame.draw.circle(scr, (58, 51, 64), (cat_x + 20, cat_y - 10), 10)
-        pygame.draw.polygon(scr, (58, 51, 64), [(cat_x + 12, cat_y - 17), (cat_x + 14, cat_y - 28), (cat_x + 20, cat_y - 19)])
-        pygame.draw.polygon(scr, (58, 51, 64), [(cat_x + 22, cat_y - 20), (cat_x + 27, cat_y - 29), (cat_x + 29, cat_y - 18)])
-        pygame.draw.circle(scr, (184, 224, 122), (cat_x + 17, cat_y - 11), 2)
-        pygame.draw.circle(scr, (184, 224, 122), (cat_x + 24, cat_y - 11), 2)
-        pygame.draw.ellipse(scr, (42, 37, 48), (cat_x - 9, cat_y - 9, 6, 10))
-        pygame.draw.ellipse(scr, (42, 37, 48), (cat_x + 1, cat_y - 8, 6, 10))
+        surf = pygame.Surface((140, 70), pygame.SRCALPHA)
+        self._draw_cat(surf, 70, 40, t)
+        surf = pygame.transform.smoothscale(surf, (int(140 * k), int(70 * k)))
+        scr.blit(surf, (cat_x - int(70 * k), cat_y - int(40 * k)))
         # -- la souris file en sens inverse (droite -> gauche) --
         m_x = WIDTH - (int((t * 80) % (WIDTH + 280)) - 140)
         m_y = HEIGHT - 64 + int(math.sin(t / 0.08) * 1.5)
-        pygame.draw.line(scr, (141, 133, 152), (m_x + 10, m_y + 1),
-                         (m_x + 34, m_y + 4 + int(math.sin(t / 0.15) * 5)), 3)
-        pygame.draw.ellipse(scr, (141, 133, 152), (m_x - 12, m_y - 7, 24, 14))
-        pygame.draw.circle(scr, (141, 133, 152), (m_x - 10, m_y - 2), 5)
-        pygame.draw.circle(scr, (141, 133, 152), (m_x - 12, m_y - 7), 3)
-        pygame.draw.circle(scr, (232, 160, 168), (m_x - 13, m_y - 7), 1)
-        pygame.draw.circle(scr, (32, 28, 38), (m_x - 13, m_y - 3), 1)
+        surf = pygame.Surface((80, 40), pygame.SRCALPHA)
+        self._draw_mouse(surf, 30, 15, t)
+        surf = pygame.transform.smoothscale(surf, (int(80 * k), int(40 * k)))
+        scr.blit(surf, (m_x - int(30 * k), m_y - int(15 * k)))
+
+    def _draw_spider(self, s, cx, top, t):
+        """Araignee : le fil part de (cx, top)."""
+        spy = int(top + 78 + math.sin(t / 0.62) * 26)
+        pygame.draw.line(s, (196, 204, 222), (cx, top), (cx, spy - 10), 2)
+        for l in range(4):
+            wig = math.sin(t / 0.26 + l * 1.4) * 5
+            ly = spy - 10 + l * 7
+            pygame.draw.line(s, (28, 24, 34), (cx, spy), (cx - 18 - l * 2, int(ly + wig * 0.5)), 3)
+            pygame.draw.line(s, (28, 24, 34), (cx, spy), (cx + 18 + l * 2, int(ly + wig * 0.5)), 3)
+        pygame.draw.ellipse(s, (28, 24, 34), (cx - 13, spy - 10, 26, 20))
+        pygame.draw.circle(s, (28, 24, 34), (cx, spy - 11), 7)
+        pygame.draw.circle(s, (232, 228, 240), (cx - 3, spy - 12), 2)
+        pygame.draw.circle(s, (232, 228, 240), (cx + 3, spy - 12), 2)
+
+    def _draw_cat(self, s, cx, cy, t):
+        """Moustache le chat, centre du corps (cx, cy)."""
+        pts = [(cx - 22, cy - 4),
+               (cx - 42, cy - 10 + int(math.sin(t / 0.2) * 8)),
+               (cx - 48, cy - 26)]
+        pygame.draw.lines(s, (58, 51, 64), False, pts, 5)
+        for l in range(4):
+            lx = cx - 14 + l * 11
+            ph = math.sin(t / 0.09 + l * 1.6) * 3
+            pygame.draw.rect(s, (58, 51, 64), (lx, int(cy + 6 + ph * 0.4), 4, 12))
+        pygame.draw.ellipse(s, (58, 51, 64), (cx - 22, cy - 12, 44, 24))
+        pygame.draw.circle(s, (58, 51, 64), (cx + 20, cy - 10), 10)
+        pygame.draw.polygon(s, (58, 51, 64), [(cx + 12, cy - 17), (cx + 14, cy - 28), (cx + 20, cy - 19)])
+        pygame.draw.polygon(s, (58, 51, 64), [(cx + 22, cy - 20), (cx + 27, cy - 29), (cx + 29, cy - 18)])
+        pygame.draw.circle(s, (184, 224, 122), (cx + 17, cy - 11), 2)
+        pygame.draw.circle(s, (184, 224, 122), (cx + 24, cy - 11), 2)
+        pygame.draw.ellipse(s, (42, 37, 48), (cx - 9, cy - 9, 6, 10))
+        pygame.draw.ellipse(s, (42, 37, 48), (cx + 1, cy - 8, 6, 10))
+
+    def _draw_mouse(self, s, cx, cy, t):
+        """Souris, centre du corps (cx, cy)."""
+        pygame.draw.line(s, (141, 133, 152), (cx + 10, cy + 1),
+                         (cx + 34, cy + 4 + int(math.sin(t / 0.15) * 5)), 3)
+        pygame.draw.ellipse(s, (141, 133, 152), (cx - 12, cy - 7, 24, 14))
+        pygame.draw.circle(s, (141, 133, 152), (cx - 10, cy - 2), 5)
+        pygame.draw.circle(s, (141, 133, 152), (cx - 12, cy - 7), 3)
+        pygame.draw.circle(s, (232, 160, 168), (cx - 13, cy - 7), 1)
+        pygame.draw.circle(s, (32, 28, 38), (cx - 13, cy - 3), 1)
 
     def draw_intro(self, t):
         scr = self.screen
@@ -2101,7 +2146,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v43", True, (106, 100, 128))
+        vs = self.font_small.render("v44", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
