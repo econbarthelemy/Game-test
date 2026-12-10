@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=42
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=43
 ```
 
 Sur iPhone :
@@ -293,8 +293,26 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=42`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=43`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
+
+## v43 : deblocage de la mise a jour (apprest reste sur une vieille copie)
+
+Symptome : l'app s'ouvre sur l'ancien ecran-titre et « il ne se passe rien ».
+Cause : le reseau (ou le CDN) repond en plus de 3 s -> l'ancien SW servait sa
+copie en cache et jetait la copie fraiche arrivee trop tard ; la garde
+anti-boucle bloquait ensuite definitivement toute nouvelle tentative.
+
+Corrige (web) :
+
+- **Reponse instantanee depuis le cache**, copie fraiche telechargee en
+  tache de fond (raw.githubusercontent.com d'abord, plus de CDN intermediaire
+  perime, puis le CDN) ; si elle differe, le cache est repare et les pages
+  ouvertes sont prevenues -> banniere + rechargement automatique
+- La verification de version interroge aussi raw.githubusercontent.com en
+  premier ; garde-fous anti-boucle a duree limitee (1 essai/min, 5 essais max
+  par 10 min) au lieu du blocage definitif
+- Livraison v43 (index.html ?v=43, cache SW manoir-noel-v43, version.json)
 
 ## v42 : une vraie accroche sous JOUER
 

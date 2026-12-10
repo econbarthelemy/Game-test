@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v42";
+const VERSION = "v43";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -4604,16 +4604,35 @@ if ("serviceWorker" in navigator) {
 // retour sur l'app. Si une version plus recente existe, on affiche une
 // banniere puis on recharge tout seul — sans attendre l'utilisateur.
 let updateCheckedAt = 0;
-function checkUpdate() {
-  if (Date.now() - updateCheckedAt < 30000) return;
+function checkUpdate(force) {
+  if (!force && Date.now() - updateCheckedAt < 30000) return;
   updateCheckedAt = Date.now();
   try {
-    fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
+    const cb = Date.now();
+    // raw.githubusercontent d'abord (pas de CDN intermediaire perime),
+    // repli sur version.json local si ce domaine est inaccessible.
+    fetch("https://raw.githubusercontent.com/econbarthelemy/Game-test/main/docs/version.json?cb=" + cb, { cache: "no-store" })
+      .catch(() => fetch("version.json?cb=" + cb, { cache: "no-store" }))
+      .then((r) => (r && r.ok ? r.json() : null))
       .then((data) => {
-        if (!data || !data.v || data.v === VERSION) return;
-        if (sessionStorage.getItem("maj-" + data.v)) return; // pas de boucle de reload
-        sessionStorage.setItem("maj-" + data.v, "1");
+        if (!data || !data.v) return;
+        if (data.v === VERSION) {
+          try { sessionStorage.removeItem("maj-n"); } catch (e) {}
+          return;
+        }
+        // garde-fous anti-boucle a duree limitee : 1 essai par minute,
+        // au plus 5 essais par 10 minutes (puis le SW repare le cache).
+        let tries = 0, lastT = 0;
+        try {
+          tries = +sessionStorage.getItem("maj-n") || 0;
+          lastT = +sessionStorage.getItem("maj-t") || 0;
+        } catch (e) {}
+        if (tries && Date.now() - lastT < 60000) return;
+        if (tries >= 5 && Date.now() - lastT < 600000) return;
+        try {
+          sessionStorage.setItem("maj-n", String(tries + 1));
+          sessionStorage.setItem("maj-t", String(Date.now()));
+        } catch (e) {}
         game.banner = "Nouvelle version " + data.v + " : mise \u00e0 jour\u2026";
         if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
           navigator.serviceWorker.getRegistration().then((reg) => reg && reg.update()).catch(() => {});
@@ -4625,7 +4644,15 @@ function checkUpdate() {
 }
 checkUpdate();
 if (typeof document.addEventListener === "function") {
-  document.addEventListener("visibilitychange", checkUpdate);
+  document.addEventListener("visibilitychange", () => checkUpdate());
+}
+// Le SW previent quand une copie fraiche du HTML a remplace une copie perimee
+// en cache : on revifie immediatement et on recharge si une version plus
+// recente existe (reparation automatique apres un demarrage sur copie perimee).
+if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "fresh-html") checkUpdate(true);
+  });
 }
 
 loop();
