@@ -3,7 +3,13 @@
 const TILE = 32;
 const MAP_W = 30, MAP_H = 20;
 const HUD_H = 64;
-const WIDTH = MAP_W * TILE, HEIGHT = MAP_H * TILE + HUD_H;
+// Ecran vertical (telephone en portrait) : la vue gagne en hauteur pour que le
+// jeu occupe tout l'ecran ; paysage / desktop : vue classique 960x704.
+const WIN_W = (typeof window !== "undefined" && window.innerWidth) || 960;
+const WIN_H = (typeof window !== "undefined" && window.innerHeight) || 700;
+const TALL_VIEW = WIN_H > WIN_W * 1.05;
+const WIDTH = MAP_W * TILE;
+const HEIGHT = MAP_H * TILE + HUD_H + (TALL_VIEW ? MAP_H * TILE : 0);
 
 const TITLE = "Le Mystère de la Nuit de Noël — 3, rue Coli";
 const FLOOR_NAMES = ["Rez-de-chaussée", "1er étage", "2e étage"];
@@ -362,7 +368,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v31";
+const VERSION = "v32";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1454,7 +1460,8 @@ function buildBackground(f) {
     drawRug(g, 15, 4, 2, 1, "#4a2a5a", "#caa04a");
     drawShelf(g, 16.6 * TILE, 5.4 * TILE, 20, 30, 33);
     // grand palier central : tapis, tableaux, console
-    drawRug(g, 11, 10, 7, 2, "#5a3a2a", "#caa04a");
+    drawRug(g, 11, 10, 2, 1, "#5a3a2a", "#caa04a");
+    drawRug(g, 14, 10, 4, 1, "#5a3a2a", "#caa04a");
     drawPainting(g, 12, 8, 51);
     drawPainting(g, 15, 8, 53);
     g.fillStyle = "#5d4326";
@@ -1539,20 +1546,21 @@ function updateRoom() {
   }
 }
 
-const ZOOMS = [0, 1, 1.4, 1.9]; // 0 = tout l'étage tient à l'écran
+const ZOOMS = [0, 1, 1.4, 1.9, 2.4, 3.0]; // 0 = vue adaptée à l'écran
 function zoomLabel() {
   const z = ZOOMS[game.zoom];
-  return z === 0 ? "Zoom : tout l'étage" : "Zoom x" + z + " — la caméra suit l'enquêteur";
+  return z === 0 ? "Zoom : vue adaptée à l'écran" : "Zoom x" + z + " — la caméra suit l'enquêteur";
 }
 
 function roomView() {
   // dézoom complet par défaut (tout l'étage visible) ; boutons +/− pour zoomer :
   // au-delà, la caméra suit l'enquêteur en douceur (bornée à la carte)
   const mapw = MAP_W * TILE, maph = MAP_H * TILE;
-  const z = ZOOMS[game.zoom] || 0;
+  let z = ZOOMS[game.zoom] || 0;
   if (z === 0) {
-    const s = Math.min(VIEW_W / mapw, VIEW_H / maph);
-    return { s, ox: (VIEW_W - mapw * s) / 2, oy: (VIEW_H - maph * s) / 2 };
+    // vue adaptée : sur un écran vertical on remplit la hauteur et la caméra
+    // suit l'enquêteur en largeur ; sinon vue classique (tout l'étage tient)
+    z = TALL_VIEW ? VIEW_H / maph : Math.min(VIEW_W / mapw, VIEW_H / maph);
   }
   const s = z;
   const px = game.player.x + 10, py = game.player.y + 10;

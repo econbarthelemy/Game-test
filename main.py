@@ -139,12 +139,12 @@ CLUES = {
 TABLE = (10.8 * TILE, 5 * TILE + 6)
 
 # Zoom : 0 = tout l'étage tient à l'écran ; sinon la caméra suit l'enquêteur
-ZOOMS = [0.0, 1.0, 1.4, 1.9]
+ZOOMS = [0.0, 1.0, 1.4, 1.9, 2.4, 3.0]
 
 
 def zoom_label(i):
     v = ZOOMS[i]
-    return "Zoom : tout l'étage" if v == 0 else f"Zoom x{v} — la caméra suit l'enquêteur"
+    return "Zoom : vue adaptée à l'écran" if v == 0 else f"Zoom x{v} — la caméra suit l'enquêteur"
 
 # ---- Niveau bonus « Moustache » (plateforme, esprit Mario rétro) ---------
 # Premier coup de balai sur le chat : boule de neige -> niveau de plateforme.
@@ -1069,7 +1069,8 @@ def build_background(f):
         draw_rug(bg, 15, 4, 2, 1, (74, 42, 90), (202, 160, 74))
         draw_shelf(bg, int(16.6 * TILE), int(5.4 * TILE), 20, 30, 33)
         # grand palier central
-        draw_rug(bg, 11, 10, 7, 2, (90, 58, 42), (202, 160, 74))
+        draw_rug(bg, 11, 10, 2, 1, (90, 58, 42), (202, 160, 74))
+        draw_rug(bg, 14, 10, 4, 1, (90, 58, 42), (202, 160, 74))
         draw_painting(bg, 12, 8, 51)
         draw_painting(bg, 15, 8, 53)
         pygame.draw.rect(bg, (93, 67, 38), (int(13.35 * TILE), int(8.55 * TILE), 40, 12))
@@ -1742,7 +1743,7 @@ class Game:
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
              HEIGHT // 2 + 116)
-        vs = self.font_small.render("v31", True, (106, 100, 128))
+        vs = self.font_small.render("v32", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
 
     def draw_intro(self, t):
@@ -1802,7 +1803,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v31", True, (106, 100, 128))
+        vs = self.font_small.render("v32", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),

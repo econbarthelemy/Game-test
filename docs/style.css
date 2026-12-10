@@ -33,7 +33,6 @@ html, body {
   width: 100%;
   height: auto;
   max-height: 100dvh;
-  aspect-ratio: 960 / 704;
   border-radius: 10px;
   background: #181820;
   touch-action: none;
@@ -90,7 +89,7 @@ html, body {
 #rightctl {
   position: absolute;
   right: 10px;
-  top: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 5px;

@@ -123,6 +123,19 @@ côté, guirlandes, sapin, cheminée, neige…
   l'impression de chambres inaccessibles. Éclairage plus généreux : une lampe
   par pièce, tapis/tableaux/console du palier dégagés des passages.
 
+### Ajustements de confort (v32)
+
+- **Boutons du côté droit déplacés en bas à droite** (Journal, Son, Zoom +/−) :
+  toutes les commandes sont désormais dans les deux coins inférieurs, le pouce
+  garde tout à portée.
+- **Écran de jeu agrandi en vertical** : sur un téléphone en portrait, la vue
+  devient plus haute (960×1344) et remplit l'écran — la caméra suit alors
+  l'enquêteur horizontalement. Sur écran paysage/desktop, la vue classique
+  « tout l'étage » est conservée.
+- **Zooms étendus** : 6 niveaux (vue adaptée, x1, x1.4, x1.9, x2.4, x3).
+- **Palier de l'étage** : le grand tapis ne recouvre plus l'escalier — deux
+  tapis de part et d'autre de la cage d'escalier.
+
 ### Vue d'ensemble & panneau latéral
 
 - **Tout l'étage tient à l'écran** (dézoom complet) : la maison, la cour et le
@@ -224,7 +237,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=31
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=32
 ```
 
 Sur iPhone :
@@ -238,7 +251,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=31`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=32`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
