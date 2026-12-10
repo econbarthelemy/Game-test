@@ -139,7 +139,7 @@ CLUES = {
 TABLE = (10.8 * TILE, 5 * TILE + 6)
 
 # Zoom : 0 = tout l'étage tient à l'écran ; sinon la caméra suit l'enquêteur
-ZOOMS = [0.0, 1.0, 1.4, 1.9, 2.4, 3.0, 3.8, 4.8]
+ZOOMS = [0.0, 1.4, 1.9, 2.4, 3.0, 3.8, 4.8]  # 0 = vue adaptee (le 1er "+" zoome toujours)
 
 
 def zoom_label(i):
@@ -548,7 +548,7 @@ def path_tile(surf, x, y, rng):
 
 
 def roof_tile(surf, x, y, ty, rng):
-    surf.fill(shade((58, 54, 68), 0.92 + rng.random() * 0.16), (x, y, TILE, TILE))
+    surf.fill(shade((86, 80, 100), 0.92 + rng.random() * 0.16), (x, y, TILE, TILE))
     pygame.draw.line(surf, (20, 18, 28), (x, y + 16), (x + TILE, y + 16))
     off = (ty % 2) * 16
     pygame.draw.line(surf, (20, 18, 28), (x + off, y), (x + off, y + 16))
@@ -972,10 +972,17 @@ def floor_tile(surf, f, tx, ty, rng):
             # faux 3D : le mur SE DRESSE - face sud debordant de 10 px au-dessus
             # de sa tuile (devant le toit ou la haie derriere), dalle au sommet
             wall_tile(surf, x, y, ty, rng)
-            pygame.draw.rect(surf, (90, 85, 96), (x, y - 10, TILE, 10))
-            pygame.draw.rect(surf, (33, 30, 43), (x, y - 10, TILE, 5))
-            pygame.draw.rect(surf, (108, 102, 116), (x, y - 5, TILE, 2))
-            pygame.draw.rect(surf, (52, 48, 62), (x, y - 3, TILE, 3))
+            sh = pygame.Surface((TILE, 8), pygame.SRCALPHA)
+            for i in range(8):
+                pygame.draw.line(sh, (8, 6, 16, int(140 * (1 - i / 8))), (0, i), (TILE, i))
+            surf.blit(sh, (x, y - 24))                      # ombre portee derriere
+            pygame.draw.rect(surf, (86, 80, 100), (x, y - 16, TILE, 16))  # dessus pierre
+            pygame.draw.line(surf, (30, 27, 38), (x, y - 8), (x + TILE, y - 8))
+            pygame.draw.line(surf, (30, 27, 38),
+                             (x + ((ty % 2) * 16) + 8, y - 16),
+                             (x + ((ty % 2) * 16) + 8, y - 8))
+            pygame.draw.line(surf, (128, 120, 140), (x, y - 16), (x + TILE, y - 16))  # arete
+            pygame.draw.line(surf, (38, 34, 46), (x, y - 1), (x + TILE, y - 1))       # seam
         else:
             # vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
             roof_tile(surf, x, y, ty, rng)
@@ -1019,12 +1026,12 @@ def build_background(f):
             floor_tile(bg, f, tx, ty, rng)
 
     # occlusion ambiante : ombre douce au pied des murs (profondeur)
-    ao_v = pygame.Surface((TILE, 11), pygame.SRCALPHA)
-    for i in range(11):
-        pygame.draw.line(ao_v, (8, 6, 16, int(80 * (1 - i / 11))), (0, i), (TILE, i))
-    ao_h = pygame.Surface((9, TILE), pygame.SRCALPHA)
-    for i in range(9):
-        pygame.draw.line(ao_h, (8, 6, 16, int(68 * (1 - i / 9))), (i, 0), (i, TILE))
+    ao_v = pygame.Surface((TILE, 16), pygame.SRCALPHA)
+    for i in range(16):
+        pygame.draw.line(ao_v, (8, 6, 16, int(110 * (1 - i / 16))), (0, i), (TILE, i))
+    ao_h = pygame.Surface((12, TILE), pygame.SRCALPHA)
+    for i in range(12):
+        pygame.draw.line(ao_h, (8, 6, 16, int(95 * (1 - i / 12))), (i, 0), (i, TILE))
     for ty in range(MAP_H):
         for tx in range(MAP_W):
             if is_wall_tile(f, tx, ty):
@@ -1762,7 +1769,7 @@ class Game:
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         ctxt("Touchez l'écran — ou appuyez sur E / Espace", self.font_small, (154, 148, 168),
              HEIGHT // 2 + 116)
-        vs = self.font_small.render("v35", True, (106, 100, 128))
+        vs = self.font_small.render("v36", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
 
     def draw_intro(self, t):
@@ -1822,7 +1829,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v35", True, (106, 100, 128))
+        vs = self.font_small.render("v36", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),

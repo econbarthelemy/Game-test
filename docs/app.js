@@ -368,7 +368,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v35";
+const VERSION = "v36";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -475,7 +475,7 @@ function pathTile(g, x, y, rng) {
 }
 
 function roofTile(g, x, y, tx, ty, rng) {
-  g.fillStyle = shade("#3a3644", 0.92 + rng() * 0.16);
+  g.fillStyle = shade("#565064", 0.92 + rng() * 0.16);
   g.fillRect(x, y, TILE, TILE);
   g.strokeStyle = "rgba(20,18,28,0.8)";
   g.lineWidth = 1;
@@ -1350,14 +1350,27 @@ function floorTileFor(g, f, tx, ty, rng) {
       // faux 3D : le mur SE DRESSE - la face sud deborde de 10 px au-dessus de
       // sa tuile (devant le toit ou la haie derriere) et porte sa dalle
       wallTile(g, x, y, tx, ty, rng);
-      g.fillStyle = "#5a5560";
-      g.fillRect(x, y - 10, TILE, 10);
-      g.fillStyle = "#211e2b";
-      g.fillRect(x, y - 10, TILE, 5);
-      g.fillStyle = "rgba(255,235,190,0.16)";
-      g.fillRect(x, y - 5, TILE, 2);
-      g.fillStyle = "rgba(0,0,0,0.20)";
-      g.fillRect(x, y - 3, TILE, 3);
+      // ombre portee du mur dressé sur ce qui est derriere (au-dessus de lui)
+      {
+        const sh = g.createLinearGradient(0, y - 24, 0, y - 16);
+        sh.addColorStop(0, "rgba(8,6,16,0)");
+        sh.addColorStop(1, "rgba(8,6,16,0.55)");
+        g.fillStyle = sh;
+        g.fillRect(x, y - 24, TILE, 8);
+      }
+      // dessus du mur : dalle de PIERRE CLAIRE qui deborde de 16 px
+      g.fillStyle = shade("#565064", 0.94 + rng() * 0.12);
+      g.fillRect(x, y - 16, TILE, 16);
+      g.strokeStyle = "rgba(22,19,30,0.75)";
+      g.beginPath();
+      g.moveTo(x, y - 8.5); g.lineTo(x + TILE, y - 8.5);
+      g.moveTo(x + ((ty % 2) * 16) + 8.5, y - 16);
+      g.lineTo(x + ((ty % 2) * 16) + 8.5, y - 8);
+      g.stroke();
+      g.fillStyle = "rgba(255,240,200,0.22)";  // arete tres lumineuse au sommet
+      g.fillRect(x, y - 16, TILE, 2);
+      g.fillStyle = "rgba(0,0,0,0.32)";        // seam entre dessus et face
+      g.fillRect(x, y - 2, TILE, 2);
     } else {
       // vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
       roofTile(g, x, y, tx, ty, rng);
@@ -1404,18 +1417,18 @@ function buildBackground(f) {
     for (let tx = 0; tx < MAP_W; tx++) {
       if (isWallTileF(f, tx, ty)) continue;
       if (isWallTileF(f, tx, ty - 1)) {
-        const gr = g.createLinearGradient(0, ty * TILE, 0, ty * TILE + 11);
-        gr.addColorStop(0, "rgba(8,6,16,0.34)");
+        const gr = g.createLinearGradient(0, ty * TILE, 0, ty * TILE + 16);
+        gr.addColorStop(0, "rgba(8,6,16,0.44)");
         gr.addColorStop(1, "rgba(8,6,16,0)");
         g.fillStyle = gr;
-        g.fillRect(tx * TILE, ty * TILE, TILE, 11);
+        g.fillRect(tx * TILE, ty * TILE, TILE, 16);
       }
       if (isWallTileF(f, tx - 1, ty)) {
-        const gr = g.createLinearGradient(tx * TILE, 0, tx * TILE + 9, 0);
-        gr.addColorStop(0, "rgba(8,6,16,0.28)");
+        const gr = g.createLinearGradient(tx * TILE, 0, tx * TILE + 12, 0);
+        gr.addColorStop(0, "rgba(8,6,16,0.38)");
         gr.addColorStop(1, "rgba(8,6,16,0)");
         g.fillStyle = gr;
-        g.fillRect(tx * TILE, ty * TILE, 9, TILE);
+        g.fillRect(tx * TILE, ty * TILE, 12, TILE);
       }
     }
   }
@@ -1574,7 +1587,12 @@ function updateRoom() {
   }
 }
 
-const ZOOMS = [0, 1, 1.4, 1.9, 2.4, 3.0, 3.8, 4.8]; // 0 = vue adaptée à l'écran
+// niveaux de zoom RELATIFS a la vue adaptee : le premier "+" zoome toujours
+// (en portrait la vue adaptee est deja ~x2.1 ; des niveaux absolus faisaient
+// que le premier "+" dezoomait)
+const ZBASE = TALL_VIEW ? VIEW_H / (MAP_H * TILE)
+                      : Math.min(VIEW_W / (MAP_W * TILE), VIEW_H / (MAP_H * TILE));
+const ZOOMS = [0, ZBASE * 1.4, ZBASE * 1.9, ZBASE * 2.4, ZBASE * 3.0, ZBASE * 3.8, ZBASE * 4.8];
 function zoomLabel() {
   const z = ZOOMS[game.zoom];
   return z === 0 ? "Zoom : vue adaptée à l'écran" : "Zoom x" + z + " — la caméra suit l'enquêteur";

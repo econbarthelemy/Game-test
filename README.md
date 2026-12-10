@@ -123,6 +123,19 @@ côté, guirlandes, sapin, cheminée, neige…
   l'impression de chambres inaccessibles. Éclairage plus généreux : une lampe
   par pièce, tapis/tableaux/console du palier dégagés des passages.
 
+### Faux 3D spectaculaire & zoom corrigé (v36)
+
+- **Les murs ont une vraie hauteur** : le dessus du mur (dalle de pierre
+  claire) déborde de **16 px** au-dessus de la tuile, avec **arête très
+  lumineuse au sommet**, lattes de pierre et séparation marquée avec la face
+  — le contraste face sombre / dessus clair rend le volume évident.
+- **Ombre portée** : chaque mur dressé projette une ombre sur le toit ou la
+  haie situés derrière lui ; les ombres de contact au sol sont plus profondes.
+- **Zoom corrigé** : les niveaux sont **relatifs à la vue adaptée** — le
+  premier « + » **zoome toujours** (en portrait, on part de ×2,1 et le
+  premier « + » donne ×2,9 ; en paysage, de ×1 vers ×1,4). Jusqu'à
+  ×4,8 en paysage, ×10 en portrait (très proche du personnage).
+
 ### Faux 3D renforcé : les murs se dressent (v35)
 
 - **Extrusion 3/4 visible** : la face sud des murs **déborde maintenant de
@@ -266,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=35
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=36
 ```
 
 Sur iPhone :
@@ -280,7 +293,7 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=35`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=36`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
 
 ## Vérification de la circulation (BFS)
