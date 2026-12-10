@@ -224,13 +224,13 @@ assert(G.ark.balls[0].stuck === 0 && G.ark.balls[0].vy < 0, "la balle est lancee
 const gb = G.ark.bricks.find(b => b.kind === "g");
 G.hitBrick(gb, "shot");
 assert(G.ark.drops.length === 1 && G.ark.left === 71, "brique cadeau -> un bonus tombe");
-G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 60;
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 230;
 G.updateArk();
 assert(G.ark.drops.length === 0 && G.ark.pad2T > 0, "bonus raquette double attrape (25 s)");
 // brique cadeau canon -> canon actif, puis tir
 const cb = G.ark.bricks.find(b => b.bonus === "canon");
 G.hitBrick(cb, "shot");
-G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 60;
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 230;
 G.updateArk();
 assert(G.ark.pad.gun >= 1, "bonus canon attrape");
 const nbBul = G.ark.bullets.length;
@@ -283,7 +283,7 @@ const ali = G.inv.aliens.find(a => a.bonus === "double");
 assert(G.hitAlien(ali, "test") && G.inv.left === 31 && G.inv.drops.length === 1,
        "araignee touchee -> un cadeau se détaché de la toile");
 // attraper le cadeau -> tir double
-G.inv.drops[0].x = G.inv.p.x; G.inv.drops[0].y = G.HEIGHT - 58;
+G.inv.drops[0].x = G.inv.p.x; G.inv.drops[0].y = G.HEIGHT - 228;
 G.updateInv();
 assert(G.inv.gun === 1 && G.inv.gunT > 0, "cadeau rouge attrape -> tir double 12 s");
 // tir double = 2 boules de neige
@@ -293,10 +293,10 @@ G.shootInv();
 assert(G.inv.shots.length === beforeShots + 2, "tir double : 2 boules de neige");
 // bouclier absorbe une goutte de soie, sinon un coeur en moins
 G.inv.shield = true; G.inv.shieldT = 600;
-G.inv.bombs.push({ x: G.inv.p.x, y: G.HEIGHT - 60 });
+G.inv.bombs.push({ x: G.inv.p.x, y: G.HEIGHT - 230 });
 G.updateInv();
 assert(!G.inv.shield && G.inv.hearts === 3, "bouclier absorbe la goutte de soie");
-G.inv.bombs.push({ x: G.inv.p.x, y: G.HEIGHT - 60 });
+G.inv.bombs.push({ x: G.inv.p.x, y: G.HEIGHT - 230 });
 G.updateInv();
 assert(G.inv.hearts === 2, "sans bouclier : un coeur en moins");
 // invasion : 0 coeur -> la toile recommence (32 araignees)

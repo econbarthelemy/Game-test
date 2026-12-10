@@ -25,7 +25,7 @@ const BULB_COLORS = ["#e65a5a", "#fad250", "#78dc78", "#6ea0fa"];
 // ------------------------------------------------------------- carte : murs
 // Rects de tuiles [x, y, w, h] par étage.
 const FLOOR_WALLS = [
-  [[0, 0, 30, 1], [0, 25, 30, 1], [0, 0, 1, 26], [29, 0, 1, 26], [0, 5, 30, 1], [0, 18, 30, 1], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [11, 6, 1, 3], [15, 6, 1, 11], [15, 17, 1, 1], [16, 9, 3, 1]],
+  [[0, 0, 30, 1], [0, 25, 30, 1], [0, 0, 1, 26], [29, 0, 1, 26], [0, 5, 30, 1], [0, 18, 10, 1], [12, 18, 1, 1], [15, 18, 1, 1], [18, 18, 12, 1], [1, 1, 7, 4], [20, 1, 9, 4], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [15, 6, 1, 11], [15, 17, 1, 1], [16, 9, 3, 1]],
   [[0, 0, 30, 6], [0, 18, 30, 8], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [11, 6, 1, 3], [16, 6, 1, 4], [9, 10, 10, 1], [12, 11, 1, 7], [16, 11, 1, 7]],
   [[0, 0, 30, 6], [0, 18, 30, 8], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [13, 6, 1, 6], [9, 12, 10, 1], [12, 13, 1, 5]]
 ];
@@ -41,8 +41,8 @@ const FLOOR_DOORS = [
 const FLOOR_ZONES = [
   [
     { r: [0, 0, 30, 1], name: "Rue" },
-    { r: [1, 1, 28, 4], name: "Cour" },
-    { r: [9, 6, 2, 3], name: "Boudoir" },
+    { r: [8, 1, 12, 4], name: "Cour" },
+    { r: [9, 6, 3, 3], name: "Boudoir" },
     { r: [16, 6, 3, 3], name: "Garage" },
     { r: [13, 6, 2, 3], name: "Hall" },
     { r: [12, 6, 1, 3], name: "Escalier" },
@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v45";
+const VERSION = "v46";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -888,43 +888,46 @@ function drawLampPost(g, tx, ty) {
 }
 
 function drawTableFete(g, cx, cy) {
-  g.fillStyle = "rgba(0,0,0,0.3)";
-  g.fillRect(cx - 44, cy - 12, 88, 30);
-  g.fillStyle = "#7a5230";
-  g.fillRect(cx - 46, cy - 16, 92, 30);
-  g.fillStyle = "#c22a2a";
-  g.fillRect(cx - 42, cy - 12, 84, 22);
-  g.fillStyle = "#f0ede6";
-  g.fillRect(cx - 42, cy - 12, 84, 4);
-  // dinde dorée
-  g.fillStyle = "#c88a3a";
-  g.beginPath();
-  g.ellipse(cx, cy - 4, 14, 9, 0, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#e8b25a";
-  g.beginPath();
-  g.ellipse(cx, cy - 6, 11, 6, 0, 0, Math.PI * 2);
-  g.fill();
-  // bougies
-  for (const dx of [-32, 32]) {
-    g.fillStyle = "#e8e2d2";
-    g.fillRect(cx + dx - 2, cy - 12, 4, 10);
-    g.fillStyle = "#f0a046";
-    g.fillRect(cx + dx - 1, cy - 16, 2, 4);
+  // table ovale noble : bois sombre, liseres dores, chemin de table
+  // bordeaux, chandelier a trois bougies, six chaises (3 au nord, 3 au sud)
+  g.fillStyle = "rgba(0,0,0,0.32)";
+  g.beginPath(); g.ellipse(cx + 5, cy + 10, 76, 38, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#2e2013";                          // pied central
+  g.fillRect(cx - 7, cy - 6, 14, 30);
+  g.fillStyle = "#241a10";
+  g.beginPath(); g.ellipse(cx, cy + 26, 26, 8, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#4a3018";                          // plateau ovale
+  g.beginPath(); g.ellipse(cx, cy, 75, 37, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#5d3d20";
+  g.beginPath(); g.ellipse(cx, cy - 2, 71, 33, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#caa04a";                        // liseres dores
+  g.lineWidth = 2;
+  g.beginPath(); g.ellipse(cx, cy - 1, 74, 35.5, 0, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = "#6a1f24";                          // chemin de table
+  g.fillRect(cx - 22, cy - 34, 44, 66);
+  g.fillStyle = "rgba(0,0,0,0.18)";
+  g.fillRect(cx + 14, cy - 34, 6, 66);
+  g.fillStyle = "#caa04a";                          // chandelier dore
+  g.fillRect(cx - 2, cy - 16, 4, 12);
+  g.beginPath(); g.ellipse(cx, cy - 4, 10, 3, 0, 0, Math.PI * 2); g.fill();
+  for (const [bx, by] of [[-8, -18], [0, -22], [8, -18]]) {
+    g.fillStyle = "#e8e2d2"; g.fillRect(cx + bx - 1.5, cy + by, 3, 9);
+    g.fillStyle = "#f0a046"; g.fillRect(cx + bx - 1, cy + by - 4, 2, 4);
   }
-  // assiettes
-  for (const dx of [-20, 20]) {
-    g.fillStyle = "#e8e2d2";
-    g.beginPath();
-    g.ellipse(cx + dx, cy + 4, 7, 3, 0, 0, Math.PI * 2);
-    g.fill();
+  for (const dx of [-46, 0, 46]) {                  // assiettes de porcelaine
+    g.fillStyle = "#f0ede6";
+    g.beginPath(); g.ellipse(cx + dx, cy + 16, 9, 4.5, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#caa04a"; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(cx + dx, cy + 16, 9, 4.5, 0, 0, Math.PI * 2); g.stroke();
   }
-  // chaises
-  for (const dx of [-60, 60]) {
-    g.fillStyle = "#5d4326";
-    g.fillRect(cx + dx - 6, cy - 8, 12, 20);
-    g.fillStyle = "#6e5230";
-    g.fillRect(cx + dx - 4, cy - 6, 8, 14);
+  g.fillStyle = "#3a2a16";                          // chaises bois sombre
+  for (const dx of [-44, 0, 44]) {
+    g.fillRect(cx + dx - 8, cy - 52, 16, 16);
+    g.fillStyle = "#54401f"; g.fillRect(cx + dx - 6, cy - 50, 12, 6);
+    g.fillStyle = "#3a2a16";
+    g.fillRect(cx + dx - 8, cy + 34, 16, 16);
+    g.fillStyle = "#54401f"; g.fillRect(cx + dx - 6, cy + 36, 12, 6);
+    g.fillStyle = "#3a2a16";
   }
 }
 
@@ -1362,23 +1365,30 @@ function wallFaceTile(g, f, tx, ty, rng) {
   g.fillRect(x, top - 30, TILE, 18);
 }
 
-// piano droit (Pauline, couloir cote sud pres de la cuisine)
+// piano droit noir poli contre le mur qui separe salle a manger et
+// cuisine : clavier tourne vers l'ouest, Pauline joue face au mur
 function drawPiano(g, x, y) {
-  g.fillStyle = "#241610";
-  g.fillRect(x, y, 62, 26);
-  g.fillStyle = "#3a2418";
-  g.fillRect(x + 2, y + 2, 58, 12);
-  g.fillStyle = "#1a0f0a";
-  g.fillRect(x + 2, y + 14, 58, 3);
-  g.fillStyle = "#f0ece0";                 // clavier
-  g.fillRect(x + 4, y + 17, 54, 6);
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.fillRect(x + 5, y + 6, 22, 64);
+  g.fillStyle = "#141110";                    // laque noire polie
+  g.fillRect(x, y, 22, 64);
+  g.fillStyle = "#221d1a";
+  g.fillRect(x + 2, y + 2, 18, 60);
+  g.strokeStyle = "#caa04a";                  // liseres dores
+  g.lineWidth = 1.5;
+  g.strokeRect(x + 1.5, y + 1.5, 19, 61);
+  g.beginPath(); g.moveTo(x + 1.5, y + 22); g.lineTo(x + 20.5, y + 22); g.stroke();
+  g.fillStyle = "#f0ece0";                    // clavier vertical (cote ouest)
+  g.fillRect(x + 1, y + 24, 7, 36);
   g.fillStyle = "#1a1a1a";
-  for (let k = 0; k < 9; k++) g.fillRect(x + 7 + k * 6, y + 17, 2, 4);
-  g.fillStyle = "#241610";                 // pieds
-  g.fillRect(x + 3, y + 26, 4, 5);
-  g.fillRect(x + 55, y + 26, 4, 5);
-  g.fillStyle = "#e8e2d2";                 // partition
-  g.fillRect(x + 20, y - 4, 22, 6);
+  for (let k = 0; k < 8; k++) g.fillRect(x + 1, y + 27 + k * 4.5, 7, 1.6);
+  g.fillStyle = "#caa04a";                    // pieds
+  g.fillRect(x + 2, y + 64, 4, 5);
+  g.fillRect(x + 16, y + 64, 4, 5);
+  g.fillStyle = "#e8e2d2";                    // partition
+  g.fillRect(x + 9, y - 6, 12, 9);
+  g.strokeStyle = "#8a6a2a"; g.lineWidth = 1;
+  g.strokeRect(x + 9.5, y - 5.5, 11, 8);
 }
 
 // jeu d'echecs de Jean (il joue seul contre lui-meme)
@@ -1536,24 +1546,28 @@ function drawWoodPile(g, x, y) {
 }
 
 function drawBayWindow(g, tx, ty, lit) {
-  // longue baie vitrée (façade sud) : plus grande qu'une fenêtre
-  const x = tx * TILE, y = ty * TILE;
+  // grande baie vitree de 2 tuiles (facade sud) : traversee vers la terrasse
+  const x = tx * TILE, y = ty * TILE, w = TILE * 2;
   g.fillStyle = "#4a3826";
-  g.fillRect(x + 1, y - 2, TILE - 2, TILE - 6);
+  g.fillRect(x + 1, y - 2, w - 2, TILE - 6);
   g.fillStyle = lit ? "rgba(250,222,150,0.95)" : "rgba(150,190,230,0.82)";
-  g.fillRect(x + 4, y + 1, TILE - 8, TILE - 12);
+  g.fillRect(x + 4, y + 1, w - 8, TILE - 12);
   g.strokeStyle = "rgba(30,24,16,0.8)";
+  g.lineWidth = 1.5;
   g.beginPath();
-  g.moveTo(x + TILE / 2, y + 1); g.lineTo(x + TILE / 2, y + TILE - 11);
-  g.moveTo(x + 4, y + (TILE - 10) / 2); g.lineTo(x + TILE - 4, y + (TILE - 10) / 2);
+  g.moveTo(x + w / 3, y + 1); g.lineTo(x + w / 3, y + TILE - 11);
+  g.moveTo(x + (2 * w) / 3, y + 1); g.lineTo(x + (2 * w) / 3, y + TILE - 11);
+  g.moveTo(x + 4, y + (TILE - 10) / 2); g.lineTo(x + w - 4, y + (TILE - 10) / 2);
   g.stroke();
   g.fillStyle = "rgba(255,255,255,0.28)";
   g.beginPath();
-  g.moveTo(x + 6, y + TILE - 12); g.lineTo(x + 14, y + 1);
-  g.lineTo(x + 19, y + 1); g.lineTo(x + 9, y + TILE - 12);
+  g.moveTo(x + 8, y + TILE - 12); g.lineTo(x + 20, y + 1);
+  g.lineTo(x + 27, y + 1); g.lineTo(x + 15, y + TILE - 12);
   g.closePath(); g.fill();
   g.fillStyle = "#33271a";
-  g.fillRect(x - 1, y + TILE - 8, TILE + 2, 4);
+  g.fillRect(x - 1, y + TILE - 8, w + 2, 4);
+  g.fillStyle = "#5d4326";                    // seuil de bois franchissable
+  g.fillRect(x + 3, y + TILE - 9, w - 6, 3);
 }
 
 function floorTileFor(g, f, tx, ty, rng) {
@@ -1636,12 +1650,12 @@ function buildBackground(f) {
     // allée déneigée : de la cour à la porte d'entrée
     for (const [tx, ty] of [[13, 2], [13, 3], [13, 4]]) pathTile(g, tx * TILE, ty * TILE, rng);
     // cour (entre la rue et la maison) : table de ping-pong, bois, lampadaires, sapin
-    drawPingPong(g, 24.5 * TILE, 2.8 * TILE);
-    drawWoodPile(g, 5 * TILE, 2 * TILE);
-    drawLampPost(g, 4, 3);
-    drawLampPost(g, 20, 3);
-    drawSapin(g, 27.5 * TILE, 4 * TILE, 76);
-    drawGift(g, 21 * TILE, 3 * TILE, 16, 12, "#3a5a8a", "#e65a5a");
+    drawPingPong(g, 17.2 * TILE, 2.7 * TILE);
+    drawWoodPile(g, 9.2 * TILE, 1.7 * TILE);
+    drawLampPost(g, 8, 3);
+    drawLampPost(g, 19, 3);
+    drawSapin(g, 10.2 * TILE, 4.4 * TILE, 66);
+    drawGift(g, 11.4 * TILE, 4 * TILE, 16, 12, "#3a5a8a", "#e65a5a");
     // terrasse + jardin (sud) : étang, arbustes sous la neige, sapins, bonhomme de neige
     drawPond(g, 4 * TILE + 16, 22 * TILE + 16);
     drawSapin(g, 2.5 * TILE, 23 * TILE, 70);
@@ -1685,14 +1699,14 @@ function buildBackground(f) {
     g.fillRect(13.2 * TILE, 8.3 * TILE, 24, 10);
     drawWreath(gf, 13, 5);
     // salle à manger : table + chaises, sapin, cheminée (fond ouest)
-    drawTableFete(g, 12.2 * TILE, 12.8 * TILE);
-    drawSapin(g, 10.6 * TILE, 12.4 * TILE, 92);
-    drawGift(g, 9.6 * TILE, 12.9 * TILE, 14, 10, "#be78e6", "#fad250");
+    drawTableFete(g, 12.5 * TILE, 13.7 * TILE);
+    drawSapin(g, 9.6 * TILE, 9.9 * TILE, 88);
+    drawGift(g, 11.2 * TILE, 10.5 * TILE, 14, 10, "#be78e6", "#fad250");
     drawFireplace(g);
-    drawChess(g, 10.4 * TILE, 14.4 * TILE);   // Jean joue aux échecs seul (près du feu)
-    // piano de Pauline le long du mur est, embrasure de la cuisine derrière
-    drawPiano(g, 13.05 * TILE, 11.15 * TILE);
-    drawPainting(gf, 11, 8, 43);
+    drawChess(g, 10.4 * TILE, 15.7 * TILE);   // Jean joue aux échecs seul (près du feu)
+    // piano de Pauline contre le mur qui separe salle a manger et cuisine
+    drawPiano(g, 14.3 * TILE, 10.6 * TILE);
+    drawPainting(gf, 11, 5, 43);
     // cuisine : cuisinière + marmite, plan de travail, table
     drawStove(g, 16.3 * TILE, 10.4 * TILE);
     drawCounter(g, 16.3 * TILE, 12.4 * TILE, 52, 20);
@@ -1702,8 +1716,8 @@ function buildBackground(f) {
     g.fillRect(17.3 * TILE, 15.2 * TILE, 18, 12);
     // les 3 longues baies vitrées du sud (2 SAM + 1 cuisine), couche FACES
     drawBayWindow(gf, 10, 18, true);
-    drawBayWindow(gf, 12, 18, false);
-    drawBayWindow(gf, 17, 18, true);
+    drawBayWindow(gf, 13, 18, false);
+    drawBayWindow(gf, 16, 18, true);
   } else if (f === 1) {
     // --- 1er étage : 4 chambres + bibliothèque autour du palier ---
     // Chambre 2 (nord-ouest, Agathe)
@@ -2564,14 +2578,14 @@ function drawTitle(t) {
   g.save();
   g.shadowColor = "rgba(250,210,80,0.65)";
   g.shadowBlur = 24;
-  g.font = "bold 72px Georgia, 'Times New Roman', serif";
+  g.font = "bold 80px Georgia, 'Times New Roman', serif";
   g.fillStyle = "#fad250";
-  g.fillText("Le Mystère", WIDTH / 2, HEIGHT / 2 - 152);
-  g.fillText("de la Nuit de Noël", WIDTH / 2, HEIGHT / 2 - 76);
+  g.fillText("Le Mystère", WIDTH / 2, HEIGHT / 2 - 176);
+  g.fillText("de la Nuit de Noël", WIDTH / 2, HEIGHT / 2 - 88);
   g.restore();
-  g.font = "bold 36px Georgia, serif";
+  g.font = "bold 40px Georgia, serif";
   g.fillStyle = "#f0e8d8";
-  g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 26);
+  g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 30);
   // bouton JOUER
   const glow = 0.75 + 0.25 * Math.sin(t / 300);
   g.fillStyle = "#2e5a34";
@@ -2582,10 +2596,10 @@ function drawTitle(t) {
   g.font = "bold 42px Georgia, serif";
   g.fillStyle = "#ffffff";
   g.fillText("JOUER", WIDTH / 2, HEIGHT / 2 + 60);
-  g.font = "italic 28px Georgia, serif";
+  g.font = "italic 32px Georgia, serif";
   g.fillStyle = "#7ac8f0";
-  g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 140);
-  g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 180);
+  g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 146);
+  g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 196);
   titleCritters(g, t);
   g.font = "bold 22px ui-monospace, Menlo, monospace";
   g.fillStyle = "#8a84a0";
@@ -3310,7 +3324,7 @@ function initPlat() {
   plat.p = { x: 2 * 32, y: 13 * 32 - 28, w: 20, h: 28, vx: 0, vy: 0, onGround: false, face: 1 };
   plat.cats = PLAT.cats.map(c => ({ hx: c[0], range: c[2], x: c[0] * 32 + 4, y: c[1] * 32 + 14, dir: -1, dead: false }));
   plat.gifts = PLAT.gifts.map(g => ({ tx: g[0], ty: g[1], got: false }));
-  plat.cam = 0; plat.camY = (PLAT.H - HEIGHT / 2.2 / 32) * 32; plat.hearts = 3; plat.got = 0; plat.invulnT = 0;
+  plat.cam = 0; plat.camY = Math.max(0, PLAT.H * 32 - MG_BOTTOM / MG_PS); plat.hearts = 3; plat.got = 0; plat.invulnT = 0;
   plat.safeX = plat.p.x; plat.safeY = plat.p.y;
   game.banner = "Ecrasez les petits chats, attrapez les cadeaux, atteignez l'etoile !";
   setMusic("plat");
@@ -3401,7 +3415,7 @@ function updatePlat() {
   if (Math.abs((p.x + 10) - (sx * 32 + 16)) < 34 && Math.abs((p.y + 14) - (sy * 32 + 16)) < 52) {
     game.state = "platwin"; plat.winT = 0; sfxFanfare();
   }
-  const vw2 = VIEW_W / 2.2, vh2 = HEIGHT / 2.2;
+  const vw2 = VIEW_W / MG_PS, vh2 = MG_BOTTOM / MG_PS;
   plat.cam = Math.max(0, Math.min(p.x + 10 - vw2 * 0.42, PLAT.W * 32 - vw2));
   const tyCam = Math.max(0, Math.min(p.y + 14 - vh2 * 0.65, PLAT.H * 32 - vh2));
   plat.camY += (tyCam - plat.camY) * 0.12;
@@ -3431,7 +3445,7 @@ function platHeart(g, x, y, s, full) {
 }
 function drawPlat(t) {
   const g = ctx;
-  const LVL_Y = HEIGHT - PLAT.H * 32;
+  const LVL_Y = MG_BOTTOM - PLAT.H * 32;
   if (game.state === "platintro") {
     // transition surprise : boule de neige qui avale l'ecran
     g.fillStyle = "#0b0912"; g.fillRect(0, 0, WIDTH, HEIGHT);
@@ -3477,7 +3491,7 @@ function drawPlat(t) {
   g.fillStyle = "#252c58";
   g.beginPath(); g.arc(WIDTH - 124, 70, 30, 0, Math.PI * 2); g.fill();
 
-  const PS = 2.2, vw = VIEW_W / PS, vh = HEIGHT / PS;
+  const PS = MG_PS, vw = VIEW_W / PS, vh = MG_BOTTOM / PS;
   const cam = Math.max(0, Math.min(plat.cam, PLAT.W * 32 - vw));
   const camY = Math.max(0, Math.min(plat.camY, PLAT.H * 32 - vh));
   g.save();
@@ -3654,7 +3668,7 @@ function initArk() {
   setMusic("ark");
 }
 function stickArkBall() {
-  ark.balls = [{ x: ark.pad.x, y: HEIGHT - 60 - 10, vx: 0, vy: 0, stuck: 90 }];
+  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 60 - 10, vx: 0, vy: 0, stuck: 90 }];
 }
 function shootArk() {
   const st = ark.balls.find(b => b.stuck > 0);
@@ -3665,7 +3679,7 @@ function shootArk() {
   }
   if (ark.pad.gun > 0 && ark.pad.cool <= 0) {
     ark.pad.cool = 16;
-    const py = HEIGHT - 60 - 16;
+    const py = MG_BOTTOM - 60 - 16;
     if (ark.pad.gun === 1) ark.bullets.push({ x: ark.pad.x, y: py });
     else {
       ark.bullets.push({ x: ark.pad.x - 14, y: py });
@@ -3724,7 +3738,7 @@ function updateArk() {
   // balles
   for (const b of ark.balls.slice()) {
     if (b.stuck > 0) {
-      b.x = pad.x; b.y = HEIGHT - 60 - 10;
+      b.x = pad.x; b.y = MG_BOTTOM - 60 - 10;
       b.stuck--;
       if (b.stuck === 0) { b.vx = 2.4; b.vy = -5.0; }
       continue;
@@ -3734,11 +3748,11 @@ function updateArk() {
     if (b.x > WIDTH - 8 - R) { b.x = WIDTH - 8 - R; b.vx = -Math.abs(b.vx); }
     if (b.y < 70 + R) { b.y = 70 + R; b.vy = Math.abs(b.vy); }
     // rebond raquette : l'angle depend du point d'impact
-    if (b.vy > 0 && b.y + R >= HEIGHT - 60 && b.y + R <= HEIGHT - 60 + 16 &&
+    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 60 && b.y + R <= MG_BOTTOM - 60 + 16 &&
         Math.abs(b.x - pad.x) <= pad.w / 2 + R) {
       const a = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w / 2))) * Math.PI / 3;
       b.vx = 5.5 * Math.sin(a); b.vy = -5.5 * Math.cos(a);
-      b.y = HEIGHT - 60 - R;
+      b.y = MG_BOTTOM - 60 - R;
     }
     // briques : penetration minimale (AABB)
     for (const br of ark.bricks) {
@@ -3751,7 +3765,7 @@ function updateArk() {
       break;
     }
   }
-  ark.balls = ark.balls.filter(b => b.y <= HEIGHT + 20);
+  ark.balls = ark.balls.filter(b => b.y <= MG_BOTTOM + 20);
   // tirs du canon
   for (const bl of ark.bullets.slice()) {
     bl.y -= 9;
@@ -3767,8 +3781,8 @@ function updateArk() {
   // cadeaux qui tombent -> attrapes par la raquette
   for (const d of ark.drops.slice()) {
     d.y += 2.4;
-    if (d.y > HEIGHT + 20) { ark.drops.splice(ark.drops.indexOf(d), 1); continue; }
-    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (HEIGHT - 60)) < 18) {
+    if (d.y > MG_BOTTOM + 20) { ark.drops.splice(ark.drops.indexOf(d), 1); continue; }
+    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 60)) < 18) {
       if (d.bonus === "canon") pad.gun = Math.max(pad.gun, 1);
       else if (d.bonus === "canon2") pad.gun = 2;
       else if (d.bonus === "pad2") ark.pad2T = 1500;
@@ -3893,7 +3907,7 @@ function drawArk(t) {
     }
   }
   // raquette-tra\u00eeneau + canon(s)
-  const pad = ark.pad, pyPad = HEIGHT - 60;
+  const pad = ark.pad, pyPad = MG_BOTTOM - 60;
   g.fillStyle = "#b03028";
   g.fillRect(pad.x - pad.w / 2, pyPad, pad.w, 14);
   g.fillStyle = "#fad250";
@@ -3973,9 +3987,13 @@ function drawArk(t) {
 // rouge = tir double, or = tir triple, bleu = bouclier. L'indice est pour
 // l'enqu\u00eate.
 
+// bas de l'ecran de jeu des mini-jeux : remonte au-dessus des fleches
+const MG_BOTTOM = HEIGHT - 170;
+const MG_PS = Math.min(2.2, MG_BOTTOM / (PLAT.H * 32));
+
 const INV = {
   ROWS: 4, COLS: 8, CW: 56, CH: 34, GX: 8, GY: 14, TOP: 110, LEFT: 228,
-  LINE: HEIGHT - 170,
+  LINE: MG_BOTTOM - 170,
 };
 const INV_BONUS = { "0,2": "double", "0,5": "triple", "1,4": "shield" };
 const inv = {
@@ -4015,7 +4033,7 @@ function shootInv() {
   if (inv.cool > 0) return;
   inv.cool = 18;
   sfxLaser();
-  const py = HEIGHT - 78;
+  const py = MG_BOTTOM - 78;
   if (inv.gun === 0) {
     inv.shots.push({ x: inv.p.x, y: py, vx: 0 });
   } else if (inv.gun === 1) {
@@ -4094,10 +4112,10 @@ function updateInv() {
     }
   }
   // gouttes de soie -> bunkers de neige / bonhomme de neige
-  const BY = HEIGHT - 140;
+  const BY = MG_BOTTOM - 140;
   for (const b of inv.bombs.slice()) {
     b.y += 3.2 + (1 - inv.left / (INV.ROWS * INV.COLS));
-    if (b.y > HEIGHT + 10) { inv.bombs.splice(inv.bombs.indexOf(b), 1); continue; }
+    if (b.y > MG_BOTTOM + 10) { inv.bombs.splice(inv.bombs.indexOf(b), 1); continue; }
     let blocked = false;
     for (const bk of inv.bunkers) {
       if (bk.hp <= 0) continue;
@@ -4108,7 +4126,7 @@ function updateInv() {
     }
     if (blocked) { inv.bombs.splice(inv.bombs.indexOf(b), 1); continue; }
     if (inv.hurtT <= 0 && Math.abs(b.x - inv.p.x) < inv.p.w / 2 + 6 &&
-        b.y > HEIGHT - 92 && b.y < HEIGHT - 40) {
+        b.y > MG_BOTTOM - 92 && b.y < MG_BOTTOM - 40) {
       if (inv.shield) { inv.shield = false; inv.shieldT = 0; }
       else hitPlayer();
       inv.bombs.splice(inv.bombs.indexOf(b), 1);
@@ -4117,8 +4135,8 @@ function updateInv() {
   // cadeaux qui tombent -> attrapes par le bonhomme de neige
   for (const d of inv.drops.slice()) {
     d.y += 2.2;
-    if (d.y > HEIGHT + 20) { inv.drops.splice(inv.drops.indexOf(d), 1); continue; }
-    if (Math.abs(d.x - inv.p.x) < inv.p.w / 2 + 14 && Math.abs(d.y - (HEIGHT - 58)) < 22) {
+    if (d.y > MG_BOTTOM + 20) { inv.drops.splice(inv.drops.indexOf(d), 1); continue; }
+    if (Math.abs(d.x - inv.p.x) < inv.p.w / 2 + 14 && Math.abs(d.y - (MG_BOTTOM - 58)) < 22) {
       if (d.kind === "double") { inv.gun = 1; inv.gunT = 720; }
       else if (d.kind === "triple") { inv.gun = 2; inv.gunT = 720; }
       else if (d.kind === "shield") { inv.shield = true; inv.shieldT = 720; }
@@ -4256,7 +4274,7 @@ function drawInv(t) {
     g.beginPath(); g.arc(b.x, b.y, 4, 0, Math.PI * 2); g.fill();
   }
   // bunkers de neige
-  const BY = HEIGHT - 140;
+  const BY = MG_BOTTOM - 140;
   for (const bk of inv.bunkers) {
     if (bk.hp <= 0) continue;
     const w = 20 + bk.hp * 5, h = 8 + bk.hp * 2.2;
@@ -4287,7 +4305,7 @@ function drawInv(t) {
     g.fillRect(d.x - 10, d.y - 2, 20, 4);
   }
   // bonhomme de neige lanceur
-  const px2 = inv.p.x, py2 = HEIGHT - 58;
+  const px2 = inv.p.x, py2 = MG_BOTTOM - 58;
   if (!(inv.hurtT > 0 && Math.floor(t / 90) % 2)) {
     g.fillStyle = "#8a8578";
     g.fillRect(px2 - 4, py2 - 48, 8, 16);

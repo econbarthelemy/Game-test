@@ -279,14 +279,13 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v45/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v46/index.html
 
-Lien canonical (si le dossier v45 n'existe pas encore pour une version plus
+Lien canonical (si le dossier v46 n'existe pas encore pour une version plus
 recente) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=45
-```
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=46
 ```
 
 Sur iPhone :
@@ -301,10 +300,35 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v45/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v46/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v46 : maison raffinee + mises a jour automatiques renforcees
+
+- **Cour** reduite a l'empreinte de la maison (les mitoyens occupent le
+  reste jusqu'a la rue) : table de ping-pong, tas de bois, lampadaires et
+  sapin repositionnes dans la cour.
+- **Boudoir** elargi est-ouest (la cloison avec l'escalier est retiree).
+- **Piano** de Pauline pivote contre le mur qui separe la salle a manger
+  et la cuisine : laque noire polie, liseres dores, clavier vers l'ouest.
+- **Table de salle a manger ovale et grande** : bois sombre, liseres dores,
+  chemin de table bordeaux, chandelier a trois bougies, six chaises (3+3) ;
+  sapin, cadeau et echecs repositionnes pour ne rien chevaucher.
+- **Mobilier bourgeois** : bois sombre et liseres dorures partout.
+- **Trois grandes baies vitrees traversables** (2 tuiles chacune, cote sud) :
+  on passe de la salle a manger et de la cuisine a la terrasse et au jardin.
+- **Ecran-titre** : titre agrandi (80 px web / 70 px pygame), lignes plus
+  espacees, sous-titre et accroche agrandis.
+- **Mini-jeux** : le bas de l'ecran de jeu est remonte au-dessus des fleches
+  tactiles (MG_BOTTOM) pour une meilleure jouabilite.
+- **Bootstrap anti-blocage** : la page verifie la derniere version publiee
+  et redirige d'elle-meme vers le dossier versionne courant (`/docs/v46/`,
+  puis `/docs/v47/`...). L'ancien dossier `v45/` redirige aussi vers la
+  derniere version.
+
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v46/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 
@@ -314,7 +338,7 @@ avec un paramètre d'URL unique). Une page bloquée sur ces chemins ne peut
 plus recevoir aucune mise à jour.
 
 Solution : chaque version dispose d'un **dossier versionné** jamais mis en
-cache (`docs/v45/` : index.html, app.js, style.css, sw.js, manifest,
+cache (`docs/v46/` : index.html, app.js, style.css, sw.js, manifest,
 version.json). Ses chemins étant neufs, même un vieux service worker les
 rapatrie frais. Le SW télécharge désormais sa copie fraîche depuis
 raw.githubusercontent.com en suivant le chemin de la page (canonical ou

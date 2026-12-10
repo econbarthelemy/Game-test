@@ -42,7 +42,7 @@ BULB_COLORS = [(230, 90, 90), (250, 210, 80), (120, 220, 120), (110, 160, 250)]
 # ------------------------------------------------------------------ carte (3 étages)
 # Rects de tuiles (x, y, w, h) par étage.
 FLOOR_WALLS = [
-    [(0, 0, 30, 1), (0, 25, 30, 1), (0, 0, 1, 26), (29, 0, 1, 26), (0, 5, 30, 1), (0, 18, 30, 1), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (11, 6, 1, 3), (15, 6, 1, 11), (15, 17, 1, 1), (16, 9, 3, 1)],
+    [(0, 0, 30, 1), (0, 25, 30, 1), (0, 0, 1, 26), (29, 0, 1, 26), (0, 5, 30, 1), (0, 18, 10, 1), (12, 18, 1, 1), (15, 18, 1, 1), (18, 18, 12, 1), (1, 1, 7, 4), (20, 1, 9, 4), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (15, 6, 1, 11), (15, 17, 1, 1), (16, 9, 3, 1)],
     [(0, 0, 30, 6), (0, 18, 30, 8), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (11, 6, 1, 3), (16, 6, 1, 4), (9, 10, 10, 1), (12, 11, 1, 7), (16, 11, 1, 7)],
     [(0, 0, 30, 6), (0, 18, 30, 8), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (13, 6, 1, 6), (9, 12, 10, 1), (12, 13, 1, 5)],
 ]
@@ -54,7 +54,7 @@ FLOOR_DOORS = [
 ]
 
 FLOOR_ZONES = [
-    [((0, 0, 30, 1), "Rue"), ((1, 1, 28, 4), "Cour"), ((9, 6, 2, 3), "Boudoir"), ((16, 6, 3, 3), "Garage"), ((13, 6, 2, 3), "Hall"), ((12, 6, 1, 3), "Escalier"), ((9, 9, 6, 9), "Salle à manger"), ((16, 10, 3, 8), "Cuisine"), ((1, 19, 28, 2), "Terrasse"), ((1, 21, 28, 4), "Jardin")],
+    [((0, 0, 30, 1), "Rue"), ((8, 1, 12, 4), "Cour"), ((9, 6, 3, 3), "Boudoir"), ((16, 6, 3, 3), "Garage"), ((13, 6, 2, 3), "Hall"), ((12, 6, 1, 3), "Escalier"), ((9, 9, 6, 9), "Salle à manger"), ((16, 10, 3, 8), "Cuisine"), ((1, 19, 28, 2), "Terrasse"), ((1, 21, 28, 4), "Jardin")],
     [((9, 6, 2, 4), "Chambre 2"), ((11, 6, 5, 4), "Palier"), ((17, 6, 2, 4), "Chambre 1"), ((9, 11, 3, 7), "Chambre 4"), ((13, 11, 3, 7), "Bibliothèque"), ((17, 11, 2, 7), "Chambre 3"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 8), "Toit")],
     [((9, 6, 4, 6), "Grenier"), ((14, 6, 5, 6), "Salle de jeux"), ((9, 13, 3, 5), "Salle de bain"), ((13, 13, 6, 5), "Chambre 5"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 8), "Toit")],
 ]
@@ -161,7 +161,9 @@ PLAT = {
 }
 
 
-PLAT_S = 2.2  # gros plan sur l'action (moins de ciel)
+# bas de l'ecran de jeu des mini-jeux : remonte au-dessus des fleches
+MG_BOTTOM = HEIGHT - 170
+PLAT_S = min(2.2, MG_BOTTOM / (PLAT["H"] * 32))  # gros plan sur l'action
 
 # Niveau bonus "souris" (arkanoid) : 72 briques, 5 cadeaux, 8 explosives.
 ARK = {"COLS": 12, "ROWS": 6, "BW": 74, "BH": 26, "GAP": 2, "TOP": 96, "LEFT": 25}
@@ -710,17 +712,28 @@ def draw_lantern_post(surf, tx, ty):
 
 
 def draw_table_fete(surf, cx, cy):
-    pygame.draw.rect(surf, (0, 0, 0), (cx - 40, cy - 6, 88, 30))
-    pygame.draw.rect(surf, (122, 82, 48), (cx - 46, cy - 16, 92, 30))
-    pygame.draw.rect(surf, (194, 42, 42), (cx - 42, cy - 12, 84, 22))
-    pygame.draw.rect(surf, (240, 237, 230), (cx - 42, cy - 12, 84, 4))
-    pygame.draw.ellipse(surf, (200, 138, 58), (cx - 14, cy - 13, 28, 18))
-    pygame.draw.ellipse(surf, (232, 178, 90), (cx - 11, cy - 12, 22, 12))
-    for dx in (-32, 32):
-        pygame.draw.rect(surf, (232, 226, 210), (cx + dx - 2, cy - 12, 4, 10))
-        pygame.draw.rect(surf, (240, 160, 70), (cx + dx - 1, cy - 16, 2, 4))
-    for dx in (-60, 60):
-        pygame.draw.rect(surf, (93, 67, 38), (cx + dx - 6, cy - 8, 12, 20))
+    """Table ovale noble : bois sombre, liseres dores, chandelier, 6 chaises."""
+    pygame.draw.ellipse(surf, (0, 0, 0), (cx - 71, cy - 28, 162, 78))      # ombre
+    pygame.draw.rect(surf, (46, 32, 19), (cx - 7, cy - 6, 14, 30))         # pied
+    pygame.draw.ellipse(surf, (36, 26, 16), (cx - 26, cy + 18, 52, 16))
+    pygame.draw.ellipse(surf, (74, 48, 24), (cx - 75, cy - 37, 150, 74))   # plateau
+    pygame.draw.ellipse(surf, (93, 61, 32), (cx - 71, cy - 39, 142, 66))
+    pygame.draw.ellipse(surf, (202, 160, 74), (cx - 74, cy - 36, 148, 72), 2)
+    pygame.draw.rect(surf, (106, 31, 36), (cx - 22, cy - 34, 44, 66))      # chemin
+    pygame.draw.rect(surf, (84, 24, 28), (cx + 14, cy - 34, 6, 66))
+    pygame.draw.rect(surf, (202, 160, 74), (cx - 2, cy - 16, 4, 12))       # chandelier
+    pygame.draw.ellipse(surf, (202, 160, 74), (cx - 10, cy - 7, 20, 6))
+    for bx, by in ((-8, -18), (0, -22), (8, -18)):
+        pygame.draw.rect(surf, (232, 226, 210), (cx + bx - 1, cy + by, 3, 9))
+        pygame.draw.rect(surf, (240, 160, 70), (cx + bx - 1, cy + by - 4, 2, 4))
+    for dx in (-46, 0, 46):                                                # assiettes
+        pygame.draw.ellipse(surf, (240, 237, 230), (cx + dx - 9, cy + 11, 18, 9))
+        pygame.draw.ellipse(surf, (202, 160, 74), (cx + dx - 9, cy + 11, 18, 9), 1)
+    for dx in (-44, 0, 44):                                                # chaises
+        pygame.draw.rect(surf, (58, 42, 22), (cx + dx - 8, cy - 52, 16, 16))
+        pygame.draw.rect(surf, (84, 64, 31), (cx + dx - 6, cy - 50, 12, 6))
+        pygame.draw.rect(surf, (58, 42, 22), (cx + dx - 8, cy + 34, 16, 16))
+        pygame.draw.rect(surf, (84, 64, 31), (cx + dx - 6, cy + 36, 12, 6))
 
 
 def draw_stove(surf, x, y):
@@ -969,16 +982,19 @@ def wall_face_tile(surf, f, tx, ty, rng):
 
 
 def draw_piano(surf, x, y):
-    """Piano droit (Pauline, couloir cote sud pres de la cuisine)."""
-    pygame.draw.rect(surf, (36, 22, 16), (x, y, 62, 26))
-    pygame.draw.rect(surf, (58, 36, 24), (x + 2, y + 2, 58, 12))
-    pygame.draw.rect(surf, (26, 15, 10), (x + 2, y + 14, 58, 3))
-    pygame.draw.rect(surf, (240, 236, 224), (x + 4, y + 17, 54, 6))  # clavier
-    for k in range(9):
-        pygame.draw.rect(surf, (26, 26, 26), (x + 7 + k * 6, y + 17, 2, 4))
-    pygame.draw.rect(surf, (36, 22, 16), (x + 3, y + 26, 4, 5))      # pieds
-    pygame.draw.rect(surf, (36, 22, 16), (x + 55, y + 26, 4, 5))
-    pygame.draw.rect(surf, (232, 226, 210), (x + 20, y - 4, 22, 6))  # partition
+    """Piano droit noir poli contre le mur x15 (clavier vers l'ouest)."""
+    pygame.draw.rect(surf, (0, 0, 0), (x + 5, y + 6, 22, 64))           # ombre
+    pygame.draw.rect(surf, (20, 17, 16), (x, y, 22, 64))                # laque noire
+    pygame.draw.rect(surf, (34, 29, 26), (x + 2, y + 2, 18, 60))
+    pygame.draw.rect(surf, (202, 160, 74), (x + 1, y + 1, 20, 62), 1)   # liseres dores
+    pygame.draw.line(surf, (202, 160, 74), (x + 1, y + 22), (x + 21, y + 22), 1)
+    pygame.draw.rect(surf, (240, 236, 224), (x + 1, y + 24, 7, 36))     # clavier vertical
+    for k in range(8):
+        pygame.draw.rect(surf, (26, 26, 26), (x + 1, y + 27 + int(k * 4.5), 7, 2))
+    pygame.draw.rect(surf, (202, 160, 74), (x + 2, y + 64, 4, 5))       # pieds
+    pygame.draw.rect(surf, (202, 160, 74), (x + 16, y + 64, 4, 5))
+    pygame.draw.rect(surf, (232, 226, 210), (x + 9, y - 6, 12, 9))      # partition
+    pygame.draw.rect(surf, (138, 106, 42), (x + 9, y - 6, 12, 9), 1)
 
 
 def draw_chess(surf, x, y):
@@ -1100,17 +1116,20 @@ def draw_wood_pile(surf, x, y):
 
 
 def draw_bay_window(surf, tx, ty, lit):
-    """Longue baie vitrée (façade sud) : plus grande qu'une fenêtre."""
+    """Grande baie vitree de 2 tuiles (facade sud) : traversee vers la terrasse."""
     x, y = tx * TILE, ty * TILE
-    pygame.draw.rect(surf, (74, 56, 38), (x + 1, y - 2, TILE - 2, TILE - 6))
+    w = TILE * 2
+    pygame.draw.rect(surf, (74, 56, 38), (x + 1, y - 2, w - 2, TILE - 6))
     pygame.draw.rect(surf, (250, 222, 150) if lit else (150, 190, 230),
-                     (x + 4, y + 1, TILE - 8, TILE - 12))
-    pygame.draw.line(surf, (30, 24, 16), (x + TILE // 2, y + 1), (x + TILE // 2, y + TILE - 11), 2)
+                     (x + 4, y + 1, w - 8, TILE - 12))
+    pygame.draw.line(surf, (30, 24, 16), (x + w // 3, y + 1), (x + w // 3, y + TILE - 11), 2)
+    pygame.draw.line(surf, (30, 24, 16), (x + 2 * w // 3, y + 1), (x + 2 * w // 3, y + TILE - 11), 2)
     pygame.draw.line(surf, (30, 24, 16), (x + 4, y + (TILE - 10) // 2),
-                     (x + TILE - 4, y + (TILE - 10) // 2), 2)
-    pygame.draw.polygon(surf, (200, 220, 240), [(x + 6, y + TILE - 12), (x + 14, y + 1),
-                                                (x + 18, y + 1), (x + 10, y + TILE - 12)])
-    pygame.draw.rect(surf, (51, 39, 26), (x - 1, y + TILE - 8, TILE + 2, 4))
+                     (x + w - 4, y + (TILE - 10) // 2), 2)
+    pygame.draw.polygon(surf, (200, 220, 240), [(x + 8, y + TILE - 12), (x + 20, y + 1),
+                                                (x + 27, y + 1), (x + 15, y + TILE - 12)])
+    pygame.draw.rect(surf, (51, 39, 26), (x - 1, y + TILE - 8, w + 2, 4))
+    pygame.draw.rect(surf, (93, 67, 38), (x + 3, y + TILE - 9, w - 6, 3))  # seuil
 
 
 def floor_tile(surf, f, tx, ty, rng):
@@ -1203,12 +1222,12 @@ def build_background(f):
         for tx, ty in ((13, 2), (13, 3), (13, 4)):
             path_tile(bg, tx * TILE, ty * TILE, rng)
         # cour (entre la rue et la maison) : ping-pong, bois, lampadaires, sapin
-        draw_ping_pong(bg, int(24.5 * TILE), int(2.8 * TILE))
-        draw_wood_pile(bg, 5 * TILE, 2 * TILE)
-        draw_lantern_post(bg, 4, 3)
-        draw_lantern_post(bg, 20, 3)
-        draw_sapin(bg, int(27.5 * TILE), 4 * TILE, 76)
-        draw_gift(bg, 21 * TILE, 3 * TILE, 16, 12, (58, 90, 138), (230, 90, 90))
+        draw_ping_pong(bg, int(17.2 * TILE), int(2.7 * TILE))
+        draw_wood_pile(bg, int(9.2 * TILE), int(1.7 * TILE))
+        draw_lantern_post(bg, 8, 3)
+        draw_lantern_post(bg, 19, 3)
+        draw_sapin(bg, int(10.2 * TILE), int(4.4 * TILE), 66)
+        draw_gift(bg, int(11.4 * TILE), 4 * TILE, 16, 12, (58, 90, 138), (230, 90, 90))
         # terrasse + jardin (sud) : étang, arbustes sous la neige, sapins, bonhomme
         draw_pond(bg, 4 * TILE + 16, 22 * TILE + 16)
         draw_sapin(bg, int(2.5 * TILE), 23 * TILE, 70)
@@ -1247,13 +1266,13 @@ def build_background(f):
         pygame.draw.rect(bg, (93, 67, 38), (int(13.2 * TILE), int(8.3 * TILE), 24, 10))
         draw_wreath(bf, 13, 5)
         # salle à manger : table + chaises, sapin, cheminée (fond ouest)
-        draw_table_fete(bg, int(12.2 * TILE), int(12.8 * TILE))
-        draw_sapin(bg, int(10.6 * TILE), int(12.4 * TILE), 92)
-        draw_gift(bg, int(9.6 * TILE), int(12.9 * TILE), 14, 10, (190, 120, 230), (250, 210, 80))
+        draw_table_fete(bg, int(12.5 * TILE), int(13.7 * TILE))
+        draw_sapin(bg, int(9.6 * TILE), int(9.9 * TILE), 88)
+        draw_gift(bg, int(11.2 * TILE), int(10.5 * TILE), 14, 10, (190, 120, 230), (250, 210, 80))
         draw_fireplace(bg)
-        draw_chess(bg, int(10.4 * TILE), int(14.4 * TILE))    # Jean joue aux échecs seul
-        draw_piano(bg, int(13.05 * TILE), int(11.15 * TILE))  # piano le long du mur est
-        draw_painting(bf, 11, 8, 43)
+        draw_chess(bg, int(10.4 * TILE), int(15.7 * TILE))    # Jean joue aux échecs seul
+        draw_piano(bg, int(14.3 * TILE), int(10.6 * TILE))  # piano contre le mur x15
+        draw_painting(bf, 11, 5, 43)
         # cuisine : cuisinière + marmite, plan de travail, table
         draw_stove(bg, int(16.3 * TILE), int(10.4 * TILE))
         draw_counter(bg, int(16.3 * TILE), int(12.4 * TILE), 52, 20)
@@ -1261,8 +1280,8 @@ def build_background(f):
         pygame.draw.rect(bg, (200, 168, 106), (int(17.3 * TILE), int(15.2 * TILE), 18, 12))
         # les 3 longues baies vitrées du sud (couche FACES)
         draw_bay_window(bf, 10, 18, True)
-        draw_bay_window(bf, 12, 18, False)
-        draw_bay_window(bf, 17, 18, True)
+        draw_bay_window(bf, 13, 18, False)
+        draw_bay_window(bf, 16, 18, True)
     elif f == 1:
         # --- 1er étage : 4 chambres + bibliothèque autour du palier ---
         # Chambre 2 (nord-ouest, Agathe)
@@ -1997,29 +2016,29 @@ class Game:
 
         # titre sur deux lignes pour ne jamais depasser l'ecran
         if self._title_big is None:
-            self._title_big = pygame.font.SysFont("georgia", 64, bold=True)
-        for line, ytop in (("Le Mystère", HEIGHT // 2 - 226), ("de la Nuit de Noël", HEIGHT // 2 - 150)):
+            self._title_big = pygame.font.SysFont("georgia", 70, bold=True)
+        for line, ytop in (("Le Mystère", HEIGHT // 2 - 248), ("de la Nuit de Noël", HEIGHT // 2 - 154)):
             ts = self._title_big.render(line, True, (250, 210, 80))
             halo = pygame.Surface((ts.get_width() + 28, ts.get_height() + 22), pygame.SRCALPHA)
             pygame.draw.rect(halo, (250, 210, 80, 56), halo.get_rect(), border_radius=18)
             scr.blit(halo, (cx - halo.get_width() // 2, ytop - 10))
             scr.blit(ts, (cx - ts.get_width() // 2, ytop))
-        ctxt("— 3, rue Coli —", self.font_big, (240, 232, 216), HEIGHT // 2 - 62)
+        ctxt("— 3, rue Coli —", self.font_big, (240, 232, 216), HEIGHT // 2 - 70)
         glow = 0.75 + 0.25 * math.sin(t / 0.3)
         pygame.draw.rect(scr, (46, 90, 52), (cx - 150, HEIGHT // 2 + 6, 300, 78))
         pygame.draw.rect(scr, (int(250 * glow), int(210 * glow), int(80 * glow)),
                          (cx - 150, HEIGHT // 2 + 6, 300, 78), 5)
         ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
         if self._title_accr is None:
-            self._title_accr = pygame.font.SysFont("georgia", 30, italic=True)
+            self._title_accr = pygame.font.SysFont("georgia", 34, italic=True)
         ctxt("Fouille, interroge les habitants,", self._title_accr, (122, 200, 240),
-             HEIGHT // 2 + 112)
+             HEIGHT // 2 + 118)
         ctxt("et méfie-toi des animaux farceurs !", self._title_accr, (122, 200, 240),
-             HEIGHT // 2 + 152)
+             HEIGHT // 2 + 168)
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v45", True, (138, 132, 160))
+        vs = self._font_ver.render("v46", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2146,7 +2165,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v45", True, (106, 100, 128))
+        vs = self.font_small.render("v46", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -2164,7 +2183,7 @@ class Game:
             "cats": [{"hx": c[0], "range": c[2], "x": c[0] * 32 + 4.0, "y": c[1] * 32 + 14,
                       "dir": -1, "dead": False} for c in PLAT["cats"]],
             "gifts": [{"tx": g[0], "ty": g[1], "got": False} for g in PLAT["gifts"]],
-            "cam": 0.0, "cam_y": (PLAT["H"] - HEIGHT / PLAT_S / 32) * 32,
+            "cam": 0.0, "cam_y": max(0.0, PLAT["H"] * 32 - MG_BOTTOM / PLAT_S),
             "hearts": 3, "got": 0, "invuln_t": 0.0,
             "safe_x": 2 * 32, "safe_y": 13 * 32 - 28,
         }
@@ -2243,7 +2262,7 @@ class Game:
         self.set_music("ark")
 
     def stick_ark_ball(self):
-        self.ark["balls"] = [{"x": self.ark["pad"]["x"], "y": HEIGHT - 60 - 10,
+        self.ark["balls"] = [{"x": self.ark["pad"]["x"], "y": MG_BOTTOM - 60 - 10,
                               "vx": 0.0, "vy": 0.0, "stuck": 90}]
 
     def shoot_ark(self):
@@ -2256,7 +2275,7 @@ class Game:
         pad = self.ark["pad"]
         if pad["gun"] > 0 and pad["cool"] <= 0:
             pad["cool"] = 16
-            py = HEIGHT - 60 - 16
+            py = MG_BOTTOM - 60 - 16
             if pad["gun"] == 1:
                 self.ark["bullets"].append({"x": pad["x"], "y": py})
             else:
@@ -2350,7 +2369,7 @@ class Game:
             return
         self.inv["cool"] = 18
         self.sfx("laser")
-        py = HEIGHT - 78
+        py = MG_BOTTOM - 78
         px = self.inv["p"]["x"]
         if self.inv["gun"] == 0:
             self.inv["shots"].append({"x": px, "y": py, "vx": 0.0})
@@ -2454,7 +2473,7 @@ class Game:
                         invd["shots"].remove(s)
                     break
         # gouttes de soie -> bunkers de neige / bonhomme de neige
-        by = HEIGHT - 140
+        by = MG_BOTTOM - 140
         for b in list(invd["bombs"]):
             b["y"] += 3.2 + (1 - invd["left"] / total)
             if b["y"] > HEIGHT + 10:
@@ -2474,7 +2493,7 @@ class Game:
                 invd["bombs"].remove(b)
                 continue
             if (invd["hurt_t"] <= 0 and abs(b["x"] - invd["p"]["x"]) < invd["p"]["w"] / 2 + 6
-                    and HEIGHT - 92 < b["y"] < HEIGHT - 40):
+                    and MG_BOTTOM - 92 < b["y"] < MG_BOTTOM - 40):
                 if invd["shield"]:
                     invd["shield"] = False
                     invd["shield_t"] = 0
@@ -2484,11 +2503,11 @@ class Game:
         # cadeaux qui tombent -> attrapes par le bonhomme de neige
         for d in list(invd["drops"]):
             d["y"] += 2.2
-            if d["y"] > HEIGHT + 20:
+            if d["y"] > MG_BOTTOM + 20:
                 invd["drops"].remove(d)
                 continue
             if (abs(d["x"] - invd["p"]["x"]) < invd["p"]["w"] / 2 + 14
-                    and abs(d["y"] - (HEIGHT - 58)) < 22):
+                    and abs(d["y"] - (MG_BOTTOM - 58)) < 22):
                 if d["kind"] == "double":
                     invd["gun"], invd["gun_t"] = 1, 720
                 elif d["kind"] == "triple":
@@ -2623,7 +2642,7 @@ class Game:
                              (b["x"], b["y"] - 18), (b["x"], b["y"] - 5), 1)
             pygame.draw.circle(scr, (201, 194, 214), (int(b["x"]), int(b["y"])), 4)
         # bunkers de neige
-        by = HEIGHT - 140
+        by = MG_BOTTOM - 140
         for bk in self.inv["bunkers"]:
             if bk["hp"] <= 0:
                 continue
@@ -2647,7 +2666,7 @@ class Game:
             pygame.draw.rect(scr, (255, 255, 255), (ddx - 10, ddy - 2, 20, 4))
         # bonhomme de neige lanceur
         px2 = self.inv["p"]["x"]
-        py2 = HEIGHT - 58
+        py2 = MG_BOTTOM - 58
         blink = self.inv["hurt_t"] > 0 and int(t * 10) % 2 == 0
         if not blink:
             pygame.draw.rect(scr, (138, 133, 120), (px2 - 4, py2 - 48, 8, 16))
@@ -2717,7 +2736,7 @@ class Game:
         # balles
         for b in list(ark["balls"]):
             if b["stuck"] > 0:
-                b["x"], b["y"] = pad["x"], HEIGHT - 60 - 10
+                b["x"], b["y"] = pad["x"], MG_BOTTOM - 60 - 10
                 b["stuck"] -= 1
                 if b["stuck"] == 0:
                     b["vx"], b["vy"] = 2.4, -5.0
@@ -2734,12 +2753,12 @@ class Game:
                 b["y"] = 70 + R
                 b["vy"] = abs(b["vy"])
             # rebond raquette : l'angle depend du point d'impact
-            if (b["vy"] > 0 and HEIGHT - 60 <= b["y"] + R <= HEIGHT - 60 + 16
+            if (b["vy"] > 0 and MG_BOTTOM - 60 <= b["y"] + R <= MG_BOTTOM - 60 + 16
                     and abs(b["x"] - pad["x"]) <= pad["w"] / 2 + R):
                 a = max(-1.0, min(1.0, (b["x"] - pad["x"]) / (pad["w"] / 2))) * math.pi / 3
                 b["vx"] = 5.5 * math.sin(a)
                 b["vy"] = -5.5 * math.cos(a)
-                b["y"] = HEIGHT - 60 - R
+                b["y"] = MG_BOTTOM - 60 - R
             # briques : penetration minimale (AABB)
             for br in list(ark["bricks"]):
                 if (b["x"] + R <= br["x"] or b["x"] - R >= br["x"] + br["w"]
@@ -2755,7 +2774,7 @@ class Game:
                     b["y"] += oy if b["vy"] > 0 else -oy
                 self.hit_brick(br, "ball")
                 break
-        ark["balls"] = [b for b in ark["balls"] if b["y"] <= HEIGHT + 20]
+        ark["balls"] = [b for b in ark["balls"] if b["y"] <= MG_BOTTOM + 20]
         # tirs du canon
         for bl in list(ark["bullets"]):
             bl["y"] -= 9
@@ -2772,11 +2791,11 @@ class Game:
         # cadeaux qui tombent -> attrapes par la raquette
         for d in list(ark["drops"]):
             d["y"] += 2.4
-            if d["y"] > HEIGHT + 20:
+            if d["y"] > MG_BOTTOM + 20:
                 ark["drops"].remove(d)
                 continue
             if (abs(d["x"] - pad["x"]) < pad["w"] / 2 + 10
-                    and abs(d["y"] - (HEIGHT - 60)) < 18):
+                    and abs(d["y"] - (MG_BOTTOM - 60)) < 18):
                 if d["bonus"] == "canon":
                     pad["gun"] = max(pad["gun"], 1)
                 elif d["bonus"] == "canon2":
@@ -2906,7 +2925,7 @@ class Game:
                     (x + w / 2, y + h - 5), (x + w / 2 - 4.5, y + h / 2)])
         # raquette-traeneau + canon(s)
         pad = self.ark["pad"]
-        py = HEIGHT - 60
+        py = MG_BOTTOM - 60
         px, pw = int(pad["x"]), int(pad["w"])
         pygame.draw.rect(scr, (176, 48, 40), (px - pw // 2, py, pw, 14))
         pygame.draw.rect(scr, (250, 210, 80), (px - pw // 2, py, pw, 3))
@@ -3069,7 +3088,7 @@ class Game:
             self.sfx("fanfare")
             self.state = "platwin"
             self.plat_win_t = 0.0
-        vw2, vh2 = VIEW_W / PLAT_S, HEIGHT / PLAT_S
+        vw2, vh2 = VIEW_W / PLAT_S, MG_BOTTOM / PLAT_S
         pl["cam"] = max(0.0, min(qp["x"] + 10 - vw2 * 0.42, PLAT["W"] * 32 - vw2))
         ty_cam = max(0.0, min(qp["y"] + 14 - vh2 * 0.65, PLAT["H"] * 32 - vh2))
         pl["cam_y"] = pl.get("cam_y", ty_cam) + (ty_cam - pl.get("cam_y", ty_cam)) * 0.12
@@ -3090,7 +3109,7 @@ class Game:
 
     def draw_plat(self, t):
         scr = self.screen
-        lvl_y = HEIGHT - PLAT["H"] * 32
+        lvl_y = MG_BOTTOM - PLAT["H"] * 32
 
         def ctxt(s, font, color, y):
             ts = font.render(s, True, color)
@@ -3142,7 +3161,7 @@ class Game:
         pygame.draw.circle(scr, (244, 236, 208), (WIDTH - 110, 80), 34)
         pygame.draw.circle(scr, (37, 44, 88), (WIDTH - 124, 70), 30)
 
-        vw, vh = int(VIEW_W / PLAT_S), int(HEIGHT / PLAT_S)
+        vw, vh = int(VIEW_W / PLAT_S), int(MG_BOTTOM / PLAT_S)
         cam = max(0.0, min(self.plat["cam"], PLAT["W"] * 32 - vw))
         cam_y = max(0.0, min(self.plat.get("cam_y", 0.0), PLAT["H"] * 32 - vh))
         ws = pygame.Surface((vw, vh), pygame.SRCALPHA)  # transparent : le ciel reste visible

@@ -10,7 +10,23 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-180.png" />
   <title>Le Mystère de la Nuit de Noël — 3, rue Coli</title>
-  <link rel="stylesheet" href="style.css?v=45" />
+  <link rel="stylesheet" href="style.css?v=46" />
+  <script>
+    // Bootstrap anti-blocage : si une version plus recente existe, on y va.
+    (function () {
+      var MY = "v46";
+      try {
+        fetch("https://raw.githubusercontent.com/econbarthelemy/Game-test/main/docs/version.json?cb=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            var v = d && String(d.v || "").replace(/^v/, "");
+            var up = /\/v\d+\/(index\.html)?$/.test(location.pathname) ? "../" : "";
+            if (v && v !== MY) location.replace(up + "v" + v + "/index.html");
+          })
+          .catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div id="app">
@@ -34,6 +50,6 @@
       </div>
     </div>
   </div>
-  <script src="app.js?v=45"></script>
+  <script src="app.js?v=46"></script>
 </body>
 </html>
