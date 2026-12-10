@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=39
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=40
 ```
 
 Sur iPhone :
@@ -293,8 +293,20 @@ En local : `python -m http.server -d docs 8080` puis ouvrir
 ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
-> Si une ancienne version reste affichée : ouvrez le lien avec `?v=39`
+> Si une ancienne version reste affichée : ouvrez le lien avec `?v=40`
 > (nouveau cache) ou supprimez puis ré-ajoutez l'app sur l'écran d'accueil.
+
+## v40 : écran-titre enchanteur
+
+- **Flocons de neige lents et moelleux** : 110 flocons en 3 couches de
+  profondeur qui descendent doucement en ondulant.
+- **Titre beaucoup plus grand** (72 px sur le web, 64 px en pygame) avec un
+  halo doré lumineux.
+- **Les trois animaux farceurs se baladent** sur l'écran-titre :
+  **Moustache** le chat traverse l'écran en marchant (queue qui ondule,
+  pattes qui alternent), la **souris** file en sens inverse, et
+  **l'araignée** descend le long de son fil de soie en se balançant.
+- **Version affichée en grand** (v40) en bas à droite.
 
 ## v39 : maison réorganisée (entrée nord, cour, baies sud, terrasse et jardin)
 

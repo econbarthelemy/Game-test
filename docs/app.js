@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v39";
+const VERSION = "v40";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -2489,12 +2489,14 @@ function titleSky(g, t) {
   g.beginPath(); g.arc(WIDTH - 110, 90, 34, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#252c58";
   g.beginPath(); g.arc(WIDTH - 124, 80, 30, 0, Math.PI * 2); g.fill();
-  // flocons
-  for (let i = 0; i < 60; i++) {
-    const fx = (Math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH + Math.sin(t / 900 + i) * 14;
-    const fy = ((i * 97) % HEIGHT + t * (0.35 + (i % 5) * 0.14)) % HEIGHT;
-    g.fillStyle = "rgba(240,246,255,0.8)";
-    g.fillRect(fx, fy, 2.5, 2.5);
+  // flocons lents : 3 couches de profondeur, gros flocons moelleux
+  for (let i = 0; i < 110; i++) {
+    const layer = i % 3;
+    const fx = (Math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH + Math.sin(t / 1600 + i) * (10 + layer * 9);
+    const fy = ((i * 137) % (HEIGHT + 24) + t * (0.045 + layer * 0.04)) % (HEIGHT + 24) - 12;
+    const r = 1.4 + layer * 1.5;
+    g.fillStyle = "rgba(240,246,255," + (0.3 + layer * 0.22) + ")";
+    g.beginPath(); g.arc(fx, fy, r, 0, Math.PI * 2); g.fill();
   }
   // deux guirlandes festonnées
   for (let row = 0; row < 2; row++) {
@@ -2528,12 +2530,16 @@ function drawTitle(t) {
   g.fillStyle = "#fad250";
   g.fillRect(hx - 14, hy - 14, 28, 20);
   g.textAlign = "center";
-  g.font = "bold 50px Georgia, 'Times New Roman', serif";
+  g.save();
+  g.shadowColor = "rgba(250,210,80,0.65)";
+  g.shadowBlur = 24;
+  g.font = "bold 72px Georgia, 'Times New Roman', serif";
   g.fillStyle = "#fad250";
-  g.fillText("Le Mystère de la Nuit de Noël", WIDTH / 2, HEIGHT / 2 - 96);
-  g.font = "bold 30px Georgia, serif";
+  g.fillText("Le Mystère de la Nuit de Noël", WIDTH / 2, HEIGHT / 2 - 104);
+  g.restore();
+  g.font = "bold 36px Georgia, serif";
   g.fillStyle = "#f0e8d8";
-  g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 52);
+  g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 54);
   // bouton JOUER
   const glow = 0.75 + 0.25 * Math.sin(t / 300);
   g.fillStyle = "#2e5a34";
@@ -2550,12 +2556,77 @@ function drawTitle(t) {
   g.fillStyle = "#7ac8f0";
   g.fillText("Le son démarre au premier toucher", WIDTH / 2, HEIGHT / 2 + 156);
   g.fillText("(toujours rien ? le téléphone est peut-être en mode silencieux)", WIDTH / 2, HEIGHT / 2 + 178);
-  g.font = "16px ui-monospace, Menlo, monospace";
-  g.fillStyle = "#6a6480";
+  titleCritters(g, t);
+  g.font = "bold 22px ui-monospace, Menlo, monospace";
+  g.fillStyle = "#8a84a0";
   g.textAlign = "right";
   g.fillText(VERSION, WIDTH - 16, HEIGHT - 16);
   g.textAlign = "left";
   g.lineWidth = 1;
+}
+
+// Les trois animaux farceurs se baladent sur l'ecran-titre :
+// Moustache traverse, la souris file en sens inverse, l'araignee
+// descend le long de son fil.
+function titleCritters(g, t) {
+  // ---- l'araignee pend a son fil (legere balancoire) ----
+  const spx = WIDTH * 0.24, sTop = 116;
+  const spy = sTop + 78 + Math.sin(t / 620) * 26;
+  g.strokeStyle = "rgba(230,236,246,0.5)"; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(spx, sTop); g.lineTo(spx, spy - 10); g.stroke();
+  g.strokeStyle = "#1c1822"; g.lineWidth = 2.5;
+  for (let l = 0; l < 4; l++) {
+    const wig = Math.sin(t / 260 + l * 1.4) * 5;
+    const ly = spy - 10 + l * 7;
+    g.beginPath(); g.moveTo(spx, spy);
+    g.lineTo(spx - (18 + l * 2), ly + wig * 0.5); g.stroke();
+    g.beginPath(); g.moveTo(spx, spy);
+    g.lineTo(spx + (18 + l * 2), ly + wig * 0.5); g.stroke();
+  }
+  g.fillStyle = "#1c1822";
+  g.beginPath(); g.ellipse(spx, spy, 13, 10, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(spx, spy - 11, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#e8e4f0";
+  g.beginPath(); g.arc(spx - 2.5, spy - 12, 1.6, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(spx + 2.5, spy - 12, 1.6, 0, Math.PI * 2); g.fill();
+
+  // ---- Moustache le chat traverse (gauche -> droite) ----
+  const catX = ((t * 0.045) % (WIDTH + 360)) - 180;
+  const catY = HEIGHT - 92 + Math.sin(t / 110) * 2;
+  g.strokeStyle = "#3a3340"; g.lineWidth = 5; g.lineCap = "round";
+  g.beginPath(); g.moveTo(catX - 22, catY - 4);
+  g.quadraticCurveTo(catX - 42, catY - 10 + Math.sin(t / 200) * 8, catX - 48, catY - 26);
+  g.stroke();
+  g.fillStyle = "#3a3340";
+  for (let l = 0; l < 4; l++) {
+    const lx = catX - 14 + l * 11, ph = Math.sin(t / 90 + l * 1.6) * 3;
+    g.fillRect(lx, catY + 6 + ph * 0.4, 4, 12);
+  }
+  g.beginPath(); g.ellipse(catX, catY, 22, 12, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(catX + 20, catY - 10, 10, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(catX + 12, catY - 17); g.lineTo(catX + 14, catY - 28); g.lineTo(catX + 20, catY - 19); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(catX + 22, catY - 20); g.lineTo(catX + 27, catY - 29); g.lineTo(catX + 29, catY - 18); g.closePath(); g.fill();
+  g.fillStyle = "#b8e07a";
+  g.beginPath(); g.arc(catX + 17, catY - 11, 2.2, 0, Math.PI * 2); g.arc(catX + 24, catY - 11, 2.2, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#2a2530";
+  g.beginPath(); g.ellipse(catX - 6, catY - 4, 3, 5, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(catX + 4, catY - 3, 3, 5, 0, 0, Math.PI * 2); g.fill();
+  g.lineCap = "butt";
+
+  // ---- la souris file en sens inverse (droite -> gauche) ----
+  const mX = WIDTH - (((t * 0.08) % (WIDTH + 280)) - 140);
+  const mY = HEIGHT - 64 + Math.sin(t / 80) * 1.5;
+  g.strokeStyle = "#8d8598"; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(mX + 10, mY + 1);
+  g.quadraticCurveTo(mX + 24, mY - 4 + Math.sin(t / 150) * 5, mX + 34, mY + 4); g.stroke();
+  g.fillStyle = "#8d8598";
+  g.beginPath(); g.ellipse(mX, mY, 12, 7, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(mX - 10, mY - 2, 5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(mX - 12, mY - 7, 3.4, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#e8a0a8";
+  g.beginPath(); g.arc(mX - 13, mY - 7, 1.6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#201c26";
+  g.beginPath(); g.arc(mX - 13, mY - 3, 1.4, 0, Math.PI * 2); g.fill();
 }
 
 function introPanel(g, page, t) {
