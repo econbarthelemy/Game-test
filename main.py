@@ -308,40 +308,40 @@ def ensure_audio():
     try:
         pygame.mixer.init(22050, -16, 1, 512)
         AUDIO["sfx"] = {
-            "step1": _snd(_noise(90, 0.22, 700)),
-            "step2": _snd(_noise(90, 0.22, 500)),
-            "bubble": _snd(_seq(_synth(280, 130, "sine", 0.5, 300),
-                                _synth(520, 110, "sine", 0.3, 320))),
-            "dig": _snd(_noise(150, 0.28, 460)),
-            "sparkle": _snd(_seq(*[_synth(f, 150, "triangle", 0.4)
+            "step1": _snd(_noise(90, 0.3, 820)),
+            "step2": _snd(_noise(90, 0.3, 620)),
+            "bubble": _snd(_seq(_synth(280, 130, "sine", 0.6, 300),
+                                _synth(520, 110, "sine", 0.36, 320))),
+            "dig": _snd(_noise(150, 0.38, 520)),
+            "sparkle": _snd(_seq(*[_synth(f, 150, "triangle", 0.5)
                                    for f in (880, 1174, 1568, 2093)])),
-            "broom": _snd(_seq(_noise(200, 0.4, 1700),
-                               _synth(170, 140, "sawtooth", 0.2, -70))),
-            "jump": _snd(_synth(230, 170, "square", 0.28, 330)),
-            "stomp": _snd(_seq(_noise(100, 0.5, 300),
-                               _synth(110, 120, "square", 0.3, -55))),
-            "blip": _snd(_synth(660, 70, "square", 0.35)),
-            "boom": _snd(_seq(_noise(320, 0.6, 220),
-                              _synth(85, 260, "triangle", 0.4, -40))),
-            "laser": _snd(_synth(1250, 120, "sawtooth", 0.25, -950)),
-            "alien": _snd(_seq(_synth(210, 100, "square", 0.35, -130),
-                               _noise(80, 0.3, 800))),
-            "hurt": _snd(_synth(220, 260, "sawtooth", 0.35, -150)),
-            "stairs": _snd(_seq(*[_synth(f, 110, "triangle", 0.28)
+            "broom": _snd(_seq(_noise(200, 0.5, 1700),
+                               _synth(170, 140, "sawtooth", 0.26, -70))),
+            "jump": _snd(_synth(230, 170, "square", 0.34, 330)),
+            "stomp": _snd(_seq(_noise(100, 0.55, 300),
+                               _synth(110, 120, "square", 0.36, -55))),
+            "blip": _snd(_synth(660, 70, "square", 0.44)),
+            "boom": _snd(_seq(_noise(320, 0.66, 220),
+                              _synth(85, 260, "triangle", 0.46, -40))),
+            "laser": _snd(_synth(1250, 120, "sawtooth", 0.32, -950)),
+            "alien": _snd(_seq(_synth(210, 100, "square", 0.42, -130),
+                               _noise(80, 0.36, 800))),
+            "hurt": _snd(_synth(220, 260, "sawtooth", 0.44, -150)),
+            "stairs": _snd(_seq(*[_synth(f, 110, "triangle", 0.36)
                                   for f in (392, 523, 659, 784)])),
-            "snow1": _snd(_noise(120, 0.2, 340)),
-            "snow2": _snd(_noise(120, 0.2, 260)),
-            "door": _snd(_seq(_synth(150, 220, "sawtooth", 0.14, -55),
-                              _synth(110, 180, "sawtooth", 0.1, -30))),
-            "search": _snd(_seq(_synth(740, 100, "triangle", 0.22),
-                                _synth(1180, 120, "triangle", 0.16))),
-            "chime": _snd(_seq(_synth(659, 160, "sine", 0.4),
-                               _synth(988, 220, "sine", 0.35))),
-            "fanfare": _snd(_seq(*[_synth(f, 240, "square", 0.3)
+            "snow1": _snd(_noise(120, 0.28, 340)),
+            "snow2": _snd(_noise(120, 0.28, 260)),
+            "door": _snd(_seq(_synth(150, 220, "sawtooth", 0.2, -55),
+                              _synth(110, 180, "sawtooth", 0.15, -30))),
+            "search": _snd(_seq(_synth(740, 100, "triangle", 0.3),
+                                _synth(1180, 120, "triangle", 0.22))),
+            "chime": _snd(_seq(_synth(659, 160, "sine", 0.5),
+                               _synth(988, 220, "sine", 0.44))),
+            "fanfare": _snd(_seq(*[_synth(f, 240, "square", 0.36)
                                    for f in (523, 659, 784, 1047)])),
         }
         AUDIO["chan_sfx"] = pygame.mixer.Channel(0)
-        AUDIO["chan_sfx"].set_volume(0.9)
+        AUDIO["chan_sfx"].set_volume(1.0)
         AUDIO["chan_music"] = pygame.mixer.Channel(1)
         AUDIO["chan_music"].set_volume(0.35)
         AUDIO["ok"] = True
@@ -2167,7 +2167,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v48", True, (138, 132, 160))
+        vs = self._font_ver.render("v49", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2294,7 +2294,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v48", True, (106, 100, 128))
+        vs = self.font_small.render("v49", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),

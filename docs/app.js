@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v48";
+const VERSION = "v49";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -2897,7 +2897,7 @@ function stepFx() {
   const zn = zoneAt();
   if (zn === "Rue" || zn === "Cour" || zn === "Terrasse" || zn === "Jardin") {
     stepAlt = !stepAlt;
-    noiseHit(0.12, 0.2, 0, stepAlt ? 340 : 260);
+    noiseHit(0.12, 0.28, 0, stepAlt ? 340 : 260);
     fxPuff(game.player.x + 10, game.player.y + 18, "235,240,250", 3);
   } else sfxStep();
 }
@@ -3224,9 +3224,15 @@ function initAudio() {
     const Ctor = window.AudioContext || window.webkitAudioContext;
     if (!Ctor) return;
     AC = new Ctor();
-    masterG = AC.createGain(); masterG.gain.value = game.muted ? 0 : 1; masterG.connect(AC.destination);
+    // compresseur en sortie : les bruitages restent lisibles meme quand
+    // plusieurs effets se superposent (pas d'ecratement ni de saturation)
+    const comp = AC.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 24; comp.ratio.value = 6;
+    comp.attack.value = 0.004; comp.release.value = 0.18;
+    comp.connect(AC.destination);
+    masterG = AC.createGain(); masterG.gain.value = game.muted ? 0 : 1; masterG.connect(comp);
     musicG = AC.createGain(); musicG.gain.value = 0.17; musicG.connect(masterG);
-    sfxG = AC.createGain(); sfxG.gain.value = 0.4; sfxG.connect(masterG);
+    sfxG = AC.createGain(); sfxG.gain.value = 0.72; sfxG.connect(masterG);
     // déblocage iOS : un buffer silencieux joué DANS le geste utilisateur
     const ub = AC.createBuffer(1, 1, 22050);
     const us = AC.createBufferSource(); us.buffer = ub; us.connect(AC.destination); us.start(0);
@@ -3279,23 +3285,23 @@ function noiseHit(dur, vol, at, cutoff) {
 }
 // petits bruitages
 let stepAlt = false;
-function sfxStep() { stepAlt = !stepAlt; noiseHit(0.09, 0.22, 0, stepAlt ? 700 : 500); }
-function sfxBubble() { tone(280, 0.13, { type: "sine", vol: 0.5, slide: 300 }); tone(520, 0.11, { type: "sine", vol: 0.3, at: 0.11, slide: 320 }); }
-function sfxDig() { noiseHit(0.15, 0.28, 0, 460); }
-function sfxSparkle() { [880, 1174, 1568, 2093].forEach((f, i) => tone(f, 0.15, { type: "triangle", vol: 0.4, at: i * 0.07 })); }
-function sfxBroom() { noiseHit(0.2, 0.4, 0, 1700); tone(170, 0.14, { type: "sawtooth", vol: 0.2, slide: -70 }); }
-function sfxJump() { tone(230, 0.17, { type: "square", vol: 0.28, slide: 330 }); }
-function sfxStomp() { noiseHit(0.1, 0.5, 0, 300); tone(110, 0.12, { type: "square", vol: 0.3, slide: -55 }); }
-function sfxBlip(f) { tone(f || 660, 0.07, { type: "square", vol: 0.35 }); }
-function sfxBoom() { noiseHit(0.32, 0.6, 0, 220); tone(85, 0.26, { type: "triangle", vol: 0.4, slide: -40 }); }
-function sfxLaser() { tone(1250, 0.12, { type: "sawtooth", vol: 0.25, slide: -950 }); }
-function sfxAlien() { tone(210, 0.1, { type: "square", vol: 0.35, slide: -130 }); noiseHit(0.08, 0.3, 0.02, 800); }
-function sfxHurt() { tone(220, 0.26, { type: "sawtooth", vol: 0.35, slide: -150 }); }
-function sfxStairs() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.12, { type: "triangle", vol: 0.28, at: i * 0.085 })); }
-function sfxSearch() { tone(740, 0.1, { type: "triangle", vol: 0.22 }); tone(1180, 0.12, { type: "triangle", vol: 0.16, at: 0.07 }); }
-function sfxDoor() { tone(150, 0.22, { type: "sawtooth", vol: 0.14, slide: -55 }); tone(110, 0.18, { type: "sawtooth", vol: 0.1, at: 0.12, slide: -30 }); }
-function sfxChime() { tone(659, 0.16, { type: "sine", vol: 0.4 }); tone(988, 0.22, { type: "sine", vol: 0.35, at: 0.13 }); }
-function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: "square", vol: 0.3, at: i * 0.14 })); }
+function sfxStep() { stepAlt = !stepAlt; noiseHit(0.09, 0.3, 0, stepAlt ? 820 : 620); }
+function sfxBubble() { tone(280, 0.13, { type: "sine", vol: 0.6, slide: 300 }); tone(520, 0.11, { type: "sine", vol: 0.36, at: 0.11, slide: 320 }); }
+function sfxDig() { noiseHit(0.15, 0.38, 0, 520); }
+function sfxSparkle() { [880, 1174, 1568, 2093].forEach((f, i) => tone(f, 0.15, { type: "triangle", vol: 0.5, at: i * 0.07 })); }
+function sfxBroom() { noiseHit(0.2, 0.5, 0, 1700); tone(170, 0.14, { type: "sawtooth", vol: 0.26, slide: -70 }); }
+function sfxJump() { tone(230, 0.17, { type: "square", vol: 0.34, slide: 330 }); }
+function sfxStomp() { noiseHit(0.1, 0.55, 0, 300); tone(110, 0.12, { type: "square", vol: 0.36, slide: -55 }); }
+function sfxBlip(f) { tone(f || 660, 0.07, { type: "square", vol: 0.44 }); }
+function sfxBoom() { noiseHit(0.32, 0.66, 0, 220); tone(85, 0.26, { type: "triangle", vol: 0.46, slide: -40 }); }
+function sfxLaser() { tone(1250, 0.12, { type: "sawtooth", vol: 0.32, slide: -950 }); }
+function sfxAlien() { tone(210, 0.1, { type: "square", vol: 0.42, slide: -130 }); noiseHit(0.08, 0.36, 0.02, 800); }
+function sfxHurt() { tone(220, 0.26, { type: "sawtooth", vol: 0.44, slide: -150 }); }
+function sfxStairs() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.12, { type: "triangle", vol: 0.36, at: i * 0.085 })); }
+function sfxSearch() { tone(740, 0.1, { type: "triangle", vol: 0.3 }); tone(1180, 0.12, { type: "triangle", vol: 0.22, at: 0.07 }); }
+function sfxDoor() { tone(150, 0.22, { type: "sawtooth", vol: 0.2, slide: -55 }); tone(110, 0.18, { type: "sawtooth", vol: 0.15, at: 0.12, slide: -30 }); }
+function sfxChime() { tone(659, 0.16, { type: "sine", vol: 0.5 }); tone(988, 0.22, { type: "sine", vol: 0.44, at: 0.13 }); }
+function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: "square", vol: 0.36, at: i * 0.14 })); }
 // musiques : [note MIDI (0 = silence), durée en temps]
 const NOTE = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const SONGS = {
