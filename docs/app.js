@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v49";
+const VERSION = "v50";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1311,59 +1311,83 @@ function wallTileFor(g, f, tx, ty, rng) {
   const x = tx * TILE, y = ty * TILE;
   if (f === 0 && ty === 0) { rueTile(g, x, y, rng); return; }  // côté rue
   if (isBorderHedge(f, tx, ty)) { hedgeTile(g, x, y, rng); return; }
-  // vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
+  const facadeN = ty === 5, facadeS = ty === 18;
+  const interior = !facadeN && !facadeS && ty >= 6 && ty <= 17 && tx >= 9 && tx <= 18;
+  if (interior) {
+    // mur intérieur FIN (16 px) : dalle centrée ; les bandes de sol des
+    // pièces voisines sont ajoutées en fin de buildBackground
+    g.save();
+    g.beginPath(); g.rect(x + 8, y, 16, TILE); g.clip();
+    roofTile(g, x, y, tx, ty, rng);
+    g.fillStyle = "rgba(240,232,216,0.5)"; g.fillRect(x + 8, y, 16, TILE);
+    g.restore();
+    g.fillStyle = "rgba(255,255,255,0.22)"; g.fillRect(x + 8, y, 2, TILE);
+    g.fillStyle = "rgba(60,50,40,0.30)"; g.fillRect(x + 22, y, 2, TILE);
+    return;
+  }
   roofTile(g, x, y, tx, ty, rng);
+  if (facadeN) {   // facade nord cote rue : briques rouges
+    g.fillStyle = "rgba(150,62,42,0.55)"; g.fillRect(x, y, TILE, TILE);
+    g.strokeStyle = "rgba(240,228,214,0.4)";
+    g.beginPath();
+    for (let yy = y + 8; yy < y + TILE; yy += 8) { g.moveTo(x, yy + 0.5); g.lineTo(x + TILE, yy + 0.5); }
+    g.stroke();
+  } else if (facadeS) {  // facade sud : enduit blanc
+    g.fillStyle = "rgba(242,237,226,0.72)"; g.fillRect(x, y, TILE, TILE);
+    g.fillStyle = "rgba(120,110,95,0.25)"; g.fillRect(x, y + TILE - 3, TILE, 3);
+  }
   if (tx + 1 < MAP_W && !isWallTileF(f, tx + 1, ty)) {
-    g.fillStyle = "rgba(255,235,190,0.13)";
-    g.fillRect(x + TILE - 3, y, 3, TILE);
+    g.fillStyle = "rgba(255,235,190,0.13)"; g.fillRect(x + TILE - 3, y, 3, TILE);
   }
   if (tx - 1 >= 0 && !isWallTileF(f, tx - 1, ty)) {
-    g.fillStyle = "rgba(0,0,0,0.30)";
-    g.fillRect(x, y, 3, TILE);
+    g.fillStyle = "rgba(0,0,0,0.30)"; g.fillRect(x, y, 3, TILE);
   }
 }
 
-// VRAI 3/4 : le mur SE DRESSE (52 px au-dessus de sa tuile) + dalle de pierre.
-// Dessine sur la couche FACES, PAR-DESSUS les personnages, avec transparence :
-// le mur depasse vraiment et on voit l'enqueteur marcher derriere.
 function wallFaceTile(g, f, tx, ty, rng) {
   const x = tx * TILE, y = ty * TILE;
   const H = 52, top = y + TILE - H;
+  // facades pleine largeur (nord briques rouges, sud enduit blanc) ;
+  // murs interieurs : peinture blanche/beige, DEUX FOIS PLUS FINS (16 px)
+  const facadeN = ty === 5, facadeS = ty === 18;
+  const w = (facadeN || facadeS) ? TILE : 16;
+  const x0 = (facadeN || facadeS) ? x : x + 8;
+  let cTop, cMid, cBot;
+  if (facadeN) { cTop = "#a34a34"; cMid = "#93412e"; cBot = "#83382a"; }
+  else if (facadeS) { cTop = "#f4efe4"; cMid = "#ece6d8"; cBot = "#dcd4c4"; }
+  else { cTop = "#f0eadd"; cMid = "#e7e0d1"; cBot = "#d7cebd"; }
   const wg = g.createLinearGradient(0, top, 0, y + TILE);
-  wg.addColorStop(0, shade("#6a5840", 1.05));
-  wg.addColorStop(0.5, "#54402c");
-  wg.addColorStop(1, shade("#4a3826", 0.92));
+  wg.addColorStop(0, cTop); wg.addColorStop(0.5, cMid); wg.addColorStop(1, cBot);
   g.fillStyle = wg;
-  g.fillRect(x, top, TILE, H);
-  g.strokeStyle = "rgba(22,16,10,0.35)";   // lattes verticales
-  g.beginPath();
-  for (let i = 8; i < TILE; i += 8) { g.moveTo(x + i, top); g.lineTo(x + i, y + TILE); }
-  g.stroke();
-  g.fillStyle = "rgba(255,235,190,0.16)";  // moulure haute
-  g.fillRect(x, top + 16, TILE, 2);
-  g.strokeStyle = "rgba(28,18,8,0.75)";    // panneau creuse
-  g.strokeRect(x + 5.5, top + 24, TILE - 11, H - 34);
-  g.fillStyle = "#33271a";                 // plinthe
-  g.fillRect(x, y + TILE - 4, TILE, 4);
-  g.fillStyle = "rgba(255,235,190,0.12)";
-  g.fillRect(x, y + TILE - 4, TILE, 1);
-  g.strokeStyle = "rgba(255,235,190,0.10)"; // damask discret
-  g.beginPath();
-  g.moveTo(x + 16, top + 5); g.lineTo(x + 20, top + 8);
-  g.lineTo(x + 16, top + 11); g.lineTo(x + 12, top + 8); g.closePath();
-  g.stroke();
-  g.fillStyle = shade("#565064", 0.94 + rng() * 0.12);  // dalle de pierre au sommet
-  g.fillRect(x, top - 12, TILE, 12);
-  g.fillStyle = "rgba(255,240,200,0.25)";  // arete tres lumineuse
-  g.fillRect(x, top - 12, TILE, 2);
-  g.fillStyle = "rgba(0,0,0,0.32)";        // seam sous la dalle
-  g.fillRect(x, top - 2, TILE, 2);
-  const sh = g.createLinearGradient(0, top - 30, 0, top - 12);  // ombre sur le sol derriere
+  g.fillRect(x0, top, w, H);
+  if (facadeN) {
+    // briques rouges : joints clairs horizontaux + alternance verticale
+    g.strokeStyle = "rgba(240,228,214,0.55)";
+    g.beginPath();
+    for (let yy = top + 8; yy < y + TILE; yy += 8) { g.moveTo(x0, yy + 0.5); g.lineTo(x0 + w, yy + 0.5); }
+    for (let r = 0, yy = top; yy < y + TILE; yy += 8, r++)
+      for (let xx = x0 + ((r % 2) ? 8 : 16); xx < x0 + w; xx += 16) { g.moveTo(xx + 0.5, yy); g.lineTo(xx + 0.5, Math.min(yy + 8, y + TILE)); }
+    g.stroke();
+    g.fillStyle = "rgba(255,235,220,0.16)"; g.fillRect(x0, top, 2, H);
+    g.fillStyle = "rgba(70,22,12,0.30)"; g.fillRect(x0 + w - 2, top, 2, H);
+  } else {
+    // enduit / peinture : modelé doux + plinthe beige foncee
+    g.fillStyle = "rgba(255,255,255,0.4)"; g.fillRect(x0, top, 2, H);
+    g.fillStyle = "rgba(110,98,80,0.20)"; g.fillRect(x0 + w - 2, top, 2, H);
+    g.fillStyle = "#c6bba4"; g.fillRect(x0, y + TILE - 4, w, 4);
+    g.fillStyle = "rgba(255,255,255,0.3)"; g.fillRect(x0, y + TILE - 4, w, 1);
+  }
+  g.fillStyle = shade("#565064", 0.94 + rng() * 0.12);  // dalle au sommet
+  g.fillRect(x0, top - 12, w, 12);
+  g.fillStyle = "rgba(255,240,200,0.25)"; g.fillRect(x0, top - 12, w, 2);
+  g.fillStyle = "rgba(0,0,0,0.32)"; g.fillRect(x0, top - 2, w, 2);
+  const sh = g.createLinearGradient(0, top - 30, 0, top - 12);
   sh.addColorStop(0, "rgba(8,6,16,0)");
   sh.addColorStop(1, "rgba(8,6,16,0.45)");
   g.fillStyle = sh;
-  g.fillRect(x, top - 30, TILE, 18);
+  g.fillRect(x0, top - 30, w, 18);
 }
+
 
 // piano droit noir poli contre le mur qui separe salle a manger et
 // cuisine : clavier tourne vers l'ouest, Pauline joue face au mur
@@ -1616,6 +1640,27 @@ function buildBackground(f) {
         else wallTileFor(gw, f, tx, ty, rngW);
       }
       else floorTileFor(g, f, tx, ty, rng);
+    }
+  }
+
+  // cloisons fines (16 px) : le sol des pièces voisines continue dans les
+  // bandes latérales (copie depuis la couche de base, déjà dessinée)
+  for (let ty = 0; ty < MAP_H; ty++) {
+    for (let tx = 0; tx < MAP_W; tx++) {
+      if (!isWallTileF(f, tx, ty) || isDoorTileF(f, tx, ty)) continue;
+      if (ty === 5 || ty === 18 || ty < 6 || ty > 17 || tx < 9 || tx > 18) continue;
+      const x = tx * TILE, y = ty * TILE;
+      for (const [dx, dy, bx, by, bw2, bh] of [
+          [1, 0, x + 24, y, 8, TILE], [-1, 0, x, y, 8, TILE],
+          [0, 1, x, y + 24, TILE, 8], [0, -1, x, y, TILE, 8]]) {
+        const nx = tx + dx, ny = ty + dy;
+        if (nx < 0 || nx >= MAP_W || ny < 0 || ny >= MAP_H) continue;
+        if (isWallTileF(f, nx, ny) && !isDoorTileF(f, nx, ny)) continue;
+        const sxp = nx * TILE + (dx === -1 ? 24 : 0);
+        const syp = ny * TILE + (dy === -1 ? 24 : 0);
+        gw.drawImage(bgCanvases[f], sxp * DPR, syp * DPR, bw2 * DPR, bh * DPR,
+                     bx, by, bw2, bh);
+      }
     }
   }
 

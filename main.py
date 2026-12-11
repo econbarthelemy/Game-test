@@ -941,18 +941,49 @@ def open_door_tile(surf, x, y):
     pygame.draw.rect(surf, (200, 168, 106), (x + 8, y + 14, 3, 3))
 
 
+def _mix(a, b, t):
+    """Interpolation lineaire entre deux couleurs RGB."""
+    t = max(0.0, min(1.0, t))
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
 def wall_tile_for(surf, f, tx, ty, rng):
-    """Tuile de mur vue de plongee (dalle de toit) ou haie de bordure."""
+    """Tuile de mur vue de plongee : facade nord en briques rouges, facade sud
+    en enduit blanc, cloisons interieures FINES (16 px) peintes blanc/beige."""
     x, y = tx * TILE, ty * TILE
     if f == 0 and ty == 0:  # côté rue
         rue_tile(surf, x, y, rng)
         return
-    border = tx in (0, MAP_W - 1) or ty == MAP_H - 1
-    if border:
+    if tx in (0, MAP_W - 1) or ty == MAP_H - 1:
         hedge_tile(surf, x, y, rng)
         return
-    # vu de plongee : dessus du mur (dalle de toit) + aretes vers le sol
+    facade_n = ty == 5
+    facade_s = ty == 18
+    interior = not facade_n and not facade_s and 6 <= ty <= 17 and 9 <= tx <= 18
+    if interior:
+        # cloison interieure FINE (16 px) : dalle centree ; les bandes de sol
+        # des pieces voisines sont ajoutees en fin de build_background
+        tmp = pygame.Surface((TILE, TILE))
+        roof_tile(tmp, 0, 0, ty, rng)
+        tint = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+        tint.fill((240, 232, 216, 128))
+        tmp.blit(tint, (0, 0))
+        surf.blit(tmp, (x + 8, y), (8, 0, 16, TILE))
+        pygame.draw.rect(surf, (235, 228, 214), (x + 8, y, 2, TILE))   # arete claire
+        pygame.draw.rect(surf, (120, 108, 92), (x + 22, y, 2, TILE))   # arete sombre
+        return
     roof_tile(surf, x, y, ty, rng)
+    if facade_n:   # facade nord cote rue : briques rouges
+        brick = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+        brick.fill((150, 62, 42, 140))
+        surf.blit(brick, (x, y))
+        for yy in range(y + 8, y + TILE, 8):
+            pygame.draw.line(surf, (240, 228, 214), (x, yy), (x + TILE, yy))
+    elif facade_s:  # facade sud : enduit blanc
+        white = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+        white.fill((242, 237, 226, 184))
+        surf.blit(white, (x, y))
+        pygame.draw.rect(surf, (150, 140, 122), (x, y + TILE - 3, TILE, 3))
     if tx + 1 < MAP_W and not is_wall_tile(f, tx + 1, ty):
         pygame.draw.rect(surf, (104, 98, 114), (x + TILE - 3, y, 3, TILE))
     if tx - 1 >= 0 and not is_wall_tile(f, tx - 1, ty):
@@ -960,33 +991,66 @@ def wall_tile_for(surf, f, tx, ty, rng):
 
 
 def wall_face_tile(surf, f, tx, ty, rng):
-    """VRAI 3/4 : le mur SE DRESSE (52 px au-dessus de sa tuile) + dalle de
-    pierre. Dessine sur la couche FACES, PAR-DESSUS les personnages, avec
-    transparence : le mur depasse vraiment et on voit l'enqueteur derriere."""
+    """VRAI 3/4 : le mur SE DRESSE (52 px au-dessus de sa tuile). Facade nord
+    en briques rouges, facade sud en enduit blanc, cloisons interieures FINES
+    (16 px) peintes blanc/beige. Dessine sur la couche FACES, PAR-DESSUS les
+    personnages, avec transparence : le mur depasse vraiment et on voit
+    l'enqueteur derriere."""
     x, y = tx * TILE, ty * TILE
     h = 52
     top = y + TILE - h
-    for i in range(h):  # degrade des boiseries
+    facade_n = ty == 5
+    facade_s = ty == 18
+    w = TILE if (facade_n or facade_s) else 16
+    x0 = x if (facade_n or facade_s) else x + 8
+    if facade_n:
+        c_top, c_mid, c_bot = (163, 74, 52), (147, 65, 46), (131, 56, 42)
+    elif facade_s:
+        c_top, c_mid, c_bot = (244, 239, 228), (236, 230, 216), (220, 212, 196)
+    else:
+        c_top, c_mid, c_bot = (240, 234, 221), (231, 224, 209), (215, 206, 189)
+    for i in range(h):  # degrade
         frac = i / h
-        pygame.draw.line(surf, shade((106, 88, 64), 1.05 - 0.18 * frac),
-                         (x, top + i), (x + TILE, top + i))
-    for i in range(8, TILE, 8):  # lattes verticales
-        pygame.draw.line(surf, (40, 30, 18), (x + i, top), (x + i, y + TILE))
-    pygame.draw.rect(surf, (128, 110, 82), (x, top + 16, TILE, 2))   # moulure haute
-    pygame.draw.rect(surf, (48, 34, 20), (x + 5, top + 24, TILE - 10, h - 34), 1)  # panneau
-    pygame.draw.rect(surf, (51, 39, 26), (x, y + TILE - 4, TILE, 4))  # plinthe
-    pygame.draw.rect(surf, (90, 80, 60), (x, y + TILE - 4, TILE, 1))
-    pygame.draw.lines(surf, (110, 96, 72), False,          # damask discret
-                      [(x + 16, top + 5), (x + 20, top + 8),
-                       (x + 16, top + 11), (x + 12, top + 8), (x + 16, top + 5)])
+        if frac < 0.5:
+            col = _mix(c_top, c_mid, frac * 2)
+        else:
+            col = _mix(c_mid, c_bot, (frac - 0.5) * 2)
+        pygame.draw.line(surf, col, (x0, top + i), (x0 + w, top + i))
+    if facade_n:
+        # briques rouges : joints clairs horizontaux + alternance verticale
+        for yy in range(top + 8, y + TILE, 8):
+            pygame.draw.line(surf, (240, 228, 214), (x0, yy), (x0 + w, yy))
+        r = 0
+        yy = top
+        while yy < y + TILE:
+            off = 8 if r % 2 else 16
+            xx = x0 + off
+            while xx < x0 + w:
+                pygame.draw.line(surf, (240, 228, 214),
+                                 (xx, yy), (xx, min(yy + 8, y + TILE)))
+                xx += 16
+            yy += 8
+            r += 1
+        edge = pygame.Surface((w, h), pygame.SRCALPHA)
+        edge.fill((255, 235, 220, 40), (0, 0, 2, h))
+        edge.fill((70, 22, 12, 75), (w - 2, 0, 2, h))
+        surf.blit(edge, (x0, top))
+    else:
+        # enduit / peinture : modelé doux + plinthe beige foncee
+        edge = pygame.Surface((w, h), pygame.SRCALPHA)
+        edge.fill((255, 255, 255, 100), (0, 0, 2, h))
+        edge.fill((110, 98, 80, 50), (w - 2, 0, 2, h))
+        surf.blit(edge, (x0, top))
+        pygame.draw.rect(surf, (198, 187, 164), (x0, y + TILE - 4, w, 4))  # plinthe
+        pygame.draw.rect(surf, (255, 255, 255), (x0, y + TILE - 4, w, 1))
     pygame.draw.rect(surf, shade((86, 80, 100), 0.94 + rng.random() * 0.12),
-                     (x, top - 12, TILE, 12))               # dalle de pierre
-    pygame.draw.rect(surf, (128, 120, 140), (x, top - 12, TILE, 2))  # arete lumineuse
-    pygame.draw.rect(surf, (48, 44, 58), (x, top - 2, TILE, 2))      # seam
-    sh = pygame.Surface((TILE, 18), pygame.SRCALPHA)  # ombre sur le sol derriere
+                     (x0, top - 12, w, 12))               # dalle de pierre
+    pygame.draw.rect(surf, (128, 120, 140), (x0, top - 12, w, 2))  # arete lumineuse
+    pygame.draw.rect(surf, (48, 44, 58), (x0, top - 2, w, 2))      # seam
+    sh = pygame.Surface((w, 18), pygame.SRCALPHA)  # ombre sur le sol derriere
     for i in range(18):
-        pygame.draw.line(sh, (8, 6, 16, int(115 * (1 - i / 18))), (0, i), (TILE, i))
-    surf.blit(sh, (x, top - 30))
+        pygame.draw.line(sh, (8, 6, 16, int(115 * (1 - i / 18))), (0, i), (w, i))
+    surf.blit(sh, (x0, top - 30))
 
 
 def draw_piano(surf, x, y):
@@ -1199,6 +1263,27 @@ def build_background(f):
                     wall_tile_for(bw, f, tx, ty, rngW)
             else:
                 floor_tile(bg, f, tx, ty, rng)
+
+    # cloisons fines (16 px) : le sol des pieces voisines continue dans les
+    # bandes laterales (copie depuis la couche de base, deja dessinee)
+    for ty in range(MAP_H):
+        for tx in range(MAP_W):
+            if not is_wall_tile(f, tx, ty) or is_door_tile(f, tx, ty):
+                continue
+            if ty in (5, 18) or not (6 <= ty <= 17 and 9 <= tx <= 18):
+                continue
+            x, y = tx * TILE, ty * TILE
+            for dx, dy, bx, by, bwid, bhei in (
+                    (1, 0, x + 24, y, 8, TILE), (-1, 0, x, y, 8, TILE),
+                    (0, 1, x, y + 24, TILE, 8), (0, -1, x, y, TILE, 8)):
+                nx, ny = tx + dx, ty + dy
+                if not (0 <= nx < MAP_W and 0 <= ny < MAP_H):
+                    continue
+                if is_wall_tile(f, nx, ny) and not is_door_tile(f, nx, ny):
+                    continue
+                sxp = nx * TILE + (24 if dx == -1 else 0)
+                syp = ny * TILE + (24 if dy == -1 else 0)
+                bw.blit(bg, (bx, by), (sxp, syp, bwid, bhei))
 
     # occlusion ambiante : ombre douce au pied des murs (profondeur)
     ao_v = pygame.Surface((TILE, 16), pygame.SRCALPHA)
@@ -2167,7 +2252,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v49", True, (138, 132, 160))
+        vs = self._font_ver.render("v50", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2294,7 +2379,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v49", True, (106, 100, 128))
+        vs = self.font_small.render("v50", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
