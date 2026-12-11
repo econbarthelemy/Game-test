@@ -279,13 +279,13 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v46/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v47/index.html
 
 Lien canonical (si le dossier v46 n'existe pas encore pour une version plus
 recente) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=46
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=47
 ```
 
 Sur iPhone :
@@ -300,10 +300,25 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v46/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v47/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v47 : redirection avant-seulement (correctif « ca saute »)
+
+Constat : la redirection automatique comparait la version annoncee par
+`version.json` a celle de la page avec une simple inegalite. Or le cache de
+raw.githubusercontent peut servir une copie perimee pendant quelques minutes
+apres un push : la page v46 rebondissait alors vers v45, qui la renvoyait
+vers v46 — d'ou des allers-retours sans que le jeu s'ouvre.
+
+Correctif : la redirection ne part que **vers l'avant** (v cible > v de la
+page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
+coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
+dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
+
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v47/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -328,7 +343,7 @@ clavier sur desktop.
   puis `/docs/v47/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v46/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v47/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 

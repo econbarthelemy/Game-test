@@ -2,26 +2,31 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Mystère Noël" />
-  <meta name="theme-color" content="#181820" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="../icon-180.png" />
-  <title>Le Mystère de la Nuit de Noël — 3, rue Coli</title>
-  <link rel="stylesheet" href="style.css?v=46" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="1; url=../v47/index.html" />
+  <title>Le Mystère de la Nuit de Noël — mise à jour…</title>
   <script>
-    // Bootstrap anti-blocage : si une version plus recente existe, on y va.
+    // Bootstrap anti-blocage : redirige UNIQUEMENT vers une version plus
+    // recente (jamais vers l'arriere, pour eviter les allers-retours quand
+    // version.json est servi en copie perimee), avec garde anti-boucle.
     (function () {
-      var MY = "v46";
+      var MY = 46;
       try {
+        var K = "mj_fwd", n = 0;
+        try {
+          var rec = JSON.parse(sessionStorage.getItem(K) || "0");
+          if (rec && Date.now() - rec.t < 30000) n = rec.n || 0;
+        } catch (e) {}
+        if (n >= 2) return; // trop de rebonds recents : on reste sur cette page
         fetch("https://raw.githubusercontent.com/econbarthelemy/Game-test/main/docs/version.json?cb=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
-            var v = d && String(d.v || "").replace(/^v/, "");
-            var up = /\/v\d+\/(index\.html)?$/.test(location.pathname) ? "../" : "";
-            if (v && v !== MY) location.replace(up + "v" + v + "/index.html");
+            var v = parseInt(String(d && d.v || "").replace(/^v/, ""), 10);
+            if (!isNaN(v) && v > MY) {
+              try { sessionStorage.setItem(K, JSON.stringify({ t: Date.now(), n: n + 1 })); } catch (e) {}
+              var up = /\/v\d+\/(index\.html)?$/.test(location.pathname) ? "../" : "";
+              location.replace(up + "v" + v + "/index.html");
+            }
           })
           .catch(function () {});
       } catch (e) {}
@@ -29,27 +34,8 @@
   </script>
 </head>
 <body>
-  <div id="app">
-    <canvas id="game" width="960" height="704"></canvas>
-    <div id="touch">
-      <div id="rightctl">
-        <button class="act sq yellow" data-key="KeyJ" title="Journal (J)">&#128278;</button>
-        <button class="act sq sound" data-key="Sound" title="Son">&#128266;</button>
-        <button class="act sq zoom" data-key="ZoomIn" title="Zoom avant (+)">&#65291;</button>
-        <button class="act sq zoom" data-key="ZoomOut" title="Zoom arrière (−)">&#65293;</button>
-      </div>
-      <div id="leftctl">
-        <div id="dpad">
-          <button class="pad green" data-key="KeyE" style="grid-area:e" title="Fouiller (E)">?</button>
-          <button class="pad" data-key="ArrowUp" style="grid-area:u">&#9650;</button>
-          <button class="pad broom" data-key="KeyB" style="grid-area:b" title="Balai (B)">&#129529;</button>
-          <button class="pad" data-key="ArrowLeft" style="grid-area:l">&#9664;</button>
-          <button class="pad" data-key="ArrowDown" style="grid-area:d">&#9660;</button>
-          <button class="pad" data-key="ArrowRight" style="grid-area:r">&#9654;</button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <script src="app.js?v=46"></script>
+  <p style="font-family:Georgia,serif;color:#e8e2d2;background:#181820;padding:2em;text-align:center">
+    Mise à jour… si rien ne se passe, <a href="../v47/index.html" style="color:#7ac8f0">ouvrez la dernière version</a>.
+  </p>
 </body>
 </html>
