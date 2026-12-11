@@ -279,13 +279,13 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v47/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v48/index.html
 
 Lien canonical (si le dossier v46 n'existe pas encore pour une version plus
 recente) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=47
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=48
 ```
 
 Sur iPhone :
@@ -300,10 +300,29 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v47/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v48/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v48 : jardin carre, enqueteur plus vif, bonus et sons d'action
+
+- **Jardin carre a l'echelle de la maison** : 12 x 12 tuiles (meme largeur que la
+  maison), entoure de murs mitoyens comme la cour, avec etang gele (indice),
+  sapins, bonhomme de neige, arbustes, lampadaire et cadeau cache ; le cadeau
+  « cour » quitte le mur mitoyen ou il etait coince (v46) pour la cour.
+- **Enqueteur plus rapide** : vitesse 3 -> 3.5 (accumulateur sous-pixel en
+  pygame pour eviter la perte de fraction de pixel).
+- **Bonus de fouille** : chaque fouille (E) declenche halo dore, anneau lumineux,
+  etincelles et son doux ; effets amplifies pour un indice (carillon), un cadeau
+  cache et les poissons.
+- **Sons + animations d'action** : grincement de porte + nuage a chaque changement
+  de piece du meme etage, arpege + poussiere a l'escalier, crissement + nuage de
+  neige sous les pas dehors, arc d'etincelles au coup de balai (B).
+- Mini-carte ajustee (30 x 34) ; livraison dossier versionne `docs/v48/`,
+  `v45/`/`v46/`/`v47/` redirigent vers `v48/`.
+
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v48/index.html
 
 ## v47 : redirection avant-seulement (correctif « ca saute »)
 
@@ -318,7 +337,7 @@ page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
 coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
 dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v47/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v48/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -340,10 +359,10 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v47/ind
   tactiles (MG_BOTTOM) pour une meilleure jouabilite.
 - **Bootstrap anti-blocage** : la page verifie la derniere version publiee
   et redirige d'elle-meme vers le dossier versionne courant (`/docs/v46/`,
-  puis `/docs/v47/`...). L'ancien dossier `v45/` redirige aussi vers la
+  puis `/docs/v48/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v47/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v48/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 

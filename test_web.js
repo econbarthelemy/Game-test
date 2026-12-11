@@ -45,7 +45,7 @@ const assert = (c, msg) => { if (!c) { console.error("FAIL:", msg); process.exit
 // ------------------------------------------------------------ reachability (BFS par étage)
 function reachable(f, start) {
   const walk = (tx, ty) =>
-    tx >= 0 && ty >= 0 && tx < 30 && ty < 26 &&
+    tx >= 0 && ty >= 0 && tx < 30 && ty < 34 &&
     (!G.isWallTileF(f, tx, ty) || G.isDoorTileF(f, tx, ty));
   const seen = new Set([`${start[0]},${start[1]}`]);
   const q = [start];
@@ -65,7 +65,7 @@ for (const f of [0, 1, 2]) {
   seenByFloor[f] = reachable(f, STARTS[f]);
   // toutes les cases libres hors "Toit" sont atteignables -> circulation complète
   let unreachable = 0;
-  for (let ty = 0; ty < 26; ty++) {
+  for (let ty = 0; ty < 34; ty++) {
     for (let tx = 0; tx < 30; tx++) {
       if (G.isWallTileF(f, tx, ty) || G.isDoorTileF(f, tx, ty)) continue;
       const zn = G.zoneNameAt(f, tx, ty);

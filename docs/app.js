@@ -1,7 +1,7 @@
 "use strict";
 
 const TILE = 32;
-const MAP_W = 30, MAP_H = 26;
+const MAP_W = 30, MAP_H = 34;
 const HUD_H = 64;
 // Ecran vertical (telephone en portrait) : la vue gagne en hauteur pour que le
 // jeu occupe tout l'ecran ; paysage / desktop : vue classique 960x704.
@@ -25,9 +25,9 @@ const BULB_COLORS = ["#e65a5a", "#fad250", "#78dc78", "#6ea0fa"];
 // ------------------------------------------------------------- carte : murs
 // Rects de tuiles [x, y, w, h] par étage.
 const FLOOR_WALLS = [
-  [[0, 0, 30, 1], [0, 25, 30, 1], [0, 0, 1, 26], [29, 0, 1, 26], [0, 5, 30, 1], [0, 18, 10, 1], [12, 18, 1, 1], [15, 18, 1, 1], [18, 18, 12, 1], [1, 1, 7, 4], [20, 1, 9, 4], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [15, 6, 1, 11], [15, 17, 1, 1], [16, 9, 3, 1]],
-  [[0, 0, 30, 6], [0, 18, 30, 8], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [11, 6, 1, 3], [16, 6, 1, 4], [9, 10, 10, 1], [12, 11, 1, 7], [16, 11, 1, 7]],
-  [[0, 0, 30, 6], [0, 18, 30, 8], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [13, 6, 1, 6], [9, 12, 10, 1], [12, 13, 1, 5]]
+  [[0, 0, 30, 1], [0, 33, 30, 1], [0, 0, 1, 34], [29, 0, 1, 34], [0, 5, 30, 1], [0, 18, 10, 1], [12, 18, 1, 1], [15, 18, 1, 1], [18, 18, 12, 1], [1, 1, 7, 4], [20, 1, 9, 4], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [15, 6, 1, 11], [15, 17, 1, 1], [16, 9, 3, 1], [1, 21, 7, 12], [20, 21, 9, 12]],
+  [[0, 0, 30, 6], [0, 18, 30, 16], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [11, 6, 1, 3], [16, 6, 1, 4], [9, 10, 10, 1], [12, 11, 1, 7], [16, 11, 1, 7]],
+  [[0, 0, 30, 6], [0, 18, 30, 16], [0, 6, 8, 12], [20, 6, 10, 12], [8, 6, 1, 12], [19, 6, 1, 12], [13, 6, 1, 6], [9, 12, 10, 1], [12, 13, 1, 5]]
 ];
 
 // Portes (tuiles retirées des murs) par étage.
@@ -49,7 +49,7 @@ const FLOOR_ZONES = [
     { r: [9, 9, 6, 9], name: "Salle à manger" },
     { r: [16, 10, 3, 8], name: "Cuisine" },
     { r: [1, 19, 28, 2], name: "Terrasse" },
-    { r: [1, 21, 28, 4], name: "Jardin" },
+    { r: [8, 21, 12, 12], name: "Jardin" },
   ],
   [
     { r: [9, 6, 2, 4], name: "Chambre 2" },
@@ -59,7 +59,7 @@ const FLOOR_ZONES = [
     { r: [13, 11, 3, 7], name: "Bibliothèque" },
     { r: [17, 11, 2, 7], name: "Chambre 3" },
     { r: [0, 0, 30, 6], name: "Toit" },
-    { r: [0, 18, 30, 8], name: "Toit" },
+    { r: [0, 18, 30, 16], name: "Toit" },
   ],
   [
     { r: [9, 6, 4, 6], name: "Grenier" },
@@ -67,7 +67,7 @@ const FLOOR_ZONES = [
     { r: [9, 13, 3, 5], name: "Salle de bain" },
     { r: [13, 13, 6, 5], name: "Chambre 5" },
     { r: [0, 0, 30, 6], name: "Toit" },
-    { r: [0, 18, 30, 8], name: "Toit" },
+    { r: [0, 18, 30, 16], name: "Toit" },
   ]
 ];
 
@@ -109,7 +109,7 @@ const SUSPECTS = {
 
 const CLUES = {
   etang: {
-    name: "Étang gelé", floor: 0, pos: [4, 22], decor: true,
+    name: "Étang gelé", floor: 0, pos: [11, 25], decor: true,
     text: "L'étang du jardin est gelé... mais la glace est brisée en un endroit, comme si quelqu'un avait creusé pour sortir quelque chose de l'eau !",
   },
   seau: {
@@ -306,7 +306,7 @@ const LIGHTS_F = [
     { pos: [9.8 * TILE, 7 * TILE], r: 55, warm: 0.6, speed: 6, phase: 2.6 },
     { pos: [13 * TILE, 2.5 * TILE], r: 85, warm: 0.35, speed: 5, phase: 1.8 },
     { pos: [23 * TILE, 3 * TILE], r: 85, warm: 0.35, speed: 5, phase: 4.2 },
-    { pos: [8 * TILE, 22.5 * TILE], r: 80, warm: 0.3, speed: 4, phase: 2.9 },
+    { pos: [13 * TILE, 28.5 * TILE], r: 80, warm: 0.3, speed: 4, phase: 2.9 },
   ],
   [
     { pos: [9.8 * TILE, 7.5 * TILE], r: 85, warm: 0.8, speed: 7, phase: 0 },
@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v47";
+const VERSION = "v48";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1657,18 +1657,18 @@ function buildBackground(f) {
     drawSapin(g, 10.2 * TILE, 4.4 * TILE, 66);
     drawGift(g, 11.4 * TILE, 4 * TILE, 16, 12, "#3a5a8a", "#e65a5a");
     // terrasse + jardin (sud) : étang, arbustes sous la neige, sapins, bonhomme de neige
-    drawPond(g, 4 * TILE + 16, 22 * TILE + 16);
-    drawSapin(g, 2.5 * TILE, 23 * TILE, 70);
-    drawSapin(g, 26.5 * TILE, 24 * TILE, 60);
-    drawSnowman(g, 24 * TILE + 16, 23 * TILE);
-    drawShrub(g, 8 * TILE, 21.2 * TILE);
-    drawShrub(g, 12 * TILE, 23 * TILE);
-    drawShrub(g, 16 * TILE, 21.5 * TILE);
-    drawShrub(g, 20 * TILE, 23.2 * TILE);
-    drawShrub(g, 6 * TILE, 23.5 * TILE);
-    drawShrub(g, 22 * TILE, 21.2 * TILE);
-    drawLampPost(g, 14, 24);
-    drawGift(g, 3 * TILE, 24 * TILE, 20, 14, "#3a5a8a", "#fad250");
+    drawPond(g, 11 * TILE + 16, 25 * TILE + 16);
+    drawSapin(g, 18.4 * TILE, 22.6 * TILE, 70);
+    drawSapin(g, 9 * TILE, 30.5 * TILE, 76);
+    drawSnowman(g, 16.6 * TILE + 16, 28 * TILE);
+    drawShrub(g, 9 * TILE, 27 * TILE);
+    drawShrub(g, 17.5 * TILE, 24.5 * TILE);
+    drawShrub(g, 10.5 * TILE, 30.5 * TILE);
+    drawShrub(g, 15 * TILE, 31 * TILE);
+    drawShrub(g, 12.5 * TILE, 22.5 * TILE);
+    drawShrub(g, 17 * TILE, 29.5 * TILE);
+    drawLampPost(g, 13, 31);
+    drawGift(g, 9.4 * TILE, 31.5 * TILE, 20, 14, "#3a5a8a", "#fad250");
 
     // --- rez-de-chaussée ---
     // boudoir (nord-ouest, ouvert sur la salle à manger) : canapé, fauteuil
@@ -1811,9 +1811,11 @@ function updateRoom() {
   const room = roomAt(game.floor, tx, ty);
   if (room && (!game.room || game.roomFloor !== game.floor ||
                room.r.join(",") !== game.room.r.join(","))) {
+    const sameFloor = game.roomFloor === game.floor;
     game.room = room;
     game.roomFloor = game.floor;
     game.roomSwitch = Date.now();
+    if (sameFloor) { sfxDoor(); fxPuff(game.player.x + 10, game.player.y + 10, "220,225,240", 4); }
   }
 }
 
@@ -1860,7 +1862,7 @@ function hexA(hex, a) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
-const MINI_S = 4; // 4 px par tuile -> mini-carte 120x80
+const MINI_S = 3; // 3 px par tuile -> mini-carte 90x102
 
 function miniTileColor(f, tx, ty) {
   if (isDoorTileF(f, tx, ty)) return "#8a6d3b";
@@ -2445,9 +2447,10 @@ const solidsF = FLOOR_WALLS.map((rects, f) => {
 });
 
 const game = {
-  player: { x: START[0] * TILE + 6, y: START[1] * TILE + 6, w: 20, h: 20, speed: 3 },
+  player: { x: START[0] * TILE + 6, y: START[1] * TILE + 6, w: 20, h: 20, speed: 3.5 },
   floor: 0,
   stairLock: false,
+  glow: 0,
   lastDy: 0,
   zoom: 0,
   showMap: false,
@@ -2824,6 +2827,80 @@ function playerRect() {
   return { x: game.player.x, y: game.player.y, w: game.player.w, h: game.player.h };
 }
 
+// --------------------------------------------------- effets (bonus de fouille, neige, porte, escalier)
+const FX = [];
+function fxSpark(x, y, n, cols) {
+  const cs = cols || ["#fad250", "#fff6d8", "#ffb84d"];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 20 + Math.random() * 70;
+    const L = 0.55 + Math.random() * 0.4;
+    FX.push({ k: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20,
+              life: L, max: L, r: 1.5 + Math.random() * 2, col: cs[i % cs.length] });
+  }
+}
+function fxRing(x, y, col) { FX.push({ k: "ring", x, y, life: 0.5, max: 0.5, r: 6, col: col || "250,222,150" }); }
+function fxPuff(x, y, col, n) {
+  for (let i = 0; i < (n || 4); i++) {
+    const L = 0.5 + Math.random() * 0.35;
+    FX.push({ k: "puff", x: x + (Math.random() - 0.5) * 12, y: y + (Math.random() - 0.5) * 6,
+              vx: (Math.random() - 0.5) * 24, vy: -8 - Math.random() * 16,
+              life: L, max: L, r: 2.5 + Math.random() * 2.5, col: col || "235,240,250" });
+  }
+}
+function fxSweep() {
+  const cx = game.player.x + 10, cy = game.player.y + 10;
+  fxRing(cx, cy, "150,200,255");
+  for (let i = 0; i < 10; i++) {
+    const L = 0.35 + Math.random() * 0.3;
+    FX.push({ k: "spark", x: cx + game.facing * 8, y: cy - 4,
+              vx: game.facing * (60 + Math.random() * 70), vy: -18 + Math.random() * 36,
+              life: L, max: L, r: 1.5 + Math.random() * 1.5,
+              col: i % 2 ? "#cfe6ff" : "#ffffff" });
+  }
+}
+function updateFx(dt) {
+  if (game.glow > 0) game.glow = Math.max(0, game.glow - 1.4 * dt);
+  for (let i = FX.length - 1; i >= 0; i--) {
+    const f = FX[i];
+    f.life -= dt;
+    if (f.life <= 0) { FX.splice(i, 1); continue; }
+    if (f.k === "spark") { f.vy += 90 * dt; f.x += f.vx * dt; f.y += f.vy * dt; }
+    else if (f.k === "puff") { f.vy -= 14 * dt; f.x += f.vx * dt; f.y += f.vy * dt; }
+    else if (f.k === "ring") { f.r += 150 * dt; }
+  }
+}
+function drawFx(g) {
+  if (game.glow > 0) {
+    const cx = game.player.x + 10, cy = game.player.y + 10;
+    const gr = g.createRadialGradient(cx, cy, 4, cx, cy, 120);
+    gr.addColorStop(0, "rgba(255,224,150," + (0.32 * game.glow).toFixed(3) + ")");
+    gr.addColorStop(1, "rgba(255,224,150,0)");
+    g.fillStyle = gr;
+    g.fillRect(cx - 120, cy - 120, 240, 240);
+  }
+  for (const f of FX) {
+    const a = Math.max(0, f.life / f.max);
+    if (f.k === "ring") {
+      g.strokeStyle = "rgba(" + f.col + "," + (0.7 * a).toFixed(3) + ")";
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(f.x, f.y, f.r, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 1;
+    } else {
+      g.globalAlpha = a;
+      g.fillStyle = f.col;
+      g.beginPath(); g.arc(f.x, f.y, f.r, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 1;
+    }
+  }
+}
+function stepFx() {
+  const zn = zoneAt();
+  if (zn === "Rue" || zn === "Cour" || zn === "Terrasse" || zn === "Jardin") {
+    stepAlt = !stepAlt;
+    noiseHit(0.12, 0.2, 0, stepAlt ? 340 : 260);
+    fxPuff(game.player.x + 10, game.player.y + 18, "235,240,250", 3);
+  } else sfxStep();
+}
 function intersects(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
@@ -2869,12 +2946,16 @@ function checkStairs() {
       game.player.x = STAIR_UP[0] * TILE + (TILE - game.player.w) / 2;
       game.banner = "Vous montez… " + FLOOR_NAMES[game.floor];
       sfxStairs();
+      fxPuff(game.player.x + 10, game.player.y + 14, "200,200,215", 5);
+      fxRing(game.player.x + 10, game.player.y + 10, "190,210,255");
     } else if (game.lastDy > 0 && game.floor > 0) {
       game.floor -= 1;
       game.stairLock = true;
       game.player.x = STAIR_UP[0] * TILE + (TILE - game.player.w) / 2;
       game.banner = "Vous descendez… " + FLOOR_NAMES[game.floor];
       sfxStairs();
+      fxPuff(game.player.x + 10, game.player.y + 14, "200,200,215", 5);
+      fxRing(game.player.x + 10, game.player.y + 10, "190,210,255");
     }
   } else if (!onStair) {
     game.stairLock = false;
@@ -2893,6 +2974,12 @@ function near(pos, floor) {
 }
 
 function interact() {
+  const [stx, sty] = playerTile();
+  const sxp = stx * TILE + 16, syp = sty * TILE + 16;
+  game.glow = 0.7;
+  fxRing(sxp, syp, "250,222,150");
+  fxSpark(sxp, syp, 10);
+  sfxSearch();
   sfxDig();
   for (const key of [...game.cluesLeft]) {
     const data = CLUES[key];
@@ -2901,6 +2988,8 @@ function interact() {
       game.journal.push(`[INDICE] ${data.name} — ${data.text}`);
       game.dialog = data.text;
       game.state = "dialog";
+      fxSpark(sxp, syp, 16);
+      sfxChime();
       sfxBubble();
       return;
     }
@@ -2919,6 +3008,7 @@ function interact() {
       game.giftsFound.add(gft.key);
       game.journal.push(`[CADEAU] Un petit cadeau caché déniché : ${gft.key} ! (${game.giftsFound.size}/${HIDDEN_GIFTS.length})`);
       game.banner = `Petit cadeau caché découvert ! (${game.giftsFound.size}/${HIDDEN_GIFTS.length}) — il attend sous le sapin`;
+      fxSpark(sxp, syp, 18);
       sfxSparkle();
       return;
     }
@@ -2930,10 +3020,13 @@ function interact() {
     game.journal.push("[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! Les six petits poissons y nagent au chaud... Joyeux Noël !");
     game.state = "win";
     game.banner = "Vous avez trouvé les poissons !";
+    fxSpark(sxp, syp, 26);
+    fxRing(sxp, syp, "140,220,255");
     sfxFanfare();
     setMusic("fish"); // « Les petits poissons dans l'eau »
     return;
   }
+  fxPuff(sxp, syp, "180,180,190", 4);
   game.banner = "Rien à fouiller ici.";
 }
 
@@ -3018,6 +3111,7 @@ function handleKey(code) {
   if (game.state === "play") {
     if (code === "KeyE" || code === "Enter") interact();
     else if (code === "KeyB") {
+      fxSweep();
       if (!chaseCritter()) game.banner = "Aucun animal à portée du balai.";
     }
     else if (code === "ZoomIn" || code === "Equal" || code === "NumpadAdd") {
@@ -3197,7 +3291,9 @@ function sfxBoom() { noiseHit(0.32, 0.6, 0, 220); tone(85, 0.26, { type: "triang
 function sfxLaser() { tone(1250, 0.12, { type: "sawtooth", vol: 0.25, slide: -950 }); }
 function sfxAlien() { tone(210, 0.1, { type: "square", vol: 0.35, slide: -130 }); noiseHit(0.08, 0.3, 0.02, 800); }
 function sfxHurt() { tone(220, 0.26, { type: "sawtooth", vol: 0.35, slide: -150 }); }
-function sfxStairs() { tone(392, 0.09, { type: "triangle", vol: 0.3 }); tone(523, 0.13, { type: "triangle", vol: 0.3, at: 0.09 }); }
+function sfxStairs() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.12, { type: "triangle", vol: 0.28, at: i * 0.085 })); }
+function sfxSearch() { tone(740, 0.1, { type: "triangle", vol: 0.22 }); tone(1180, 0.12, { type: "triangle", vol: 0.16, at: 0.07 }); }
+function sfxDoor() { tone(150, 0.22, { type: "sawtooth", vol: 0.14, slide: -55 }); tone(110, 0.18, { type: "sawtooth", vol: 0.1, at: 0.12, slide: -30 }); }
 function sfxChime() { tone(659, 0.16, { type: "sine", vol: 0.4 }); tone(988, 0.22, { type: "sine", vol: 0.35, at: 0.13 }); }
 function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: "square", vol: 0.3, at: i * 0.14 })); }
 // musiques : [note MIDI (0 = silence), durée en temps]
@@ -3281,7 +3377,7 @@ function setMusicFloor(f) {
 // cadeaux cachés : trouvés en fouillant (E) aux bons endroits
 const HIDDEN_GIFTS = [
   { key: "boudoir", floor: 0, pos: [10, 6] },
-  { key: "cour", floor: 0, pos: [22, 2] },
+  { key: "cour", floor: 0, pos: [12, 1] },
   { key: "cuisine", floor: 0, pos: [17, 16] },
   { key: "bibliotheque", floor: 1, pos: [14, 15] },
   { key: "chambre", floor: 1, pos: [10, 15] },
@@ -4532,6 +4628,7 @@ function draw() {
       } else drawPlayer(ctx, game.player, game.facing);
     }
   }
+  drawFx(ctx);
   // murs HAUTS translucides PAR-DESSUS les personnages : le mur departe
   // vraiment au-dessus de sa tuile et on voit l'enqueteur marcher derriere
   ctx.globalAlpha = 0.72;
@@ -4625,11 +4722,12 @@ function loop() {
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);
-    if (dx || dy) { game.stepT -= 1 / 60; if (game.stepT <= 0) { sfxStep(); game.stepT = 0.27; } }
+    if (dx || dy) { game.stepT -= 1 / 60; if (game.stepT <= 0) { stepFx(); game.stepT = 0.27; } }
     else game.stepT = 0;
     checkStairs();
     updateRoom();
     updateCritters(1 / 60);
+    updateFx(1 / 60);
     // astuce près de l'escalier
     const [tx, ty] = playerTile();
     const onStair = (tx === STAIR_UP[0] && ty === STAIR_UP[1]) || (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1]);

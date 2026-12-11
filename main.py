@@ -15,7 +15,7 @@ import pygame
 from types import SimpleNamespace
 
 TILE = 32
-MAP_W, MAP_H = 30, 26
+MAP_W, MAP_H = 30, 34
 WIDTH, HEIGHT = MAP_W * TILE, MAP_H * TILE + 64
 WORLD_H = MAP_H * TILE
 HUD_H = 64
@@ -42,9 +42,9 @@ BULB_COLORS = [(230, 90, 90), (250, 210, 80), (120, 220, 120), (110, 160, 250)]
 # ------------------------------------------------------------------ carte (3 étages)
 # Rects de tuiles (x, y, w, h) par étage.
 FLOOR_WALLS = [
-    [(0, 0, 30, 1), (0, 25, 30, 1), (0, 0, 1, 26), (29, 0, 1, 26), (0, 5, 30, 1), (0, 18, 10, 1), (12, 18, 1, 1), (15, 18, 1, 1), (18, 18, 12, 1), (1, 1, 7, 4), (20, 1, 9, 4), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (15, 6, 1, 11), (15, 17, 1, 1), (16, 9, 3, 1)],
-    [(0, 0, 30, 6), (0, 18, 30, 8), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (11, 6, 1, 3), (16, 6, 1, 4), (9, 10, 10, 1), (12, 11, 1, 7), (16, 11, 1, 7)],
-    [(0, 0, 30, 6), (0, 18, 30, 8), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (13, 6, 1, 6), (9, 12, 10, 1), (12, 13, 1, 5)],
+    [(0, 0, 30, 1), (0, 33, 30, 1), (0, 0, 1, 34), (29, 0, 1, 34), (0, 5, 30, 1), (0, 18, 10, 1), (12, 18, 1, 1), (15, 18, 1, 1), (18, 18, 12, 1), (1, 1, 7, 4), (20, 1, 9, 4), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (15, 6, 1, 11), (15, 17, 1, 1), (16, 9, 3, 1), (1, 21, 7, 12), (20, 21, 9, 12)],
+    [(0, 0, 30, 6), (0, 18, 30, 16), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (11, 6, 1, 3), (16, 6, 1, 4), (9, 10, 10, 1), (12, 11, 1, 7), (16, 11, 1, 7)],
+    [(0, 0, 30, 6), (0, 18, 30, 16), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (13, 6, 1, 6), (9, 12, 10, 1), (12, 13, 1, 5)],
 ]
 
 FLOOR_DOORS = [
@@ -54,9 +54,9 @@ FLOOR_DOORS = [
 ]
 
 FLOOR_ZONES = [
-    [((0, 0, 30, 1), "Rue"), ((8, 1, 12, 4), "Cour"), ((9, 6, 3, 3), "Boudoir"), ((16, 6, 3, 3), "Garage"), ((13, 6, 2, 3), "Hall"), ((12, 6, 1, 3), "Escalier"), ((9, 9, 6, 9), "Salle à manger"), ((16, 10, 3, 8), "Cuisine"), ((1, 19, 28, 2), "Terrasse"), ((1, 21, 28, 4), "Jardin")],
-    [((9, 6, 2, 4), "Chambre 2"), ((11, 6, 5, 4), "Palier"), ((17, 6, 2, 4), "Chambre 1"), ((9, 11, 3, 7), "Chambre 4"), ((13, 11, 3, 7), "Bibliothèque"), ((17, 11, 2, 7), "Chambre 3"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 8), "Toit")],
-    [((9, 6, 4, 6), "Grenier"), ((14, 6, 5, 6), "Salle de jeux"), ((9, 13, 3, 5), "Salle de bain"), ((13, 13, 6, 5), "Chambre 5"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 8), "Toit")],
+    [((0, 0, 30, 1), "Rue"), ((8, 1, 12, 4), "Cour"), ((9, 6, 3, 3), "Boudoir"), ((16, 6, 3, 3), "Garage"), ((13, 6, 2, 3), "Hall"), ((12, 6, 1, 3), "Escalier"), ((9, 9, 6, 9), "Salle à manger"), ((16, 10, 3, 8), "Cuisine"), ((1, 19, 28, 2), "Terrasse"), ((8, 21, 12, 12), "Jardin")],
+    [((9, 6, 2, 4), "Chambre 2"), ((11, 6, 5, 4), "Palier"), ((17, 6, 2, 4), "Chambre 1"), ((9, 11, 3, 7), "Chambre 4"), ((13, 11, 3, 7), "Bibliothèque"), ((17, 11, 2, 7), "Chambre 3"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 16), "Toit")],
+    [((9, 6, 4, 6), "Grenier"), ((14, 6, 5, 6), "Salle de jeux"), ((9, 13, 3, 5), "Salle de bain"), ((13, 13, 6, 5), "Chambre 5"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 16), "Toit")],
 ]
 
 SUSPECTS = {
@@ -108,7 +108,7 @@ SUSPECTS = {
 
 CLUES = {
     "etang": {
-        "name": "Étang gelé", "floor": 0, "pos": (4, 22), "decor": True,
+        "name": "Étang gelé", "floor": 0, "pos": (11, 25), "decor": True,
         "text": ("L'étang du jardin est gelé... mais la glace est brisée en un endroit, "
                  "comme si quelqu'un avait creusé pour sortir quelque chose de l'eau !"),
     },
@@ -327,8 +327,16 @@ def ensure_audio():
             "alien": _snd(_seq(_synth(210, 100, "square", 0.35, -130),
                                _noise(80, 0.3, 800))),
             "hurt": _snd(_synth(220, 260, "sawtooth", 0.35, -150)),
-            "stairs": _snd(_seq(_synth(392, 90, "triangle", 0.3),
-                                _synth(523, 130, "triangle", 0.3))),
+            "stairs": _snd(_seq(*[_synth(f, 110, "triangle", 0.28)
+                                  for f in (392, 523, 659, 784)])),
+            "snow1": _snd(_noise(120, 0.2, 340)),
+            "snow2": _snd(_noise(120, 0.2, 260)),
+            "door": _snd(_seq(_synth(150, 220, "sawtooth", 0.14, -55),
+                              _synth(110, 180, "sawtooth", 0.1, -30))),
+            "search": _snd(_seq(_synth(740, 100, "triangle", 0.22),
+                                _synth(1180, 120, "triangle", 0.16))),
+            "chime": _snd(_seq(_synth(659, 160, "sine", 0.4),
+                               _synth(988, 220, "sine", 0.35))),
             "fanfare": _snd(_seq(*[_synth(f, 240, "square", 0.3)
                                    for f in (523, 659, 784, 1047)])),
         }
@@ -382,7 +390,7 @@ SONGS = {
 # cadeaux cachés : trouvés en fouillant (E) aux bons endroits
 HIDDEN_GIFTS = [
     {"key": "boudoir", "floor": 0, "pos": (10, 6)},
-    {"key": "cour", "floor": 0, "pos": (22, 2)},
+    {"key": "cour", "floor": 0, "pos": (12, 1)},
     {"key": "cuisine", "floor": 0, "pos": (17, 16)},
     {"key": "bibliotheque", "floor": 1, "pos": (14, 15)},
     {"key": "chambre", "floor": 1, "pos": (10, 15)},
@@ -402,7 +410,7 @@ LIGHTS_F = [
         {"pos": (9.8 * TILE, 7 * TILE), "r": 55, "warm": 0.6, "speed": 6, "phase": 2.6},
         {"pos": (13 * TILE, 2.5 * TILE), "r": 85, "warm": 0.35, "speed": 5, "phase": 1.8},
         {"pos": (23 * TILE, 3 * TILE), "r": 85, "warm": 0.35, "speed": 5, "phase": 4.2},
-        {"pos": (8 * TILE, 22.5 * TILE), "r": 80, "warm": 0.3, "speed": 4, "phase": 2.9},
+        {"pos": (13 * TILE, 28.5 * TILE), "r": 80, "warm": 0.3, "speed": 4, "phase": 2.9},
     ],
     [
         {"pos": (9.8 * TILE, 7.5 * TILE), "r": 85, "warm": 0.8, "speed": 7, "phase": 0},
@@ -1229,18 +1237,18 @@ def build_background(f):
         draw_sapin(bg, int(10.2 * TILE), int(4.4 * TILE), 66)
         draw_gift(bg, int(11.4 * TILE), 4 * TILE, 16, 12, (58, 90, 138), (230, 90, 90))
         # terrasse + jardin (sud) : étang, arbustes sous la neige, sapins, bonhomme
-        draw_pond(bg, 4 * TILE + 16, 22 * TILE + 16)
-        draw_sapin(bg, int(2.5 * TILE), 23 * TILE, 70)
-        draw_sapin(bg, int(26.5 * TILE), 24 * TILE, 60)
-        draw_snowman(bg, 24 * TILE + 16, 23 * TILE)
-        draw_shrub(bg, 8 * TILE, int(21.2 * TILE))
-        draw_shrub(bg, 12 * TILE, 23 * TILE)
-        draw_shrub(bg, 16 * TILE, int(21.5 * TILE))
-        draw_shrub(bg, 20 * TILE, int(23.2 * TILE))
-        draw_shrub(bg, 6 * TILE, int(23.5 * TILE))
-        draw_shrub(bg, 22 * TILE, int(21.2 * TILE))
-        draw_lantern_post(bg, 14, 24)
-        draw_gift(bg, 3 * TILE, 24 * TILE, 20, 14, (58, 90, 138), (250, 210, 80))
+        draw_pond(bg, 11 * TILE + 16, 25 * TILE + 16)
+        draw_sapin(bg, int(18.4 * TILE), int(22.6 * TILE), 70)
+        draw_sapin(bg, int(9 * TILE), int(30.5 * TILE), 76)
+        draw_snowman(bg, 16 * TILE + 6, 28 * TILE)
+        draw_shrub(bg, int(9 * TILE), int(27 * TILE))
+        draw_shrub(bg, int(17.5 * TILE), int(24.5 * TILE))
+        draw_shrub(bg, int(10.5 * TILE), int(30.5 * TILE))
+        draw_shrub(bg, int(15 * TILE), int(31 * TILE))
+        draw_shrub(bg, int(12.5 * TILE), int(22.5 * TILE))
+        draw_shrub(bg, int(17 * TILE), int(29.5 * TILE))
+        draw_lantern_post(bg, 13, 31)
+        draw_gift(bg, int(9.4 * TILE), int(31.5 * TILE), 20, 14, (58, 90, 138), (250, 210, 80))
 
         # --- rez-de-chaussée ---
         # boudoir (nord-ouest, ouvert sur la salle à manger) : canapé, fauteuil
@@ -1459,7 +1467,7 @@ def wrap(text, width):
 
 # ------------------------------------------------------------------ mini-carte & scintillements
 
-MINI_S = 4  # 4 px par tuile -> mini-carte 120x80
+MINI_S = 3  # 3 px par tuile -> mini-carte 90x102
 
 
 def mini_tile_color(f, tx, ty):
@@ -1596,21 +1604,35 @@ class Player:
         self.rect = pygame.Rect(START[0] * TILE + 6, START[1] * TILE + 6, 20, 20)
         self.facing = "down"
         self.last_dy = 0
+        self._ax = 0.0
+        self._ay = 0.0
 
-    def move(self, dx, dy, solids):
+    def move(self, dx, dy, solids, speed=3.5):
         # last_dy : sens du déplacement en cours (0 = horizontal) —
         # l'escalier ne se déclenche qu'à la verticale.
         self.last_dy = -1 if dy < 0 else (1 if dy > 0 else 0)
         if dx and dy:
             f = 0.7071
             dx, dy = dx * f, dy * f
+        # accumulateur sous-pixel : pygame.Rect tronque les positions en
+        # entiers, on garde le reste d'un appel a l'autre pour que la vitesse
+        # 3.5 ne soit pas arrondie vers le bas a chaque pas.
         for axis in (0, 1):
             step = dx if axis == 0 else dy
             if not step:
                 continue
-            nx = self.rect.move(step, 0) if axis == 0 else self.rect.move(0, step)
-            if nx.collidelist(solids) == -1:
-                self.rect = nx
+            acc = self._ax if axis == 0 else self._ay
+            acc += step * speed
+            whole = int(acc)
+            acc -= whole
+            if axis == 0:
+                self._ax = acc
+            else:
+                self._ay = acc
+            if whole:
+                nx = self.rect.move(whole, 0) if axis == 0 else self.rect.move(0, whole)
+                if nx.collidelist(solids) == -1:
+                    self.rect = nx
         if dx or dy:
             if abs(dx) > abs(dy):
                 self.facing = "right" if dx > 0 else "left"
@@ -1725,6 +1747,8 @@ class Game:
         self.music_next = 0
         self.step_t = 0.0
         self.step_alt = False
+        self.fx = []
+        self.glow = 0.0
         self.gifts_found = set()
         self.plat = None
         self.plat_intro_t = 0.0
@@ -1763,9 +1787,14 @@ class Game:
         r = room_at(self.floor, tx, ty)
         if r and (self.room is None or self.room_floor != self.floor
                   or r[0] != self.room):
+            same_floor = self.room_floor == self.floor
             self.room, self.room_name = r
             self.room_floor = self.floor
             self.room_switch = pygame.time.get_ticks()
+            if same_floor:
+                self.sfx("door")
+                self.fx_puff(self.player.rect.centerx, self.player.rect.centery,
+                             (220, 225, 240), 4)
 
     def zone_at(self):
         return zone_name_at(self.floor,
@@ -1781,6 +1810,11 @@ class Game:
     def interact(self):
         if self.state != "play":
             return
+        px0, py0 = self.player.rect.center
+        self.glow = 0.7
+        self.fx_ring(px0, py0, (250, 222, 150))
+        self.fx_spark(px0, py0, 10)
+        self.sfx("search")
         self.sfx("dig")
         for key, c in CLUES.items():
             if key in self.clues_left and self.near(c["pos"], c["floor"]):
@@ -1789,6 +1823,8 @@ class Game:
                 self.dialog = ("Indice — " + c["name"], c["text"])
                 self.state = "dialog"
                 self.sfx("bubble")
+                self.fx_spark(px0, py0, 16)
+                self.sfx("chime")
                 self.banner = "Indice noté dans le journal (J)."
                 return
         for key, s in SUSPECTS.items():
@@ -1807,6 +1843,7 @@ class Game:
             if gft["floor"] == self.floor and self.near(gft["pos"], gft["floor"]):
                 self.gifts_found.add(gi)
                 self.sfx("sparkle")
+                self.fx_spark(px0, py0, 18)
                 self.journal.append(
                     "[CADEAU] Un petit cadeau caché déniché : %s ! (%d/%d)"
                     % (gft["key"], len(self.gifts_found), len(HIDDEN_GIFTS)))
@@ -1819,6 +1856,8 @@ class Game:
             if abs(px - TABLE[0]) < 44 and abs(py - TABLE[1]) < 44:
                 self.fish_found = True
                 self.sfx("fanfare")
+                self.fx_spark(px0, py0, 26)
+                self.fx_ring(px0, py0, (140, 220, 255))
                 self.set_music("fish")
                 self.journal.append(
                     "[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! "
@@ -1826,7 +1865,97 @@ class Game:
                 self.state = "win"
                 self.banner = "Vous avez trouvé les poissons !"
                 return
+        self.fx_puff(px0, py0, (180, 180, 190), 4)
         self.banner = "Rien à fouiller ici."
+
+    # -- effets visuels (bonus de fouille, neige, escalier, porte) ------------
+    def fx_spark(self, x, y, n, cols=((250, 210, 80), (255, 246, 216), (255, 184, 77))):
+        for i in range(n):
+            a = random.random() * math.pi * 2
+            sp = 20 + random.random() * 70
+            L = 0.55 + random.random() * 0.4
+            self.fx.append({"k": "spark", "x": x, "y": y,
+                            "vx": math.cos(a) * sp, "vy": math.sin(a) * sp - 20,
+                            "life": L, "max": L, "r": 1.5 + random.random() * 2,
+                            "col": cols[i % len(cols)]})
+
+    def fx_ring(self, x, y, col=(250, 222, 150)):
+        self.fx.append({"k": "ring", "x": x, "y": y, "life": 0.5, "max": 0.5,
+                        "r": 6.0, "col": col})
+
+    def fx_puff(self, x, y, col=(235, 240, 250), n=4):
+        for i in range(n):
+            L = 0.5 + random.random() * 0.35
+            self.fx.append({"k": "puff", "x": x + (random.random() - 0.5) * 12,
+                            "y": y + (random.random() - 0.5) * 6,
+                            "vx": (random.random() - 0.5) * 24,
+                            "vy": -8 - random.random() * 16,
+                            "life": L, "max": L, "r": 2.5 + random.random() * 2.5,
+                            "col": col})
+
+    def fx_sweep(self):
+        px, py = self.player.rect.center
+        self.fx_ring(px, py, (150, 200, 255))
+        f = 1 if self.player.facing == "right" else (-1 if self.player.facing == "left" else 0)
+        for i in range(10):
+            L = 0.35 + random.random() * 0.3
+            self.fx.append({"k": "spark", "x": px + f * 8, "y": py - 4,
+                            "vx": f * (60 + random.random() * 70),
+                            "vy": -18 + random.random() * 36,
+                            "life": L, "max": L, "r": 1.5 + random.random() * 1.5,
+                            "col": (207, 230, 255) if i % 2 else (255, 255, 255)})
+
+    def update_fx(self, dt):
+        if self.glow > 0:
+            self.glow = max(0.0, self.glow - 1.4 * dt)
+        for i in range(len(self.fx) - 1, -1, -1):
+            f = self.fx[i]
+            f["life"] -= dt
+            if f["life"] <= 0:
+                del self.fx[i]
+                continue
+            if f["k"] == "spark":
+                f["vy"] += 90 * dt
+                f["x"] += f["vx"] * dt
+                f["y"] += f["vy"] * dt
+            elif f["k"] == "puff":
+                f["vy"] -= 14 * dt
+                f["x"] += f["vx"] * dt
+                f["y"] += f["vy"] * dt
+            elif f["k"] == "ring":
+                f["r"] += 150 * dt
+
+    def draw_fx(self, surf):
+        if self.glow > 0:
+            px, py = self.player.rect.center
+            halo = pygame.Surface((240, 240), pygame.SRCALPHA)
+            for rr in range(120, 4, -8):
+                a = int(90 * self.glow * (1.0 - rr / 120.0))
+                if a > 0:
+                    pygame.draw.circle(halo, (255, 224, 150, a), (120, 120), rr)
+            surf.blit(halo, (px - 120, py - 120), special_flags=pygame.BLEND_RGB_ADD)
+        for f in self.fx:
+            a = max(0.0, f["life"] / f["max"])
+            c = f["col"]
+            if f["k"] == "ring":
+                if f["r"] >= 2:
+                    pygame.draw.circle(surf, (int(c[0] * (0.35 + 0.65 * a)),
+                                              int(c[1] * (0.35 + 0.65 * a)),
+                                              int(c[2] * (0.35 + 0.65 * a))),
+                                       (int(f["x"]), int(f["y"])), int(f["r"]), 2)
+            else:
+                col = (int(c[0] * a), int(c[1] * a), int(c[2] * a))
+                pygame.draw.circle(surf, col, (int(f["x"]), int(f["y"])), max(1, int(f["r"])))
+
+    def step_fx(self):
+        if self.zone_at() in OUTSIDE:
+            self.step_alt = not self.step_alt
+            self.sfx("snow1" if self.step_alt else "snow2")
+            px, py = self.player.rect.center
+            self.fx_puff(px, py + 8, (235, 240, 250), 3)
+        else:
+            self.step_alt = not self.step_alt
+            self.sfx("step1" if self.step_alt else "step2")
 
     def try_chase(self):
         """Coup de balai : chasse l'animal farceur à portée (3 coups = déguerpit)."""
@@ -2038,7 +2167,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v47", True, (138, 132, 160))
+        vs = self._font_ver.render("v48", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2165,7 +2294,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v47", True, (106, 100, 128))
+        vs = self.font_small.render("v48", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -3297,12 +3426,16 @@ class Game:
                 # rester cale contre une cloison du nouvel etage
                 self.player.rect.x = STAIR_UP[0] * TILE + (TILE - self.player.rect.w) // 2
                 self.sfx("stairs")
+                self.fx_puff(self.player.rect.centerx, self.player.rect.centery + 4, (200, 200, 215), 5)
+                self.fx_ring(self.player.rect.centerx, self.player.rect.centery, (190, 210, 255))
                 self.banner = "Vous montez… " + FLOOR_NAMES[self.floor]
             elif self.player.last_dy > 0 and self.floor > 0:
                 self.floor -= 1
                 self.stair_lock = True
                 self.player.rect.x = STAIR_UP[0] * TILE + (TILE - self.player.rect.w) // 2
                 self.sfx("stairs")
+                self.fx_puff(self.player.rect.centerx, self.player.rect.centery + 4, (200, 200, 215), 5)
+                self.fx_ring(self.player.rect.centerx, self.player.rect.centery, (190, 210, 255))
                 self.banner = "Vous descendez… " + FLOOR_NAMES[self.floor]
         elif not on_stair:
             self.stair_lock = False
@@ -3528,6 +3661,7 @@ class Game:
                     draw_sing_notes(surf, cx, int(cy_), t)
             else:
                 draw_player(surf, self.player)
+        self.draw_fx(surf)
         # murs HAUTS translucides PAR-DESSUS les personnages : le mur departe
         # vraiment au-dessus de sa tuile et on voit l'enqueteur marcher derriere
         surf.blit(self.bgs_faces[self.floor], (0, 0))
@@ -3720,6 +3854,7 @@ class Game:
             if k in (pygame.K_e, pygame.K_RETURN):
                 self.interact()
             elif k == pygame.K_b:
+                self.fx_sweep()
                 if not self.try_chase():
                     self.banner = "Aucun animal à portée du balai."
             elif k in (pygame.K_PLUS, pygame.K_KP_PLUS, pygame.K_EQUALS):
@@ -3809,14 +3944,14 @@ class Game:
             self.music_update()
             if self.state == "play":
                 update_critters(dt)
+                self.update_fx(dt)
             if dx or dy:
-                self.player.move(dx * 3, dy * 3, self.solids_f[self.floor])
+                self.player.move(dx, dy, self.solids_f[self.floor])
                 self.check_stairs()
                 self.update_room()
                 self.step_t -= dt
                 if self.step_t <= 0:
-                    self.step_alt = not self.step_alt
-                    self.sfx("step1" if self.step_alt else "step2")
+                    self.step_fx()
                     self.step_t = 0.27
                 tx = self.player.rect.centerx // TILE
                 ty = self.player.rect.centery // TILE

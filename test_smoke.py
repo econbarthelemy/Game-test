@@ -42,7 +42,7 @@ def main():
     # Déplacement : collision par rects (départ dans la cour, devant la porte)
     game.player.rect.topleft = (13 * TILE + 6, 3 * TILE + 6)
     start_y = game.player.rect.centery
-    game.player.move(0, -TILE, game.solids_f[0])
+    game.player.move(0, -1, game.solids_f[0])  # vitesse 3.5 integree (accumulateur)
     assert game.player.rect.centery < start_y, "le joueur avance vers le nord (cour)"
     assert game.zone_at() == "Cour"
     # la porte d'entree nord (13,5) n'est pas solide : on peut franchir la facade

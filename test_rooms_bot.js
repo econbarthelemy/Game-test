@@ -39,7 +39,7 @@ const ok = (msg) => { n++; console.log("ok -", msg); };
 
 const TILE = 32;
 const walkable = (f, tx, ty) =>
-  tx >= 0 && ty >= 0 && tx < 30 && ty < 26 &&
+  tx >= 0 && ty >= 0 && tx < 30 && ty < 34 &&
   (!G.isWallTileF(f, tx, ty) || G.isDoorTileF(f, tx, ty));
 
 // tuiles de l'escalier : un déplacement VERTICAL qui y arrive déclenche un
