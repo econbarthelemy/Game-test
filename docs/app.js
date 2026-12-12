@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v52";
+const VERSION = "v53";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -3360,6 +3360,7 @@ function noiseHit(dur, vol, at, cutoff) {
 let stepAlt = false;
 function sfxStep() { stepAlt = !stepAlt; noiseHit(0.09, 0.3, 0, stepAlt ? 820 : 620); }
 function sfxBubble() { tone(280, 0.13, { type: "sine", vol: 0.6, slide: 300 }); tone(520, 0.11, { type: "sine", vol: 0.36, at: 0.11, slide: 320 }); }
+function sfxWaka() { tone(500, 0.07, { type: "square", vol: 0.4, slide: -260 }); tone(300, 0.07, { type: "square", vol: 0.34, at: 0.07, slide: 220 }); }
 function sfxDig() { noiseHit(0.15, 0.38, 0, 520); }
 function sfxSparkle() { [880, 1174, 1568, 2093].forEach((f, i) => tone(f, 0.15, { type: "triangle", vol: 0.5, at: i * 0.07 })); }
 function sfxBroom() { noiseHit(0.2, 0.5, 0, 1700); tone(170, 0.14, { type: "sawtooth", vol: 0.26, slide: -70 }); }
@@ -3400,6 +3401,10 @@ const SONGS = {
                                                           [74, 0.5], [74, 0.5], [72, 0.5], [72, 0.5], [69, 0.5], [69, 0.5], [67, 1],
                                                           [67, 0.5], [67, 0.5], [69, 0.5], [69, 0.5], [71, 0.5], [71, 0.5], [72, 1],
                                                           [74, 0.5], [72, 0.5], [71, 0.5], [69, 0.5], [67, 2]] },
+  pac: { wave: "square", bpm: 150, notes: [[64, 0.25], [67, 0.25], [72, 0.25], [67, 0.25], [64, 0.25], [67, 0.25], [72, 0.25], [76, 0.25],
+                                           [62, 0.25], [65, 0.25], [71, 0.25], [65, 0.25], [62, 0.25], [65, 0.25], [71, 0.25], [74, 0.25],
+                                           [60, 0.25], [64, 0.25], [69, 0.25], [64, 0.25], [60, 0.25], [64, 0.25], [69, 0.25], [72, 0.25],
+                                           [59, 0.5], [62, 0.5], [64, 0.5], [59, 0.5]] },
 };
 function setMusic(name) {
   if (!AC) { musicQueued = name; return; }
@@ -4658,14 +4663,15 @@ const PACM = [
   "###################",
 ];
 const PAC_ROWS = PACM.length, PAC_COLS = PACM[0].length;
-const PAC_CELL = Math.max(18, Math.min(48,
-  Math.floor((MG_BOTTOM - 130) / PAC_ROWS), Math.floor((WIDTH - 32) / PAC_COLS)));
+const PAC_CELL = Math.max(18, Math.min(
+  Math.floor((WIDTH - 20) / PAC_COLS), Math.floor((MG_BOTTOM - 110) / PAC_ROWS)));
 const PAC_SP = PAC_CELL * 2.7 / 28;        // vitesse de l'enqueteur-pacman
-const PAC_CAT_SP = PAC_CELL * 2.05 / 28;   // vitesse de Moustache
-const PAC_CAT_ACC = 0.18 * PAC_CELL / 28;  // acceleration par poisson pris
+const PAC_CAT_SP = PAC_CELL * 1.8 / 28;    // vitesse de Moustache (ralenti v53)
+const PAC_CAT_ACC = 0.14 * PAC_CELL / 28;  // acceleration douce par poisson pris
 const PAC_BW = PAC_COLS * PAC_CELL, PAC_BH = PAC_ROWS * PAC_CELL;
 const PAC_X0 = Math.floor((WIDTH - PAC_BW) / 2);
-const PAC_Y0 = Math.max(96, Math.floor((MG_BOTTOM - PAC_BH) / 2) - 12);
+const PAC_Y0 = Math.max(96, Math.min(Math.floor((MG_BOTTOM - PAC_BH) / 2) - 12,
+  MG_BOTTOM - PAC_BH - 20));
 const pac = { introT: 0, winT: 0 };
 
 function pacWall(cx, cy) {
@@ -4699,7 +4705,7 @@ function initPac() {
   pac.fish = pacCellsOf("F").map(([cx, cy]) => ({ cx, cy, got: false, popT: 0 }));
   pac.hearts = 3; pac.got = 0; pac.freeze = 0.8;
   game.banner = "Récupérez les 6 poissons sans vous faire attraper par Moustache !";
-  setMusic("ark");
+  setMusic("pac"); // musique dediee du mini-jeu pacman
 }
 function pacPickPac(cx, cy) {
   const p = pac.p;
@@ -4757,7 +4763,7 @@ function updatePac() {
     const c = pacCenter(f.cx, f.cy);
     if (Math.hypot(p.x - c.x, p.y - c.y) < PAC_CELL * 0.45) {
       f.got = true; pac.got++;
-      sfxBubble();
+      sfxWaka();
       if (pac.got >= pac.fish.length) {
         game.state = "pacwin"; pac.winT = 0;
         sfxFanfare();
@@ -4785,7 +4791,7 @@ function finishPac() {
   game.state = "win";
   game.banner = "Vous avez trouvé les poissons !";
   game.journal.push("[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! Les six petits poissons récupérés au nez de Moustache... Joyeux Noël !");
-  setMusic("fish");
+  setMusic("jingle"); // belle musique de Noel pour la fin
 }
 function pacDrawCat(g, x, y, t, k) {
   const sc = k || 1;
@@ -4925,6 +4931,78 @@ function drawPanel(title, lines, color) {
   }
 }
 
+function drawWin(t) {
+  const g = ctx;
+  // ciel de nuit etoile (positions deterministes)
+  g.fillStyle = "#0b0912";
+  g.fillRect(0, 0, WIDTH, HEIGHT);
+  const fr = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  for (let i = 0; i < 110; i++) {
+    const sx = fr(i + 1) * WIDTH, sy = fr(i + 51.7) * HEIGHT * 0.85;
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(t / 480 + i * 1.7));
+    const ss = 1 + Math.floor(fr(i + 91.3) * 2);
+    g.fillStyle = "rgba(255,250,230," + tw.toFixed(2) + ")";
+    g.fillRect(sx, sy, ss, ss);
+  }
+  // feux d'artifice multicolores
+  const cols = ["#ff5a5a", "#ffd24a", "#6ab0ff", "#7ce87c", "#ff9de2", "#ffb347"];
+  g.lineWidth = 3;
+  for (let i = 0; i < 9; i++) {
+    const phase = (t / 1500 + i * 0.37) % 1;
+    const bx = WIDTH * (0.1 + 0.8 * fr(i + 7.7));
+    const by = HEIGHT * (0.08 + 0.3 * fr(i + 23.3));
+    const r = phase * (100 + (i % 3) * 45);
+    g.globalAlpha = Math.max(0, 1 - phase);
+    g.strokeStyle = cols[i % cols.length];
+    for (let a = 0; a < 12; a++) {
+      const ang = a * Math.PI / 6 + i * 0.7;
+      g.beginPath();
+      g.moveTo(bx + Math.cos(ang) * r * 0.55, by + Math.sin(ang) * r * 0.55);
+      g.lineTo(bx + Math.cos(ang) * r, by + Math.sin(ang) * r);
+      g.stroke();
+    }
+  }
+  g.globalAlpha = 1;
+  g.lineWidth = 1;
+  // anneau dore scintillant + les 6 poissons retrouves en orbite
+  const cyc = Math.min(360, MG_BOTTOM - 620);
+  g.strokeStyle = "#fad250";
+  g.lineWidth = 5;
+  g.beginPath();
+  g.arc(WIDTH / 2, cyc, 64 + Math.sin(t / 300) * 6, 0, Math.PI * 2);
+  g.stroke();
+  g.strokeStyle = "rgba(255,240,180,0.5)";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(WIDTH / 2, cyc, 84 + Math.sin(t / 300 + 1) * 8, 0, Math.PI * 2);
+  g.stroke();
+  g.lineWidth = 1;
+  for (let k = 0; k < 6; k++) {
+    const ang = t / 900 + k * Math.PI / 3;
+    const fx = WIDTH / 2 + Math.cos(ang) * 120;
+    const fy = cyc + Math.sin(ang) * 46;
+    g.save(); g.translate(fx, fy); g.scale(2.2, 2.2);
+    pacDrawFish(g, 0, 0, t, k, 0);
+    g.restore();
+  }
+  // textes festifs
+  g.textAlign = "center";
+  g.fillStyle = "#fad250";
+  g.font = "bold 54px Georgia, 'Times New Roman', serif";
+  g.fillText("BRAVO, les poissons sont retrouvés !", WIDTH / 2, cyc + 220);
+  g.fillStyle = "#8de08d";
+  g.font = "bold 40px Georgia, 'Times New Roman', serif";
+  g.fillText("Joyeux Noël !", WIDTH / 2, cyc + 276);
+  g.fillStyle = "#f0e8d8";
+  g.font = "bold 30px Georgia, 'Times New Roman', serif";
+  let sy = cyc + 330;
+  for (const l of wrap(SOLUTION, 40)) { g.fillText(l, WIDTH / 2, sy); sy += 40; }
+  g.fillStyle = "#9a94a8";
+  g.font = "bold 28px Georgia, 'Times New Roman', serif";
+  g.fillText(`Indices trouvés : ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length}   ·   (R pour rejouer)`,
+    WIDTH / 2, Math.min(sy + 18, MG_BOTTOM - 16));
+}
+
 function draw() {
   const t = Date.now();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); // base Hi-DPI pour tout le rendu ecran
@@ -5062,15 +5140,7 @@ function draw() {
     lines.push("(J pour fermer)");
     drawPanel("Journal d'enquête", lines, COLORS.GOLD);
   } else if (game.state === "win") {
-    const lines = [
-      "",
-      ...wrap(SOLUTION, 34),
-      "",
-      `Indices trouvés : ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length}`,
-      "",
-      "(R pour rejouer)",
-    ];
-    drawPanel("BRAVO, les poissons sont retrouvés !", lines, COLORS.GREEN);
+    drawWin(t);
   }
 }
 

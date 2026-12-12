@@ -339,6 +339,8 @@ def ensure_audio():
                                _synth(988, 220, "sine", 0.44))),
             "fanfare": _snd(_seq(*[_synth(f, 240, "square", 0.36)
                                    for f in (523, 659, 784, 1047)])),
+            "waka": _snd(_seq(_synth(500, 70, "square", 0.4, -260),
+                              _synth(300, 70, "square", 0.34, 220))),
         }
         AUDIO["chan_sfx"] = pygame.mixer.Channel(0)
         AUDIO["chan_sfx"].set_volume(1.0)
@@ -385,6 +387,11 @@ SONGS = {
                        (74, 0.5), (74, 0.5), (72, 0.5), (72, 0.5), (69, 0.5), (69, 0.5), (67, 1),
                        (67, 0.5), (67, 0.5), (69, 0.5), (69, 0.5), (71, 0.5), (71, 0.5), (72, 1),
                        (74, 0.5), (72, 0.5), (71, 0.5), (69, 0.5), (67, 2)]},
+    "pac": {"wave": "square", "bpm": 150,
+            "notes": [(64, 0.25), (67, 0.25), (72, 0.25), (67, 0.25), (64, 0.25), (67, 0.25), (72, 0.25), (76, 0.25),
+                      (62, 0.25), (65, 0.25), (71, 0.25), (65, 0.25), (62, 0.25), (65, 0.25), (71, 0.25), (74, 0.25),
+                      (60, 0.25), (64, 0.25), (69, 0.25), (64, 0.25), (60, 0.25), (64, 0.25), (69, 0.25), (72, 0.25),
+                      (59, 0.5), (62, 0.5), (64, 0.5), (59, 0.5)]},
 }
 
 # cadeaux cachés : trouvés en fouillant (E) aux bons endroits
@@ -444,14 +451,14 @@ PAC_MAZE = (
 )
 PAC_ROWS = len(PAC_MAZE)
 PAC_COLS = len(PAC_MAZE[0])
-PAC_CELL = max(18, min(48, (MG_BOTTOM - 130) // PAC_ROWS, (WIDTH - 32) // PAC_COLS))
+PAC_CELL = max(18, min((WIDTH - 20) // PAC_COLS, (MG_BOTTOM - 110) // PAC_ROWS))
 PAC_SP = PAC_CELL * 2.7 / 28        # vitesse de l'enqueteur-pacman
-PAC_CAT_SP = PAC_CELL * 2.05 / 28   # vitesse de Moustache
-PAC_CAT_ACC = 0.18 * PAC_CELL / 28  # acceleration par poisson pris
+PAC_CAT_SP = PAC_CELL * 1.8 / 28    # vitesse de Moustache (ralenti v53)
+PAC_CAT_ACC = 0.14 * PAC_CELL / 28  # acceleration douce par poisson pris
 PAC_BW = PAC_COLS * PAC_CELL
 PAC_BH = PAC_ROWS * PAC_CELL
 PAC_X0 = (WIDTH - PAC_BW) // 2
-PAC_Y0 = max(96, (MG_BOTTOM - PAC_BH) // 2 - 12)
+PAC_Y0 = max(96, min((MG_BOTTOM - PAC_BH) // 2 - 12, MG_BOTTOM - PAC_BH - 20))
 
 
 def _pk(keys, *ks):
@@ -2006,7 +2013,7 @@ class Game:
         self.pac_place(self.pac["cat"], "C")
         self.banner = ("Récupérez les 6 poissons sans vous faire attraper "
                        "par Moustache !")
-        self.set_music("ark")
+        self.set_music("pac")  # musique dediee du mini-jeu pacman
 
     def pac_pick_pac(self, cx, cy):
         p = self.pac["p"]
@@ -2083,7 +2090,7 @@ class Game:
             if math.hypot(p["x"] - c[0], p["y"] - c[1]) < PAC_CELL * 0.45:
                 f["got"] = True
                 pac["got"] += 1
-                self.sfx("bubble")
+                self.sfx("waka")
                 if pac["got"] >= len(pac["fish"]):
                     self.state = "pacwin"
                     self.pac_win_t = 0.0
@@ -2113,7 +2120,7 @@ class Game:
             "[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! "
             "Les six petits poissons récupérés au nez de Moustache... "
             "Joyeux Noël !")
-        self.set_music("fish")
+        self.set_music("jingle")  # belle musique de Noel pour la fin
 
     def pac_draw_cat(self, surf, x, y, t, k=1.0):
         col = (232, 154, 60)
@@ -2603,7 +2610,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v52", True, (138, 132, 160))
+        vs = self._font_ver.render("v53", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2730,7 +2737,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v52", True, (106, 100, 128))
+        vs = self.font_small.render("v53", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -4005,6 +4012,65 @@ class Game:
                 lbl = self.font_small.render("(B) balai", True, (250, 210, 80))
                 surf.blit(lbl, (x - lbl.get_width() // 2, y - 34))
 
+    def draw_win(self, t):
+        surf = self.screen
+        surf.fill((11, 9, 18))
+        # ciel de nuit etoile (positions deterministes)
+        rnd = random.Random(7)
+        for i in range(110):
+            sx = int(rnd.random() * WIDTH)
+            sy = int(rnd.random() * HEIGHT * 0.85)
+            tw = 0.35 + 0.65 * abs(math.sin(t / 480.0 + i * 1.7))
+            c = int(255 * tw)
+            surf.fill((c, c, max(0, c - 20)), (sx, sy, 2, 2))
+        # feux d'artifice multicolores
+        cols = [(255, 90, 90), (255, 210, 74), (106, 176, 255),
+                (124, 232, 124), (255, 157, 226), (255, 179, 71)]
+        for i in range(9):
+            phase = (t / 1500.0 + i * 0.37) % 1.0
+            bx = WIDTH * (0.1 + 0.8 * rnd.random())
+            by = HEIGHT * (0.08 + 0.3 * rnd.random())
+            r = phase * (100 + (i % 3) * 45)
+            al = max(0.0, 1.0 - phase)
+            col = tuple(int(c * al) for c in cols[i % len(cols)])
+            for a in range(12):
+                ang = a * math.pi / 6 + i * 0.7
+                pygame.draw.line(surf, col,
+                                 (bx + math.cos(ang) * r * 0.55,
+                                  by + math.sin(ang) * r * 0.55),
+                                 (bx + math.cos(ang) * r,
+                                  by + math.sin(ang) * r), 3)
+        # anneau dore scintillant + les 6 poissons retrouves en orbite
+        cyc = min(360, MG_BOTTOM - 620)
+        pygame.draw.circle(surf, (250, 210, 80), (WIDTH // 2, cyc),
+                           int(64 + 6 * math.sin(t / 300.0)), 5)
+        pygame.draw.circle(surf, (255, 240, 180), (WIDTH // 2, cyc),
+                           int(84 + 8 * math.sin(t / 300.0 + 1.0)), 2)
+        for k in range(6):
+            ang = t / 900.0 + k * math.pi / 3
+            fx = WIDTH // 2 + math.cos(ang) * 120
+            fy = cyc + math.sin(ang) * 46
+            tmp = pygame.Surface((48, 32), pygame.SRCALPHA)
+            draw_fish(tmp, 24, 16, k)
+            tmp = pygame.transform.smoothscale(tmp, (72, 48))
+            surf.blit(tmp, (int(fx) - 36, int(fy) - 24))
+        # textes festifs
+        t1 = self.font_play.render("BRAVO, les poissons sont retrouvés !",
+                                   True, (250, 210, 80))
+        surf.blit(t1, ((WIDTH - t1.get_width()) // 2, cyc + 220))
+        t2 = self.font_panel.render("Joyeux Noël !", True, (141, 224, 141))
+        surf.blit(t2, ((WIDTH - t2.get_width()) // 2, cyc + 276))
+        y = cyc + 330
+        for l in wrap(SOLUTION, 40):
+            tl = self.font_big.render(l, True, (240, 232, 216))
+            surf.blit(tl, ((WIDTH - tl.get_width()) // 2, y))
+            y += 40
+        hint = ("Indices trouvés : %d/%d   ·   (R pour rejouer)" %
+                (len(CLUES) - len(self.clues_left), len(CLUES)))
+        th = self.font_med.render(hint, True, (154, 148, 168))
+        surf.blit(th, ((WIDTH - th.get_width()) // 2,
+                       min(y + 18, MG_BOTTOM - 30)))
+
     def draw(self, t=0.0):
         if self.state == "title":
             self.draw_title(t)
@@ -4255,9 +4321,7 @@ class Game:
             lines.append("(J pour fermer)")
             self.draw_panel("Journal d'enquête", lines, (150, 150, 170))
         elif self.state == "win":
-            self.draw_panel("BRAVO, les poissons sont retrouvés !",
-                            wrap(SOLUTION, 38) + ["", "R pour rejouer."],
-                            (110, 200, 120))
+            self.draw_win(t)
 
         pygame.display.flip()
 

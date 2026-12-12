@@ -35,7 +35,8 @@ globalThis.__G = {
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
   INV, INV_BONUS, inv, initInv, updateInv, shootInv, hitAlien, hitPlayer, startInvIntro, finishInv,
   HIDDEN_GIFTS, SONGS, setMusic, setMusicFloor, floorSong, sfxBubble, sfxSparkle, toggleSound,
-  SEARCH_SPOTS, PACM, PAC_X0, PAC_Y0, PAC_CELL, pac, startPacIntro, initPac, updatePac, finishPac,
+  SEARCH_SPOTS, PACM, PAC_X0, PAC_Y0, PAC_CELL, PAC_SP, PAC_CAT_SP, pac,
+  startPacIntro, initPac, updatePac, finishPac,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -437,8 +438,11 @@ G.reset(); G.game.floor = 0;
 assert(typeof G.setMusic === "function" && typeof G.sfxBubble === "function" &&
        typeof G.sfxSparkle === "function", "fonctions audio disponibles");
 assert(G.SONGS && G.SONGS.jingle && G.SONGS.rdc && G.SONGS.etage1 && G.SONGS.etage2 &&
-       G.SONGS.plat && G.SONGS.ark && G.SONGS.inv && G.SONGS.fish,
-       "9 musiques : carillon, 3 ambiances d'étage, 3 mini-jeux, victoire");
+       G.SONGS.plat && G.SONGS.ark && G.SONGS.inv && G.SONGS.fish && G.SONGS.pac,
+       "10 musiques : carillon, 3 ambiances d'étage, 4 mini-jeux, victoire");
+assert(G.SONGS.pac.bpm === 150 && G.SONGS.pac.wave === "square" &&
+       G.SONGS.pac.notes.length >= 24,
+       "musique dédiée du mini-jeu pacman (rapide et joyeuse, v53)");
 assert(G.SONGS.fish.notes.length >= 20 && G.SONGS.rdc.notes.length >= 20 &&
        G.SONGS.etage1.notes.length >= 20 && G.SONGS.etage2.notes.length >= 20,
        "mélodies bien chargées (victoire + 3 ambiances d'étage)");
@@ -471,5 +475,12 @@ assert(G.game.muted === true, "bouton Son : son coupé");
 G.toggleSound();
 assert(G.game.muted === false && G.game.banner.includes("Son activé"),
        "bouton Son : son réactivé, bannière affichée");
+
+// ------------------------------------------------------------ v53 : pacman plus facile + fin festive
+assert(G.PAC_CAT_SP < G.PAC_SP, "v53 : Moustache plus lent que l'enquêteur");
+assert(G.PAC_CELL > 18 && G.PAC_X0 >= 0 && G.PAC_Y0 >= 96,
+       "v53 : plateau pacman agrandi, jamais sous les boutons");
+assert(G.PAC_Y0 + G.PACM.length * G.PAC_CELL <= G.HEIGHT,
+       "v53 : le plateau tient dans l'écran");
 
 console.log(`\nOK: ${n} assertions passées`);

@@ -9,8 +9,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import pygame  # noqa: E402
 
-from main import CLUES, HIDDEN_GIFTS, PAC_CELL, PAC_MAZE, PAC_X0  # noqa: E402
-from main import PAC_Y0, STAIR_DOWN, STAIR_UP  # noqa: E402
+from main import (CLUES, HIDDEN_GIFTS, PAC_CAT_SP, PAC_CELL, PAC_MAZE,  # noqa: E402
+                  PAC_SP, PAC_X0)
+from main import PAC_Y0, SONGS, STAIR_DOWN, STAIR_UP  # noqa: E402
 from main import SUSPECTS, TILE, Game  # noqa: E402
 
 
@@ -181,6 +182,11 @@ def main():
     game.reset()
     assert len(game.gifts_found) == 0, "reset : cadeaux remis en jeu"
     assert game.music_name is None, "reset : pas de musique au titre"
+
+    # v53 : chat ralenti, musique dediee du pacman
+    assert PAC_CAT_SP < PAC_SP, "Moustache plus lent que l'enqueteur (v53)"
+    assert "pac" in SONGS and SONGS["pac"]["bpm"] == 150, \
+        "musique dediee du mini-jeu pacman (v53)"
 
     game.draw()
     pygame.quit()
