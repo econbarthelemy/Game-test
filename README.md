@@ -279,13 +279,13 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v51/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v52/index.html
 
 Lien canonical (si le dossier v46 n'existe pas encore pour une version plus
 recente) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=51
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=52
 ```
 
 Sur iPhone :
@@ -300,10 +300,27 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v51/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v52/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v52 : pacman corrigé — grand, mobile, textes énormes
+
+- **Correction du bug de déplacement** : en v51, pacman et Moustache étaient
+  fixés sur place (décision reprise à chaque frame au centre de case) — on ne
+  pouvait plus bouger ni à droite ni à gauche et le chat semblait bloqué.
+  Les décisions se prennent maintenant une seule fois par case, au passage de
+  son centre : les 4 directions répondent, le chat patrouille et poursuit.
+- **Correction du spawn pygame** : après une perte de cœur, pacman et le chat
+  réapparaissaient hors du plateau (0,0) — ils renaissent maintenant bien sur
+  leurs cases de départ.
+- **Plateau agrandi** : cases de 28 à 48 px (le labyrinthe occupe presque
+  toute la largeur de l'écran), vitesses remises à l'échelle.
+- **Textes de fouille et d'interrogatoire énormes** : corps 42 px (web) et
+  38 px (pygame), titre 46/40 px — le journal n'affiche que les entrées qui
+  tiennent dans le cadre.
+- Intro du mini-jeu skippable (E/Space), écran de victoire fermable au tap.
 
 ## v51 : fouille partout, mini-jeu pacman et textes lisibles
 
@@ -330,7 +347,7 @@ clavier sur desktop.
   (16 px), avec le sol des pieces voisines qui continue visuellement de part
   et d'autre. Collisions strictement inchangees.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v51/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v52/index.html
 
 ## v49 : bruitages et effets sonores plus lisibles
 
@@ -342,7 +359,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v51/ind
   cadeau, fanfare, escalier, porte, neige, balai, bulles, mini-jeux (saut,
   boules, lasers, aliens...) — meme caractere, plus de presence.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v51/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v52/index.html
 
 ## v48 : jardin carre, enqueteur plus vif, bonus et sons d'action
 
@@ -361,7 +378,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v51/ind
 - Mini-carte ajustee (30 x 34) ; livraison dossier versionne `docs/v48/`,
   `v45/`/`v46/`/`v47/` redirigent vers `v48/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v51/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v52/index.html
 
 ## v47 : redirection avant-seulement (correctif « ca saute »)
 
@@ -376,7 +393,7 @@ page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
 coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
 dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v51/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v52/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -398,10 +415,10 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v51/ind
   tactiles (MG_BOTTOM) pour une meilleure jouabilite.
 - **Bootstrap anti-blocage** : la page verifie la derniere version publiee
   et redirige d'elle-meme vers le dossier versionne courant (`/docs/v46/`,
-  puis `/docs/v51/`...). L'ancien dossier `v45/` redirige aussi vers la
+  puis `/docs/v52/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v51/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v52/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 

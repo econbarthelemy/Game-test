@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v51";
+const VERSION = "v52";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -3148,6 +3148,9 @@ function handleKey(code) {
       game.state === "invintro" || game.state === "inv" ||
       game.state === "pacintro" || game.state === "pac") {
     if (code === "KeyR") reset();
+    if (game.state === "pacintro" && ["Space", "KeyE", "Enter"].includes(code)) {
+      initPac(); game.state = "pac"; return;  // passer l'intro du mini-jeu
+    }
     if (game.state === "ark" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootArk();
     if (game.state === "inv" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootInv();
     return;
@@ -3259,6 +3262,7 @@ if (typeof canvas.addEventListener === "function") {
     if (game.state === "platwin") { finishPlat(); return; }
     if (game.state === "arkwin") { finishArk(); return; }
     if (game.state === "invwin") { finishInv(); return; }
+    if (game.state === "pacwin") { finishPac(); return; }
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId;
     const r = canvas.getBoundingClientRect();
@@ -4654,7 +4658,11 @@ const PACM = [
   "###################",
 ];
 const PAC_ROWS = PACM.length, PAC_COLS = PACM[0].length;
-const PAC_CELL = Math.max(18, Math.min(28, Math.floor((MG_BOTTOM - 130) / PAC_ROWS)));
+const PAC_CELL = Math.max(18, Math.min(48,
+  Math.floor((MG_BOTTOM - 130) / PAC_ROWS), Math.floor((WIDTH - 32) / PAC_COLS)));
+const PAC_SP = PAC_CELL * 2.7 / 28;        // vitesse de l'enqueteur-pacman
+const PAC_CAT_SP = PAC_CELL * 2.05 / 28;   // vitesse de Moustache
+const PAC_CAT_ACC = 0.18 * PAC_CELL / 28;  // acceleration par poisson pris
 const PAC_BW = PAC_COLS * PAC_CELL, PAC_BH = PAC_ROWS * PAC_CELL;
 const PAC_X0 = Math.floor((WIDTH - PAC_BW) / 2);
 const PAC_Y0 = Math.max(96, Math.floor((MG_BOTTOM - PAC_BH) / 2) - 12);
@@ -4718,11 +4726,19 @@ function pacStep(e, sp, choose) {
   const cx = Math.round((e.x - PAC_X0 - PAC_CELL / 2) / PAC_CELL);
   const cy = Math.round((e.y - PAC_Y0 - PAC_CELL / 2) / PAC_CELL);
   const ctr = pacCenter(cx, cy);
-  if (Math.abs(e.x - ctr.x) < sp && Math.abs(e.y - ctr.y) < sp) {
+  const near = Math.abs(e.x - ctr.x) < sp && Math.abs(e.y - ctr.y) < sp;
+  // on decide une seule fois par case, au passage de son centre (ou a
+  // l'arret) : sinon une entite posee pile sur un centre est re-snapee a
+  // chaque frame (|x - centre| <= sp) et ne peut plus quitter sa case
+  // (bug v51 : pacman et chat immobiles) ; et il faut decider AVANT de
+  // franchir la frontiere suivante pour ne jamais traverser un mur.
+  const undecided = cx !== e.dcx || cy !== e.dcy;
+  if (near && (undecided || (e.dx === 0 && e.dy === 0))) {
     e.x = ctr.x; e.y = ctr.y;
     const nd = choose(cx, cy);
     if (nd) { e.dx = nd[0]; e.dy = nd[1]; }
     if (pacWall(cx + e.dx, cy + e.dy)) { e.dx = 0; e.dy = 0; }
+    e.dcx = cx; e.dcy = cy;
   }
   e.x = Math.max(PAC_X0 + 2, Math.min(PAC_X0 + PAC_BW - 2, e.x + e.dx * sp));
   e.y = Math.max(PAC_Y0 + 2, Math.min(PAC_Y0 + PAC_BH - 2, e.y + e.dy * sp));
@@ -4734,8 +4750,8 @@ function updatePac() {
   if (ax || ay) { p.wx = ax; p.wy = ay; }
   // demi-tour immediat
   if ((p.wx && p.wx === -p.dx) || (p.wy && p.wy === -p.dy)) { p.dx = p.wx; p.dy = p.wy; }
-  pacStep(p, 2.7, pacPickPac);
-  pacStep(pac.cat, 2.05 + pac.got * 0.18, pacPickCat);  // Moustache accelerera
+  pacStep(p, PAC_SP, pacPickPac);
+  pacStep(pac.cat, PAC_CAT_SP + pac.got * PAC_CAT_ACC, pacPickCat);  // Moustache accelerera
   for (const f of pac.fish) {
     if (f.got) { f.popT += 1 / 60; continue; }
     const c = pacCenter(f.cx, f.cy);
@@ -4810,26 +4826,26 @@ function drawPac(t) {
   g.textAlign = "center";
   if (game.state === "pacintro") {
     g.fillStyle = "#fad250";
-    g.font = "bold 36px Georgia, 'Times New Roman', serif";
-    g.fillText("Moustache garde l'aquarium !", WIDTH / 2, 120);
-    pacDrawCat(g, WIDTH / 2, HEIGHT / 2 - 40, t, 3);
+    g.font = "bold 52px Georgia, 'Times New Roman', serif";
+    g.fillText("Moustache garde l'aquarium !", WIDTH / 2, 150);
+    pacDrawCat(g, WIDTH / 2, HEIGHT / 2 - 40, t, 4);
     g.fillStyle = "#f0e8d8";
-    g.font = "bold 26px Georgia, 'Times New Roman', serif";
-    g.fillText("Récupérez les 6 poissons", WIDTH / 2, HEIGHT / 2 + 90);
-    g.fillText("sans vous faire attraper !", WIDTH / 2, HEIGHT / 2 + 136);
+    g.font = "bold 36px Georgia, 'Times New Roman', serif";
+    g.fillText("Récupérez les 6 poissons", WIDTH / 2, HEIGHT / 2 + 120);
+    g.fillText("sans vous faire attraper !", WIDTH / 2, HEIGHT / 2 + 180);
     g.fillStyle = "#9a94a8";
-    g.font = "20px Georgia, serif";
-    g.fillText("Flèches ou croix directionnelle pour nager", WIDTH / 2, HEIGHT / 2 + 232);
+    g.font = "26px Georgia, serif";
+    g.fillText("Flèches ou croix directionnelle pour nager", WIDTH / 2, HEIGHT / 2 + 290);
     g.textAlign = "left";
     return;
   }
   // titres + tableau de bord
   g.fillStyle = "#fad250";
-  g.font = "bold 26px Georgia, 'Times New Roman', serif";
-  g.fillText("Moustache garde l'aquarium !", WIDTH / 2, 46);
+  g.font = "bold 34px Georgia, 'Times New Roman', serif";
+  g.fillText("Moustache garde l'aquarium !", WIDTH / 2, 56);
   g.fillStyle = "#f0e8d8";
-  g.font = "bold 20px Georgia, 'Times New Roman', serif";
-  g.fillText("Poissons " + pac.got + "/6   " + "♥".repeat(Math.max(0, pac.hearts)), WIDTH / 2, 76);
+  g.font = "bold 28px Georgia, 'Times New Roman', serif";
+  g.fillText("Poissons " + pac.got + "/6   " + "♥".repeat(Math.max(0, pac.hearts)), WIDTH / 2, 96);
   // cadre du plateau
   g.fillStyle = "rgba(8,7,20,0.85)";
   g.fillRect(PAC_X0 - 6, PAC_Y0 - 6, PAC_BW + 12, PAC_BH + 12);
@@ -4852,11 +4868,11 @@ function drawPac(t) {
   });
   if (game.state === "pacwin") {
     g.fillStyle = "#8de08d";
-    g.font = "bold 34px Georgia, 'Times New Roman', serif";
-    g.fillText("BRAVO ! Les 6 poissons sont récupérés !", WIDTH / 2, HEIGHT / 2 - 6);
+    g.font = "bold 46px Georgia, 'Times New Roman', serif";
+    g.fillText("BRAVO ! Les 6 poissons sont récupérés !", WIDTH / 2, HEIGHT / 2 - 10);
     g.fillStyle = "#f0e8d8";
-    g.font = "bold 24px Georgia, 'Times New Roman', serif";
-    g.fillText("Ils retrouvent leur aquarium, bien au chaud.", WIDTH / 2, HEIGHT / 2 + 40);
+    g.font = "bold 32px Georgia, 'Times New Roman', serif";
+    g.fillText("Ils retrouvent leur aquarium, bien au chaud.", WIDTH / 2, HEIGHT / 2 + 52);
     for (let k = 0; k < 6; k++)
       pacDrawFish(g, WIDTH / 2 - 105 + k * 42, HEIGHT / 2 + 96 + Math.sin(t / 220 + k) * 6, t, k, 0);
   } else {
@@ -4897,15 +4913,15 @@ function drawPanel(title, lines, color) {
   ctx.strokeRect(bx + 7.5, by + 7.5, bw - 15, bh - 15);
 
   ctx.textAlign = "left";
-  ctx.font = "bold 34px Georgia, 'Times New Roman', serif";
+  ctx.font = "bold 46px Georgia, 'Times New Roman', serif";
   ctx.fillStyle = color;
-  ctx.fillText(title, 56, 82);
-  ctx.font = "bold 24px Georgia, 'Times New Roman', serif";
+  ctx.fillText(title, 56, 96);
+  ctx.font = "bold 42px Georgia, 'Times New Roman', serif";
   ctx.fillStyle = "#f5efdd";
-  let y = 130;
+  let y = 168;
   for (const line of lines) {
     ctx.fillText(line, 56, y);
-    y += 36;
+    y += 54;
   }
 }
 
@@ -5030,17 +5046,25 @@ function draw() {
   }
 
   if (game.state === "dialog") {
-    drawPanel("Témoignage / Découverte", ["", ...wrap(game.dialog, 42), "", "(E pour continuer)"], COLORS.GOLD);
+    drawPanel("Témoignage / Découverte", ["", ...wrap(game.dialog, 34), "", "(E pour continuer)"], COLORS.GOLD);
   } else if (game.state === "journal") {
+    // gros texte : on affiche les entrees les plus recentes qui tiennent
+    const maxLines = Math.max(6, Math.floor((HEIGHT - 240) / 54));
+    const counts = game.journal.map(l => wrap(l, 34).length + 1);
+    let total = 2, start = game.journal.length; // "" + "(J pour fermer)"
+    for (let i = game.journal.length - 1; i >= 0; i--) {
+      if (total + counts[i] > maxLines) break;
+      total += counts[i]; start = i;
+    }
     const lines = [""];
-    if (game.journal.length === 0) lines.push("Aucun indice pour l'instant.");
-    for (const l of game.journal) lines.push(...wrap(l, 42), "");
+    if (start >= game.journal.length) lines.push("Aucun indice pour l'instant.");
+    for (let i = start; i < game.journal.length; i++) lines.push(...wrap(game.journal[i], 34), "");
     lines.push("(J pour fermer)");
     drawPanel("Journal d'enquête", lines, COLORS.GOLD);
   } else if (game.state === "win") {
     const lines = [
       "",
-      ...wrap(SOLUTION, 42),
+      ...wrap(SOLUTION, 34),
       "",
       `Indices trouvés : ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length}`,
       "",

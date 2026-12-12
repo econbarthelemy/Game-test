@@ -444,7 +444,10 @@ PAC_MAZE = (
 )
 PAC_ROWS = len(PAC_MAZE)
 PAC_COLS = len(PAC_MAZE[0])
-PAC_CELL = max(18, min(28, (MG_BOTTOM - 130) // PAC_ROWS))
+PAC_CELL = max(18, min(48, (MG_BOTTOM - 130) // PAC_ROWS, (WIDTH - 32) // PAC_COLS))
+PAC_SP = PAC_CELL * 2.7 / 28        # vitesse de l'enqueteur-pacman
+PAC_CAT_SP = PAC_CELL * 2.05 / 28   # vitesse de Moustache
+PAC_CAT_ACC = 0.18 * PAC_CELL / 28  # acceleration par poisson pris
 PAC_BW = PAC_COLS * PAC_CELL
 PAC_BH = PAC_ROWS * PAC_CELL
 PAC_X0 = (WIDTH - PAC_BW) // 2
@@ -1798,7 +1801,7 @@ class Game:
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         pygame.display.set_caption(TITLE)
         self.font = pygame.font.SysFont("monospace", 16)
-        self.font_panel = pygame.font.SysFont("georgia", 24, bold=True)
+        self.font_panel = pygame.font.SysFont("georgia", 38, bold=True)
         self.font_big = pygame.font.SysFont("georgia", 30, bold=True)
         self.font_small = pygame.font.SysFont("monospace", 14)
         self.font_lbl = pygame.font.SysFont("monospace", 18, bold=True)
@@ -1999,6 +2002,8 @@ class Game:
                      for (cx, cy) in self.pac_cells_of("F")],
             "hearts": 3, "got": 0, "freeze": 0.8,
         }
+        self.pac_place(self.pac["p"], "P")
+        self.pac_place(self.pac["cat"], "C")
         self.banner = ("Récupérez les 6 poissons sans vous faire attraper "
                        "par Moustache !")
         self.set_music("ark")
@@ -2022,24 +2027,32 @@ class Game:
         cand = [d for d in dirs if d[0] != -c["dx"] or d[1] != -c["dy"]]
         pool = cand if cand else dirs
         p = self.pac["p"]
-        pcx = int(round((p["x"] - PAC_X0 - PAC_CELL / 2.0) / PAC_CELL))
-        pcy = int(round((p["y"] - PAC_Y0 - PAC_CELL / 2.0) / PAC_CELL))
+        pcx = int((p["x"] - PAC_X0 - PAC_CELL / 2.0) / PAC_CELL + 0.5)
+        pcy = int((p["y"] - PAC_Y0 - PAC_CELL / 2.0) / PAC_CELL + 0.5)
         if random.random() < 0.2:
             return pool[int(random.random() * len(pool)) % len(pool)]
         pool.sort(key=lambda d: abs(cx + d[0] - pcx) + abs(cy + d[1] - pcy))
         return pool[0]
 
     def pac_step(self, e, sp, choose):
-        cx = int(round((e["x"] - PAC_X0 - PAC_CELL / 2.0) / PAC_CELL))
-        cy = int(round((e["y"] - PAC_Y0 - PAC_CELL / 2.0) / PAC_CELL))
+        cx = int((e["x"] - PAC_X0 - PAC_CELL / 2.0) / PAC_CELL + 0.5)
+        cy = int((e["y"] - PAC_Y0 - PAC_CELL / 2.0) / PAC_CELL + 0.5)
         ctr = self.pac_center(cx, cy)
-        if abs(e["x"] - ctr[0]) < sp and abs(e["y"] - ctr[1]) < sp:
+        near = abs(e["x"] - ctr[0]) < sp and abs(e["y"] - ctr[1]) < sp
+        # on decide une seule fois par case, au passage de son centre (ou a
+        # l'arret) : sinon une entite posee pile sur un centre est re-snapee
+        # a chaque frame (|x - centre| <= sp) et ne peut plus quitter sa case
+        # (bug v51 : pacman et chat immobiles) ; et il faut decider AVANT de
+        # franchir la frontiere suivante pour ne jamais traverser un mur.
+        undecided = cx != e.get("dcx") or cy != e.get("dcy")
+        if near and (undecided or (e["dx"] == 0 and e["dy"] == 0)):
             e["x"], e["y"] = ctr
             nd = choose(cx, cy)
             if nd:
                 e["dx"], e["dy"] = nd
             if self.pac_wall(cx + e["dx"], cy + e["dy"]):
                 e["dx"] = e["dy"] = 0
+            e["dcx"], e["dcy"] = cx, cy
         e["x"] = max(PAC_X0 + 2, min(PAC_X0 + PAC_BW - 2, e["x"] + e["dx"] * sp))
         e["y"] = max(PAC_Y0 + 2, min(PAC_Y0 + PAC_BH - 2, e["y"] + e["dy"] * sp))
 
@@ -2059,8 +2072,9 @@ class Game:
         if (p["wx"] and p["wx"] == -p["dx"]) or \
                 (p["wy"] and p["wy"] == -p["dy"]):
             p["dx"], p["dy"] = p["wx"], p["wy"]
-        self.pac_step(p, 2.7, self.pac_pick_pac)
-        self.pac_step(pac["cat"], 2.05 + pac["got"] * 0.18, self.pac_pick_cat)
+        self.pac_step(p, PAC_SP, self.pac_pick_pac)
+        self.pac_step(pac["cat"], PAC_CAT_SP + pac["got"] * PAC_CAT_ACC,
+                      self.pac_pick_cat)
         for f in pac["fish"]:
             if f["got"]:
                 f["pop_t"] += 1.0 / 60.0
@@ -2589,7 +2603,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v51", True, (138, 132, 160))
+        vs = self._font_ver.render("v52", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2716,7 +2730,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v51", True, (106, 100, 128))
+        vs = self.font_small.render("v52", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -3939,18 +3953,20 @@ class Game:
         surf.blit(t5, (x0 + (w - t5.get_width()) // 2, my + mh + 52))
 
     def draw_panel(self, title, lines, color):
-        # gros texte lisible (fouilles / interrogatoires) : corps 24 px
-        box = pygame.Rect(60, 120, VIEW_W - 120,
-                          min(HEIGHT - 140, 70 + len(lines) * 30))
+        # tres gros texte lisible (fouilles / interrogatoires) : corps 38 px
+        box = pygame.Rect(40, 100, VIEW_W - 80,
+                          min(HEIGHT - 120, 80 + len(lines) * 48))
         pygame.draw.rect(self.screen, (28, 24, 38), box, border_radius=10)
         pygame.draw.rect(self.screen, color, box, 3, border_radius=10)
-        self.screen.blit(self.font_big.render(title, True, (255, 230, 170)),
-                         (box.x + 16, box.y + 12))
-        y = box.y + 58
+        self.screen.blit(self.font_title.render(title, True, (255, 230, 170)),
+                         (box.x + 20, box.y + 14))
+        y = box.y + 70
         for ln in lines:
+            if y + 48 > box.bottom:
+                break  # ne jamais deborder du cadre
             self.screen.blit(self.font_panel.render(ln, True, (232, 226, 214)),
-                             (box.x + 16, y))
-            y += 30
+                             (box.x + 20, y))
+            y += 48
 
     def draw_critters(self, surf, t):
         for c in CRITTERS:
@@ -4218,18 +4234,29 @@ class Game:
         # panneaux
         if self.dialog:
             self.draw_panel(self.dialog[0],
-                            wrap(self.dialog[1], 52) + ["", "(E pour continuer)"],
+                            wrap(self.dialog[1], 38) + ["", "(E pour continuer)"],
                             (120, 160, 220))
         elif self.state == "journal":
+            # gros texte : entrees les plus recentes qui tiennent dans le cadre
+            max_lines = max(6, (HEIGHT - 120 - 80) // 48)
+            counts = [len(wrap(l, 38)) + 1 for l in self.journal]
+            total, start = 2, len(self.journal)  # "" + "(J pour fermer)"
+            for i in range(len(self.journal) - 1, -1, -1):
+                if total + counts[i] > max_lines:
+                    break
+                total += counts[i]
+                start = i
             lines = []
-            for l in self.journal[-13:]:
-                lines.extend(wrap(l, 52))
-            lines = lines or ["Journal vide."]
-            self.draw_panel("Journal d'enquête", lines + ["", "(J pour fermer)"],
-                            (150, 150, 170))
+            if start >= len(self.journal):
+                lines.append("Journal vide.")
+            for l in self.journal[start:]:
+                lines.extend(wrap(l, 38))
+                lines.append("")
+            lines.append("(J pour fermer)")
+            self.draw_panel("Journal d'enquête", lines, (150, 150, 170))
         elif self.state == "win":
             self.draw_panel("BRAVO, les poissons sont retrouvés !",
-                            wrap(SOLUTION, 52) + ["", "R pour rejouer."],
+                            wrap(SOLUTION, 38) + ["", "R pour rejouer."],
                             (110, 200, 120))
 
         pygame.display.flip()
@@ -4257,6 +4284,11 @@ class Game:
                           "invintro", "inv", "pacintro", "pac"):
             if k == pygame.K_r:
                 self.reset()
+            if self.state == "pacintro" and k in (pygame.K_SPACE, pygame.K_e,
+                                                  pygame.K_RETURN):
+                self.init_pac()
+                self.state = "pac"
+                return  # passer l'intro du mini-jeu
             if self.state == "ark" and k in (pygame.K_SPACE, pygame.K_e, pygame.K_b, pygame.K_RETURN):
                 self.shoot_ark()
             if self.state == "inv" and k in (pygame.K_SPACE, pygame.K_e, pygame.K_b, pygame.K_RETURN):

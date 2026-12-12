@@ -406,6 +406,33 @@ G.handleKey("KeyA");
 assert(G.game.state === "play", "plus d'écran « Où sont les poissons ? » (A retirée)");
 G.game.floor = 0;
 
+// ---------------------------------------------- v52 : pacman bouge vraiment
+assert(G.PAC_CELL > 28, "plateau pacman agrandi (cellule " + G.PAC_CELL + " px)");
+G.startPacIntro(); G.initPac(); G.pac.freeze = 0; G.game.state = "pac";
+const px0 = G.pac.p.x;
+G.pressed.add("ArrowRight");
+for (let i = 0; i < 90 && G.game.state === "pac"; i++) G.updatePac();
+G.pressed.clear();
+assert(G.pac.p.x > px0 + G.PAC_CELL, "pacman avance réellement vers la droite (bug v51 corrigé)");
+G.startPacIntro(); G.initPac(); G.pac.freeze = 0; G.game.state = "pac";
+const py0 = G.pac.p.y;
+G.pressed.add("ArrowDown");
+for (let i = 0; i < 90 && G.game.state === "pac"; i++) G.updatePac();
+G.pressed.clear();
+assert(G.pac.p.y > py0 + G.PAC_CELL, "pacman descend réellement");
+G.startPacIntro(); G.initPac(); G.pac.freeze = 0; G.game.state = "pac";
+let catCells = new Set(), inWall = 0;
+for (let i = 0; i < 1200 && G.game.state === "pac"; i++) {
+  G.updatePac();
+  const cx = Math.round((G.pac.cat.x - G.PAC_X0 - G.PAC_CELL / 2) / G.PAC_CELL);
+  const cy = Math.round((G.pac.cat.y - G.PAC_Y0 - G.PAC_CELL / 2) / G.PAC_CELL);
+  catCells.add(cx + "," + cy);
+  const row = G.PACM[cy];
+  if (!row || !row[cx] || row[cx] === "#") inWall++;
+}
+assert(catCells.size >= 8 && inWall === 0, "le chat patrouille (" + catCells.size + " cases, jamais dans un mur)");
+G.reset(); G.game.floor = 0;
+
 // ------------------------------------------------------------ audio + cadeaux cachés
 assert(typeof G.setMusic === "function" && typeof G.sfxBubble === "function" &&
        typeof G.sfxSparkle === "function", "fonctions audio disponibles");

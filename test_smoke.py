@@ -9,7 +9,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import pygame  # noqa: E402
 
-from main import CLUES, HIDDEN_GIFTS, STAIR_DOWN, STAIR_UP  # noqa: E402
+from main import CLUES, HIDDEN_GIFTS, PAC_CELL, PAC_MAZE, PAC_X0  # noqa: E402
+from main import PAC_Y0, STAIR_DOWN, STAIR_UP  # noqa: E402
 from main import SUSPECTS, TILE, Game  # noqa: E402
 
 
@@ -125,6 +126,46 @@ def main():
     assert "[TROUVÉ]" in game.journal[-1]
     key(game, pygame.K_r)
     assert game.state == "play" and not game.fish_found and len(game.clues_left) == 6
+
+    # v52 : pacman doit réellement se déplacer (bug v51 : fixé sur place)
+    assert PAC_CELL > 28, "plateau pacman agrandi"
+    game.start_pac_intro()
+    game.init_pac()
+    game.pac["freeze"] = 0
+    game.state = "pac"
+    px0 = game.pac["p"]["x"]
+    for _ in range(90):
+        if game.state != "pac":
+            break
+        game.update_pac({pygame.K_RIGHT: True})
+    assert game.pac["p"]["x"] > px0 + PAC_CELL, "pacman avance à droite (bug v51 corrigé)"
+    game.start_pac_intro()
+    game.init_pac()
+    game.pac["freeze"] = 0
+    game.state = "pac"
+    py0 = game.pac["p"]["y"]
+    for _ in range(90):
+        if game.state != "pac":
+            break
+        game.update_pac({pygame.K_DOWN: True})
+    assert game.pac["p"]["y"] > py0 + PAC_CELL, "pacman descend réellement"
+    game.start_pac_intro()
+    game.init_pac()
+    game.pac["freeze"] = 0
+    game.state = "pac"
+    cat_cells = set()
+    in_wall = 0
+    for _ in range(1200):
+        if game.state != "pac":
+            break
+        game.update_pac({})
+        cx = int((game.pac["cat"]["x"] - PAC_X0 - PAC_CELL / 2) / PAC_CELL + 0.5)
+        cy = int((game.pac["cat"]["y"] - PAC_Y0 - PAC_CELL / 2) / PAC_CELL + 0.5)
+        cat_cells.add((cx, cy))
+        if PAC_MAZE[cy][cx] == "#":
+            in_wall += 1
+    assert len(cat_cells) >= 8 and in_wall == 0, "le chat patrouille (%d cases, jamais dans un mur)" % len(cat_cells)
+    game.reset()
 
     # La touche A ne fait plus rien (déduction retirée)
     key(game, pygame.K_a)
