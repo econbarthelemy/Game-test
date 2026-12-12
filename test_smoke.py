@@ -104,11 +104,25 @@ def main():
     key(game, pygame.K_e)
     assert game.state == "play" and game.banner == "Rien à fouiller ici."
 
-    # Fin de partie : fouiller SOUS la grande table du grenier
+    # Fin de partie : fouiller SOUS la grande table -> mini-jeu pacman
     assert not game.fish_found, "l'aquarium est caché au début"
     teleport(game, (10, 8), 2)
     key(game, pygame.K_e)
-    assert game.state == "win" and game.fish_found, "fouiller sous la table -> victoire"
+    assert game.state == "pacintro", "fouiller sous la table -> pacman"
+    # victoire forcée : pac téléporté sur chaque poisson, chat écarté
+    game.init_pac()
+    game.pac["freeze"] = 0
+    game.pac["cat"]["x"] = -999
+    game.pac["cat"]["y"] = -999
+    for f in game.pac["fish"]:
+        cx, cy = game.pac_center(f["cx"], f["cy"])
+        game.pac["p"]["x"] = cx
+        game.pac["p"]["y"] = cy
+        game.update_pac({})
+    assert game.state == "pacwin" and game.pac["got"] == 6, "6 poissons -> pacwin"
+    game.finish_pac()
+    assert game.state == "win" and game.fish_found, "pacman gagné -> victoire"
+    assert "[TROUVÉ]" in game.journal[-1]
     key(game, pygame.K_r)
     assert game.state == "play" and not game.fish_found and len(game.clues_left) == 6
 

@@ -126,7 +126,7 @@ const CLUES = {
   },
   paillettes: {
     name: "Traînée de paillettes", floor: 1, pos: [10, 8],
-    text: "Des paillettes de nourriture à poissons forment une traînée qui serpente... jusqu'à la GRANDE TABLE du grenier : fouillez SOUS la table !",
+    text: "Des paillettes de nourriture à poissons forment une traînée qui serpente... jusqu'à la GRANDE TABLE du grenier. Que cache-t-elle dessous ?"
   },
   aquarium: {
     name: "Boîte d'aquarium", floor: 2, pos: [16, 8],
@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v50";
+const VERSION = "v51";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1208,15 +1208,23 @@ function drawHiddenTable(g, cx, cy) {
   g.fillRect(cx + 34, cy + 4, 8, 12);
 }
 
-function drawTableHint(g) {
-  // indicateur au-dessus de la table quand on approche
-  if (game.floor !== 2 || game.fishFound || game.state !== "play") return;
-  if (Math.hypot(game.player.x + 10 - TABLE.x, game.player.y + 10 - TABLE.y) > 90) return;
-  g.fillStyle = "#fad250";
-  g.font = "bold 10px ui-monospace, Menlo, monospace";
-  g.textAlign = "center";
-  g.fillText("(E) fouiller sous la table", TABLE.x, TABLE.y - 20);
-  g.textAlign = "left";
+function drawSpotMarkers(g, t) {
+  // petit point d'interrogation dore pulsant au-dessus de chaque endroit
+  // pas encore fouille (sur l'etage courant)
+  for (const spot of SEARCH_SPOTS) {
+    if (spot.floor !== game.floor || game.searched.has(spot.key)) continue;
+    const bob = Math.sin(t / 280 + spot.pos[0] * 1.7) * 3;
+    const cx = spot.pos[0] * TILE + 16, cy = spot.pos[1] * TILE - 10 + bob;
+    g.globalAlpha = 0.72 + 0.28 * Math.sin(t / 240);
+    g.fillStyle = "#fad250";
+    g.beginPath(); g.arc(cx, cy, 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#181420";
+    g.font = "bold 11px Georgia, serif";
+    g.textAlign = "center";
+    g.fillText("?", cx, cy + 4);
+    g.textAlign = "left";
+    g.globalAlpha = 1;
+  }
 }
 
 function drawPainting(g, tx, ty, seed) {
@@ -2509,6 +2517,7 @@ const game = {
   dialog: null,
   fishFound: false,
   giftsFound: new Set(),
+  searched: new Set(),
   muted: false,
   stepT: 0,
   facing: 1,
@@ -2861,6 +2870,7 @@ function reset() {
   game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis suivez les indices.";
   game.dialog = null;
   game.fishFound = false;
+  game.searched = new Set();
   game.facing = 1;
   game.room = null;
   game.roomFloor = 0;
@@ -3058,17 +3068,25 @@ function interact() {
       return;
     }
   }
+  for (const spot of SEARCH_SPOTS) {
+    if (!near(spot.pos, spot.floor)) continue;
+    const deja = game.searched.has(spot.key);
+    game.searched.add(spot.key);
+    game.journal.push(`[FOUILLE] ${spot.name} — ${deja ? "Déjà fouillé, rien de neuf." : spot.text}`);
+    game.dialog = (deja ? "Déjà fouillé ici ! " : "") + spot.text;
+    game.state = "dialog";
+    fxPuff(sxp, syp, "188,168,138", 8);   // poussiere de fouille
+    fxSpark(sxp, syp, deja ? 6 : 14);     // petites etincelles
+    fxRing(sxp, syp, "250,222,150");
+    if (!deja) sfxSparkle();
+    sfxDig();
+    return;
+  }
   if (!game.fishFound && game.floor === 2 &&
       Math.abs(game.player.x + 10 - TABLE.x) < 44 &&
       Math.abs(game.player.y + 10 - TABLE.y) < 44) {
-    game.fishFound = true;
-    game.journal.push("[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! Les six petits poissons y nagent au chaud... Joyeux Noël !");
-    game.state = "win";
-    game.banner = "Vous avez trouvé les poissons !";
-    fxSpark(sxp, syp, 26);
-    fxRing(sxp, syp, "140,220,255");
-    sfxFanfare();
-    setMusic("fish"); // « Les petits poissons dans l'eau »
+    // Moustache garde l'aquarium : mini-jeu pacman sous la table !
+    startPacIntro();
     return;
   }
   fxPuff(sxp, syp, "180,180,190", 4);
@@ -3127,7 +3145,8 @@ function handleKey(code) {
   if (code === "Sound") { toggleSound(); return; }
   if (game.state === "platintro" || game.state === "plat" ||
       game.state === "arkintro" || game.state === "ark" ||
-      game.state === "invintro" || game.state === "inv") {
+      game.state === "invintro" || game.state === "inv" ||
+      game.state === "pacintro" || game.state === "pac") {
     if (code === "KeyR") reset();
     if (game.state === "ark" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootArk();
     if (game.state === "inv" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootInv();
@@ -3146,6 +3165,11 @@ function handleKey(code) {
   if (game.state === "invwin") {
     if (code === "KeyR") reset();
     else if (["Space", "KeyE", "Enter"].includes(code)) finishInv();
+    return;
+  }
+  if (game.state === "pacwin") {
+    if (code === "KeyR") reset();
+    else if (["Space", "KeyE", "Enter"].includes(code)) finishPac();
     return;
   }
   if (game.state === "ark") {
@@ -3436,6 +3460,41 @@ const HIDDEN_GIFTS = [
 ];
 const GIFT_COLORS = [["#c22a2a", "#fad250"], ["#2e5a8a", "#e65a5a"], ["#2e6a34", "#fad250"],
                      ["#8a3a8a", "#e8d5a0"], ["#c87a2a", "#2e5a8a"], ["#be78e6", "#fad250"]];
+
+// ---------------------------------------------------- spots de fouille
+// Plein d'endroits a fouiller : une petite animation (poussiere + etincelles)
+// et un texte clair a chaque fois. Les poissons ne sont JAMAIS ici !
+const SEARCH_SPOTS = [
+  // RDC
+  { key: "marmite", floor: 0, pos: [17, 12], name: "La marmite de la cuisine",
+    text: "Vous soulevez le couvercle : des choux, des marrons... et un gros nuage de vapeur bien parfumée. Aucun poisson dans la marmite !" },
+  { key: "buffet", floor: 0, pos: [9, 16], name: "Le buffet de la salle à manger",
+    text: "Nappes de fête, bougies, treize couverts supplémentaires... pas le moindre poisson dans le buffet !" },
+  { key: "bottes", floor: 0, pos: [13, 8], name: "Les bottes de l'entrée",
+    text: "Trois paires de bottes enneigées... et une souris qui s'y cache ! Pas le moindre poisson." },
+  { key: "canape", floor: 0, pos: [10, 15], name: "Sous le coussin du canapé",
+    text: "Pièces de monnaie, un ruban doré et beaucoup de poussière... toujours aucun poisson !" },
+  { key: "cageot", floor: 0, pos: [9, 3], name: "Les cageots de la cour",
+    text: "Du bois de chauffage, une pelle et une luge au nez glacé. Dehors, aucun poisson à l'horizon !" },
+  { key: "bonhomme", floor: 0, pos: [9, 22], name: "Le bonhomme de neige",
+    text: "Carotte, chapeau, écharpe... il n'a rien avalé, promis ! Les poissons ne sont pas dans la neige." },
+  // 1er étage
+  { key: "lit", floor: 1, pos: [9, 7], name: "Sous le lit de la chambre 2",
+    text: "Un chausson solitaire, un magazine plié et trois moutons de poussière. Aucun poisson sous le lit !" },
+  { key: "malle", floor: 1, pos: [9, 12], name: "La malle de la chambre 4",
+    text: "Vêtements de fête, un vieux lutin et des guirlandes emmêlées... ni nageoires ni écailles !" },
+  { key: "armoire", floor: 1, pos: [15, 12], name: "L'armoire de la bibliothèque",
+    text: "Des romans, des cartes postales et une boule à neige... les poissons ne se cachent pas ici !" },
+  { key: "baignoire", floor: 1, pos: [18, 13], name: "La salle de bain",
+    text: "La baignoire est vide mais encore humide... juste un savon et trois brosses. Pas un poisson !" },
+  // grenier
+  { key: "cartons", floor: 2, pos: [10, 10], name: "Les cartons du grenier",
+    text: "Boules de Noël, guirlandes, un lutin en papier... les poissons ne sont pas dans les cartons !" },
+  { key: "chapeaux", floor: 2, pos: [12, 7], name: "La malle à chapeaux",
+    text: "Un chapeau claque, un bonnet péruvien, un chapeau melon... aucune écaille à l'horizon !" },
+  { key: "coffre", floor: 2, pos: [14, 7], name: "Le coffre à jouets",
+    text: "Sabots de renne, couronne de l'étoile, un vieux train en bois... que des jouets, pas de poissons !" },
+];
 
 // ------------------------------------- niveau bonus « Moustache » (plateforme)
 // Premier coup de balai sur le chat : boule de neige -> niveau style Mario.
@@ -4576,6 +4635,253 @@ function drawHud() {
   }
 }
 
+// --------------------------------- mini-jeu « pacman » sous la grande table
+// Fouiller sous la table reveille Moustache, qui garde l'aquarium ! But :
+// recuperer les 6 poissons sans se faire attraper par le chat.
+// # mur · P depart · C depart du chat · F poisson a recuperer
+const PACM = [
+  "###################",
+  "#P.......#.......F#",
+  "#.##.###.#.###.##.#",
+  "#........F........#",
+  "#.##.#.#####.#.##.#",
+  "#.F..#...#...#....#",
+  "####.###.#.###.####",
+  "#....#.......#.F..#",
+  "#.##.#.#####.#.##.#",
+  "#.#........#....#.#",
+  "#F#.##.#.C.#.##.#F#",
+  "###################",
+];
+const PAC_ROWS = PACM.length, PAC_COLS = PACM[0].length;
+const PAC_CELL = Math.max(18, Math.min(28, Math.floor((MG_BOTTOM - 130) / PAC_ROWS)));
+const PAC_BW = PAC_COLS * PAC_CELL, PAC_BH = PAC_ROWS * PAC_CELL;
+const PAC_X0 = Math.floor((WIDTH - PAC_BW) / 2);
+const PAC_Y0 = Math.max(96, Math.floor((MG_BOTTOM - PAC_BH) / 2) - 12);
+const pac = { introT: 0, winT: 0 };
+
+function pacWall(cx, cy) {
+  const row = PACM[cy];
+  return !row || !row[cx] || row[cx] === "#";
+}
+function pacCellsOf(k) {
+  const out = [];
+  for (let y = 0; y < PAC_ROWS; y++)
+    for (let x = 0; x < PAC_COLS; x++) if (PACM[y][x] === k) out.push([x, y]);
+  return out;
+}
+function pacCenter(cx, cy) {
+  return { x: PAC_X0 + cx * PAC_CELL + PAC_CELL / 2, y: PAC_Y0 + cy * PAC_CELL + PAC_CELL / 2 };
+}
+function pacPlace(e, key) {
+  const [cx, cy] = pacCellsOf(key)[0];
+  const c = pacCenter(cx, cy);
+  e.x = c.x; e.y = c.y; e.dx = 0; e.dy = 0;
+}
+function startPacIntro() {
+  game.state = "pacintro";
+  pac.introT = 0; pac.winT = 0;
+  game.banner = "";
+}
+function initPac() {
+  pac.p = { x: 0, y: 0, dx: 0, dy: 0, wx: 0, wy: 0 };
+  pac.cat = { x: 0, y: 0, dx: 0, dy: 0 };
+  pacPlace(pac.p, "P");
+  pacPlace(pac.cat, "C");
+  pac.fish = pacCellsOf("F").map(([cx, cy]) => ({ cx, cy, got: false, popT: 0 }));
+  pac.hearts = 3; pac.got = 0; pac.freeze = 0.8;
+  game.banner = "Récupérez les 6 poissons sans vous faire attraper par Moustache !";
+  setMusic("ark");
+}
+function pacPickPac(cx, cy) {
+  const p = pac.p;
+  if ((p.wx || p.wy) && !pacWall(cx + p.wx, cy + p.wy)) return [p.wx, p.wy];
+  if ((p.dx || p.dy) && !pacWall(cx + p.dx, cy + p.dy)) return [p.dx, p.dy];
+  return null;
+}
+function pacPickCat(cx, cy) {
+  const c = pac.cat;
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => !pacWall(cx + dx, cy + dy));
+  if (!dirs.length) return null;
+  const cand = dirs.filter(([dx, dy]) => dx !== -c.dx || dy !== -c.dy);
+  const pool = cand.length ? cand : dirs;
+  const p = pac.p;
+  const pcx = Math.round((p.x - PAC_X0 - PAC_CELL / 2) / PAC_CELL);
+  const pcy = Math.round((p.y - PAC_Y0 - PAC_CELL / 2) / PAC_CELL);
+  if (Math.random() < 0.2) return pool[Math.floor(Math.random() * pool.length)];
+  pool.sort((a, b) =>
+    (Math.abs(cx + a[0] - pcx) + Math.abs(cy + a[1] - pcy)) -
+    (Math.abs(cx + b[0] - pcx) + Math.abs(cy + b[1] - pcy)));
+  return pool[0];
+}
+function pacStep(e, sp, choose) {
+  const cx = Math.round((e.x - PAC_X0 - PAC_CELL / 2) / PAC_CELL);
+  const cy = Math.round((e.y - PAC_Y0 - PAC_CELL / 2) / PAC_CELL);
+  const ctr = pacCenter(cx, cy);
+  if (Math.abs(e.x - ctr.x) < sp && Math.abs(e.y - ctr.y) < sp) {
+    e.x = ctr.x; e.y = ctr.y;
+    const nd = choose(cx, cy);
+    if (nd) { e.dx = nd[0]; e.dy = nd[1]; }
+    if (pacWall(cx + e.dx, cy + e.dy)) { e.dx = 0; e.dy = 0; }
+  }
+  e.x = Math.max(PAC_X0 + 2, Math.min(PAC_X0 + PAC_BW - 2, e.x + e.dx * sp));
+  e.y = Math.max(PAC_Y0 + 2, Math.min(PAC_Y0 + PAC_BH - 2, e.y + e.dy * sp));
+}
+function updatePac() {
+  if (pac.freeze > 0) { pac.freeze -= 1 / 60; return; }
+  const [ax, ay] = moveAxes();
+  const p = pac.p;
+  if (ax || ay) { p.wx = ax; p.wy = ay; }
+  // demi-tour immediat
+  if ((p.wx && p.wx === -p.dx) || (p.wy && p.wy === -p.dy)) { p.dx = p.wx; p.dy = p.wy; }
+  pacStep(p, 2.7, pacPickPac);
+  pacStep(pac.cat, 2.05 + pac.got * 0.18, pacPickCat);  // Moustache accelerera
+  for (const f of pac.fish) {
+    if (f.got) { f.popT += 1 / 60; continue; }
+    const c = pacCenter(f.cx, f.cy);
+    if (Math.hypot(p.x - c.x, p.y - c.y) < PAC_CELL * 0.45) {
+      f.got = true; pac.got++;
+      sfxBubble();
+      if (pac.got >= pac.fish.length) {
+        game.state = "pacwin"; pac.winT = 0;
+        sfxFanfare();
+        setMusic("fish"); // « Les petits poissons dans l'eau »
+        return;
+      }
+    }
+  }
+  if (Math.hypot(p.x - pac.cat.x, p.y - pac.cat.y) < PAC_CELL * 0.6) {
+    pac.hearts--;
+    sfxHurt();
+    if (pac.hearts <= 0) {
+      initPac();
+      game.banner = "Moustache rit ! On retente votre chance...";
+      return;
+    }
+    game.banner = "Aïe ! Encore " + pac.hearts + " coeur" + (pac.hearts > 1 ? "s" : "") + " !";
+    pacPlace(p, "P"); pacPlace(pac.cat, "C");
+    p.wx = 0; p.wy = 0;
+    pac.freeze = 1.0;
+  }
+}
+function finishPac() {
+  game.fishFound = true;
+  game.state = "win";
+  game.banner = "Vous avez trouvé les poissons !";
+  game.journal.push("[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! Les six petits poissons récupérés au nez de Moustache... Joyeux Noël !");
+  setMusic("fish");
+}
+function pacDrawCat(g, x, y, t, k) {
+  const sc = k || 1;
+  g.save(); g.translate(x, y); g.scale(sc, sc);
+  g.fillStyle = "#e89a3c";
+  g.beginPath(); g.ellipse(0, 4, 12, 9, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(0, -6, 8, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(-7, -10); g.lineTo(-4, -17); g.lineTo(-1, -10); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(7, -10); g.lineTo(4, -17); g.lineTo(1, -10); g.closePath(); g.fill();
+  g.strokeStyle = "#e89a3c"; g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(11, 4);
+  g.quadraticCurveTo(20, 2 + Math.sin(t / 150) * 5, 18, -8 + Math.sin(t / 150) * 4);
+  g.stroke(); g.lineWidth = 1;
+  g.fillStyle = "#241a20";
+  g.fillRect(-4, -8, 2, 2); g.fillRect(2, -8, 2, 2);
+  g.fillStyle = "#fff"; g.fillRect(-5, -3, 3, 2); g.fillRect(2, -3, 3, 2);
+  g.restore();
+}
+function pacDrawFish(g, x, y, t, k, pop) {
+  if (pop) {
+    g.strokeStyle = "rgba(250,210,80," + Math.max(0, 1 - pop * 2) + ")";
+    g.beginPath(); g.arc(x, y, 4 + pop * 26, 0, Math.PI * 2); g.stroke();
+    return;
+  }
+  const bob = Math.sin(t / 200 + k * 1.3) * 2;
+  g.fillStyle = k % 2 ? "#e86a4a" : "#f0b03c";
+  g.beginPath(); g.ellipse(x, y + bob, 7, 4.5, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath();
+  g.moveTo(x - 6, y + bob); g.lineTo(x - 11, y - 4 + bob); g.lineTo(x - 11, y + 4 + bob);
+  g.closePath(); g.fill();
+  g.fillStyle = "#181420"; g.fillRect(x + 3, y - 2 + bob, 2, 2);
+}
+function drawPac(t) {
+  const g = ctx;
+  g.fillStyle = "#0b0912";
+  g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.textAlign = "center";
+  if (game.state === "pacintro") {
+    g.fillStyle = "#fad250";
+    g.font = "bold 36px Georgia, 'Times New Roman', serif";
+    g.fillText("Moustache garde l'aquarium !", WIDTH / 2, 120);
+    pacDrawCat(g, WIDTH / 2, HEIGHT / 2 - 40, t, 3);
+    g.fillStyle = "#f0e8d8";
+    g.font = "bold 26px Georgia, 'Times New Roman', serif";
+    g.fillText("Récupérez les 6 poissons", WIDTH / 2, HEIGHT / 2 + 90);
+    g.fillText("sans vous faire attraper !", WIDTH / 2, HEIGHT / 2 + 136);
+    g.fillStyle = "#9a94a8";
+    g.font = "20px Georgia, serif";
+    g.fillText("Flèches ou croix directionnelle pour nager", WIDTH / 2, HEIGHT / 2 + 232);
+    g.textAlign = "left";
+    return;
+  }
+  // titres + tableau de bord
+  g.fillStyle = "#fad250";
+  g.font = "bold 26px Georgia, 'Times New Roman', serif";
+  g.fillText("Moustache garde l'aquarium !", WIDTH / 2, 46);
+  g.fillStyle = "#f0e8d8";
+  g.font = "bold 20px Georgia, 'Times New Roman', serif";
+  g.fillText("Poissons " + pac.got + "/6   " + "♥".repeat(Math.max(0, pac.hearts)), WIDTH / 2, 76);
+  // cadre du plateau
+  g.fillStyle = "rgba(8,7,20,0.85)";
+  g.fillRect(PAC_X0 - 6, PAC_Y0 - 6, PAC_BW + 12, PAC_BH + 12);
+  g.fillStyle = "#26306e";
+  for (let cy = 0; cy < PAC_ROWS; cy++) {
+    for (let cx = 0; cx < PAC_COLS; cx++) {
+      if (!pacWall(cx, cy)) continue;
+      const x = PAC_X0 + cx * PAC_CELL, y = PAC_Y0 + cy * PAC_CELL;
+      g.fillRect(x + 1, y + 1, PAC_CELL - 2, PAC_CELL - 2);
+      g.fillStyle = "#4a58b0"; g.fillRect(x + 1, y + 1, PAC_CELL - 2, 3);
+      g.fillStyle = "#26306e";
+    }
+  }
+  g.strokeStyle = "#8a6d3b"; g.lineWidth = 2;
+  g.strokeRect(PAC_X0 - 6, PAC_Y0 - 6, PAC_BW + 12, PAC_BH + 12);
+  g.lineWidth = 1;
+  pac.fish.forEach((f, k) => {
+    const c = pacCenter(f.cx, f.cy);
+    pacDrawFish(g, c.x, c.y, t, k, f.got ? f.popT : 0);
+  });
+  if (game.state === "pacwin") {
+    g.fillStyle = "#8de08d";
+    g.font = "bold 34px Georgia, 'Times New Roman', serif";
+    g.fillText("BRAVO ! Les 6 poissons sont récupérés !", WIDTH / 2, HEIGHT / 2 - 6);
+    g.fillStyle = "#f0e8d8";
+    g.font = "bold 24px Georgia, 'Times New Roman', serif";
+    g.fillText("Ils retrouvent leur aquarium, bien au chaud.", WIDTH / 2, HEIGHT / 2 + 40);
+    for (let k = 0; k < 6; k++)
+      pacDrawFish(g, WIDTH / 2 - 105 + k * 42, HEIGHT / 2 + 96 + Math.sin(t / 220 + k) * 6, t, k, 0);
+  } else {
+    if (pac.freeze <= 0 || Math.sin(t / 60) > 0) {
+      const p = pac.p;
+      g.save();
+      g.translate(p.x, p.y);
+      let a = 0;
+      if (p.dx < 0) a = Math.PI; else if (p.dy < 0) a = -Math.PI / 2; else if (p.dy > 0) a = Math.PI / 2;
+      g.rotate(a);
+      g.fillStyle = "#fad250";
+      const m = (0.2 + 0.18 * Math.sin(t / 70)) * Math.PI;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, PAC_CELL * 0.42, m, Math.PI * 2 - m);
+      g.closePath(); g.fill();
+      g.restore();
+    }
+    if (pac.freeze <= 0 || Math.sin(t / 50) > 0) {
+      pacDrawCat(g, pac.cat.x, pac.cat.y, t, PAC_CELL / 28);
+    }
+  }
+  g.textAlign = "left";
+}
+
 function drawPanel(title, lines, color) {
   ctx.fillStyle = "rgba(8,7,12,0.88)";
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -4591,15 +4897,15 @@ function drawPanel(title, lines, color) {
   ctx.strokeRect(bx + 7.5, by + 7.5, bw - 15, bh - 15);
 
   ctx.textAlign = "left";
-  ctx.font = "bold 30px Georgia, 'Times New Roman', serif";
+  ctx.font = "bold 34px Georgia, 'Times New Roman', serif";
   ctx.fillStyle = color;
-  ctx.fillText(title, 56, 78);
-  ctx.font = "16px ui-monospace, Menlo, monospace";
-  ctx.fillStyle = "#f0e8d8";
-  let y = 116;
+  ctx.fillText(title, 56, 82);
+  ctx.font = "bold 24px Georgia, 'Times New Roman', serif";
+  ctx.fillStyle = "#f5efdd";
+  let y = 130;
   for (const line of lines) {
     ctx.fillText(line, 56, y);
-    y += 24;
+    y += 36;
   }
 }
 
@@ -4611,6 +4917,7 @@ function draw() {
   if (game.state === "platintro" || game.state === "plat" || game.state === "platwin") { drawPlat(t); return; }
   if (game.state === "arkintro" || game.state === "ark" || game.state === "arkwin") { drawArk(t); return; }
   if (game.state === "invintro" || game.state === "inv" || game.state === "invwin") { drawInv(t); return; }
+  if (game.state === "pacintro" || game.state === "pac" || game.state === "pacwin") { drawPac(t); return; }
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   updateRoom();
   if (!game.room) {
@@ -4643,9 +4950,9 @@ function draw() {
   drawFireAnim(ctx, t);
   drawSnow(ctx, t);
   drawFish(ctx, t);
-  drawTableHint(ctx);
 
   for (const key of game.cluesLeft) drawClue(ctx, key, t);
+  drawSpotMarkers(ctx, t);
 
   // personnages tries par y (les suspects devant/derriere deviennent coherents)
   // les cadeaux cachés dénichés s'empilent sous le grand sapin du séjour
@@ -4723,16 +5030,17 @@ function draw() {
   }
 
   if (game.state === "dialog") {
-    drawPanel("Témoignage / Découverte", ["", ...wrap(game.dialog, 64), "", "(E pour continuer)"], COLORS.GOLD);
+    drawPanel("Témoignage / Découverte", ["", ...wrap(game.dialog, 42), "", "(E pour continuer)"], COLORS.GOLD);
   } else if (game.state === "journal") {
     const lines = [""];
     if (game.journal.length === 0) lines.push("Aucun indice pour l'instant.");
-    lines.push(...game.journal, "", "(J pour fermer)");
+    for (const l of game.journal) lines.push(...wrap(l, 42), "");
+    lines.push("(J pour fermer)");
     drawPanel("Journal d'enquête", lines, COLORS.GOLD);
   } else if (game.state === "win") {
     const lines = [
       "",
-      SOLUTION,
+      ...wrap(SOLUTION, 42),
       "",
       `Indices trouvés : ${Object.keys(CLUES).length - game.cluesLeft.size}/${Object.keys(CLUES).length}`,
       "",
@@ -4770,6 +5078,14 @@ function loop() {
   } else if (game.state === "invwin") {
     inv.winT += 1 / 60;
     if (inv.winT > 9.0) finishInv();
+  } else if (game.state === "pacintro") {
+    pac.introT += 1 / 60;
+    if (pac.introT > 3.4) { initPac(); game.state = "pac"; }
+  } else if (game.state === "pac") {
+    updatePac();
+  } else if (game.state === "pacwin") {
+    pac.winT += 1 / 60;
+    if (pac.winT > 9.0) finishPac();
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);

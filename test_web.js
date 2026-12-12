@@ -35,6 +35,7 @@ globalThis.__G = {
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
   INV, INV_BONUS, inv, initInv, updateInv, shootInv, hitAlien, hitPlayer, startInvIntro, finishInv,
   HIDDEN_GIFTS, SONGS, setMusic, setMusicFloor, floorSong, sfxBubble, sfxSparkle, toggleSound,
+  SEARCH_SPOTS, PACM, PAC_X0, PAC_Y0, PAC_CELL, pac, startPacIntro, initPac, updatePac, finishPac,
 };`;
 vm.runInContext(src, sandbox);
 
@@ -377,12 +378,25 @@ assert(G.game.state === "journal", "journal ouvert");
 G.handleKey("KeyJ");
 assert(G.game.state === "play", "journal fermé");
 
-// fin de partie : fouiller SOUS la grande table du grenier
+// fin de partie : fouiller SOUS la grande table -> mini-jeu pacman (Moustache)
 G.game.floor = 2;
 G.game.player.x = G.TABLE.x - 30; G.game.player.y = G.TABLE.y - 20;
 assert(!G.game.fishFound, "l'aquarium est caché au début");
 G.handleKey("KeyE");
-assert(G.game.state === "win" && G.game.fishFound, "fouiller sous la table -> win (poissons trouvés)");
+assert(G.game.state === "pacintro", "fouiller sous la table -> mini-jeu pacman");
+G.initPac();
+assert(G.pac.fish.length === 6 && G.pac.hearts === 3, "pacman : 6 poissons à récupérer, 3 coeurs");
+G.pac.freeze = 0;
+for (const f of G.pac.fish) {
+  if (f.got) continue;
+  G.pac.p.x = G.PAC_X0 + f.cx * G.PAC_CELL + G.PAC_CELL / 2;
+  G.pac.p.y = G.PAC_Y0 + f.cy * G.PAC_CELL + G.PAC_CELL / 2;
+  G.pac.cat.x = -999; G.pac.cat.y = -999;   // chat écarté pour le test
+  G.updatePac();
+}
+assert(G.game.state === "pacwin" && G.pac.got === 6, "les 6 poissons récupérés -> pacman gagné");
+G.finishPac();
+assert(G.game.state === "win" && G.game.fishFound, "pacman gagné -> win (poissons trouvés)");
 assert(G.game.journal.some(l => l.includes("TROUVÉ")), "l'entrée [TROUVÉ] est notée au journal");
 G.handleKey("KeyR");
 assert(G.game.state === "play" && !G.game.fishFound && G.game.journal.length === 0 &&

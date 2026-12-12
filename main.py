@@ -126,7 +126,7 @@ CLUES = {
     },
     "paillettes": {
         "name": "Traînée de paillettes", "floor": 1, "pos": (10, 8),
-        "text": "Des paillettes de nourriture à poissons forment une traînée qui serpente... jusqu'à la GRANDE TABLE du grenier : fouillez SOUS la table !",
+        "text": "Des paillettes de nourriture à poissons forment une traînée qui serpente... jusqu'à la GRANDE TABLE du grenier. Que cache-t-elle dessous ?",
     },
     "aquarium": {
         "name": "Boîte d'aquarium", "floor": 2, "pos": (16, 8),
@@ -396,6 +396,73 @@ HIDDEN_GIFTS = [
     {"key": "chambre", "floor": 1, "pos": (10, 15)},
     {"key": "grenier", "floor": 2, "pos": (9, 10)},
 ]
+SEARCH_SPOTS = (
+    # RDC
+    { "key": "marmite", "floor": 0, "pos": (17, 12), "name": "La marmite de la cuisine",
+      "text": "Vous soulevez le couvercle : des choux, des marrons... et un gros nuage de vapeur bien parfumée. Aucun poisson dans la marmite !" },
+    { "key": "buffet", "floor": 0, "pos": (9, 16), "name": "Le buffet de la salle à manger",
+      "text": "Nappes de fête, bougies, treize couverts supplémentaires... pas le moindre poisson dans le buffet !" },
+    { "key": "bottes", "floor": 0, "pos": (13, 8), "name": "Les bottes de l'entrée",
+      "text": "Trois paires de bottes enneigées... et une souris qui s'y cache ! Pas le moindre poisson." },
+    { "key": "canape", "floor": 0, "pos": (10, 15), "name": "Sous le coussin du canapé",
+      "text": "Pièces de monnaie, un ruban doré et beaucoup de poussière... toujours aucun poisson !" },
+    { "key": "cageot", "floor": 0, "pos": (9, 3), "name": "Les cageots de la cour",
+      "text": "Du bois de chauffage, une pelle et une luge au nez glacé. Dehors, aucun poisson à l'horizon !" },
+    { "key": "bonhomme", "floor": 0, "pos": (9, 22), "name": "Le bonhomme de neige",
+      "text": "Carotte, chapeau, écharpe... il n'a rien avalé, promis ! Les poissons ne sont pas dans la neige." },
+    # 1er étage
+    { "key": "lit", "floor": 1, "pos": (9, 7), "name": "Sous le lit de la chambre 2",
+      "text": "Un chausson solitaire, un magazine plié et trois moutons de poussière. Aucun poisson sous le lit !" },
+    { "key": "malle", "floor": 1, "pos": (9, 12), "name": "La malle de la chambre 4",
+      "text": "Vêtements de fête, un vieux lutin et des guirlandes emmêlées... ni nageoires ni écailles !" },
+    { "key": "armoire", "floor": 1, "pos": (15, 12), "name": "L'armoire de la bibliothèque",
+      "text": "Des romans, des cartes postales et une boule à neige... les poissons ne se cachent pas ici !" },
+    { "key": "baignoire", "floor": 1, "pos": (18, 13), "name": "La salle de bain",
+      "text": "La baignoire est vide mais encore humide... juste un savon et trois brosses. Pas un poisson !" },
+    # grenier
+    { "key": "cartons", "floor": 2, "pos": (10, 10), "name": "Les cartons du grenier",
+      "text": "Boules de No\u00ebl, guirlandes, un lutin en papier... les poissons ne sont pas dans les cartons !" },
+    { "key": "chapeaux", "floor": 2, "pos": (12, 7), "name": "La malle à chapeaux",
+      "text": "Un chapeau claque, un bonnet péruvien, un chapeau melon... aucune écaille à l'horizon !" },
+    { "key": "coffre", "floor": 2, "pos": (14, 7), "name": "Le coffre à jouets",
+      "text": "Sabots de renne, couronne de l'étoile, un vieux train en bois... que des jouets, pas de poissons !" },
+)
+
+PAC_MAZE = (
+    "###################",
+    "#P.......#.......F#",
+    "#.##.###.#.###.##.#",
+    "#........F........#",
+    "#.##.#.#####.#.##.#",
+    "#.F..#...#...#....#",
+    "####.###.#.###.####",
+    "#....#.......#.F..#",
+    "#.##.#.#####.#.##.#",
+    "#.#........#....#.#",
+    "#F#.##.#.C.#.##.#F#",
+    "###################",
+)
+PAC_ROWS = len(PAC_MAZE)
+PAC_COLS = len(PAC_MAZE[0])
+PAC_CELL = max(18, min(28, (MG_BOTTOM - 130) // PAC_ROWS))
+PAC_BW = PAC_COLS * PAC_CELL
+PAC_BH = PAC_ROWS * PAC_CELL
+PAC_X0 = (WIDTH - PAC_BW) // 2
+PAC_Y0 = max(96, (MG_BOTTOM - PAC_BH) // 2 - 12)
+
+
+def _pk(keys, *ks):
+    """Touche pressee ? marche avec pygame.key.get_pressed() ET un dict (tests)."""
+    for k in ks:
+        try:
+            v = keys[k]
+        except (KeyError, IndexError, TypeError):
+            continue
+        if v:
+            return True
+    return False
+
+
 GIFT_COLORS = (((194, 42, 42), (250, 210, 80)), ((46, 90, 138), (230, 90, 90)),
                ((46, 106, 52), (250, 210, 80)), ((138, 58, 138), (232, 213, 160)),
                ((200, 122, 42), (46, 90, 138)), ((190, 120, 230), (250, 210, 80)))
@@ -1731,6 +1798,7 @@ class Game:
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         pygame.display.set_caption(TITLE)
         self.font = pygame.font.SysFont("monospace", 16)
+        self.font_panel = pygame.font.SysFont("georgia", 24, bold=True)
         self.font_big = pygame.font.SysFont("georgia", 30, bold=True)
         self.font_small = pygame.font.SysFont("monospace", 14)
         self.font_lbl = pygame.font.SysFont("monospace", 18, bold=True)
@@ -1835,6 +1903,7 @@ class Game:
         self.fx = []
         self.glow = 0.0
         self.gifts_found = set()
+        self.searched = set()
         self.plat = None
         self.plat_intro_t = 0.0
         self.plat_win_t = 0.0
@@ -1892,6 +1961,263 @@ class Game:
         close = abs(px - tx) < 56 and abs(py - ty) < 56
         return close if floor is None else (close and floor == self.floor)
 
+    # -- mini-jeu pacman sous la grande table --------------------------------
+    def pac_wall(self, cx, cy):
+        if cy < 0 or cy >= PAC_ROWS or cx < 0 or cx >= PAC_COLS:
+            return True
+        return PAC_MAZE[cy][cx] == "#"
+
+    def pac_cells_of(self, k):
+        out = []
+        for y in range(PAC_ROWS):
+            for x in range(PAC_COLS):
+                if PAC_MAZE[y][x] == k:
+                    out.append((x, y))
+        return out
+
+    def pac_center(self, cx, cy):
+        return (PAC_X0 + cx * PAC_CELL + PAC_CELL / 2.0,
+                PAC_Y0 + cy * PAC_CELL + PAC_CELL / 2.0)
+
+    def pac_place(self, e, key):
+        cx, cy = self.pac_cells_of(key)[0]
+        e["x"], e["y"] = self.pac_center(cx, cy)
+        e["dx"] = e["dy"] = 0
+
+    def start_pac_intro(self):
+        self.state = "pacintro"
+        self.pac = {"intro_t": 0.0, "win_t": 0.0}
+        self.pac_intro_t = 0.0
+        self.pac_win_t = 0.0
+        self.banner = ""
+
+    def init_pac(self):
+        self.pac = {
+            "p": {"x": 0.0, "y": 0.0, "dx": 0, "dy": 0, "wx": 0, "wy": 0},
+            "cat": {"x": 0.0, "y": 0.0, "dx": 0, "dy": 0},
+            "fish": [{"cx": cx, "cy": cy, "got": False, "pop_t": 0.0}
+                     for (cx, cy) in self.pac_cells_of("F")],
+            "hearts": 3, "got": 0, "freeze": 0.8,
+        }
+        self.banner = ("Récupérez les 6 poissons sans vous faire attraper "
+                       "par Moustache !")
+        self.set_music("ark")
+
+    def pac_pick_pac(self, cx, cy):
+        p = self.pac["p"]
+        if (p["wx"] or p["wy"]) and \
+                not self.pac_wall(cx + p["wx"], cy + p["wy"]):
+            return (p["wx"], p["wy"])
+        if (p["dx"] or p["dy"]) and \
+                not self.pac_wall(cx + p["dx"], cy + p["dy"]):
+            return (p["dx"], p["dy"])
+        return None
+
+    def pac_pick_cat(self, cx, cy):
+        c = self.pac["cat"]
+        dirs = [(dx, dy) for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                if not self.pac_wall(cx + dx, cy + dy)]
+        if not dirs:
+            return None
+        cand = [d for d in dirs if d[0] != -c["dx"] or d[1] != -c["dy"]]
+        pool = cand if cand else dirs
+        p = self.pac["p"]
+        pcx = int(round((p["x"] - PAC_X0 - PAC_CELL / 2.0) / PAC_CELL))
+        pcy = int(round((p["y"] - PAC_Y0 - PAC_CELL / 2.0) / PAC_CELL))
+        if random.random() < 0.2:
+            return pool[int(random.random() * len(pool)) % len(pool)]
+        pool.sort(key=lambda d: abs(cx + d[0] - pcx) + abs(cy + d[1] - pcy))
+        return pool[0]
+
+    def pac_step(self, e, sp, choose):
+        cx = int(round((e["x"] - PAC_X0 - PAC_CELL / 2.0) / PAC_CELL))
+        cy = int(round((e["y"] - PAC_Y0 - PAC_CELL / 2.0) / PAC_CELL))
+        ctr = self.pac_center(cx, cy)
+        if abs(e["x"] - ctr[0]) < sp and abs(e["y"] - ctr[1]) < sp:
+            e["x"], e["y"] = ctr
+            nd = choose(cx, cy)
+            if nd:
+                e["dx"], e["dy"] = nd
+            if self.pac_wall(cx + e["dx"], cy + e["dy"]):
+                e["dx"] = e["dy"] = 0
+        e["x"] = max(PAC_X0 + 2, min(PAC_X0 + PAC_BW - 2, e["x"] + e["dx"] * sp))
+        e["y"] = max(PAC_Y0 + 2, min(PAC_Y0 + PAC_BH - 2, e["y"] + e["dy"] * sp))
+
+    def update_pac(self, keys):
+        pac = self.pac
+        if pac["freeze"] > 0:
+            pac["freeze"] -= 1.0 / 60.0
+            return
+        ax = (1 if _pk(keys, pygame.K_RIGHT, pygame.K_d) else 0) - \
+             (1 if _pk(keys, pygame.K_LEFT, pygame.K_q) else 0)
+        ay = (1 if _pk(keys, pygame.K_DOWN, pygame.K_s) else 0) - \
+             (1 if _pk(keys, pygame.K_UP, pygame.K_z, pygame.K_w) else 0)
+        p = pac["p"]
+        if ax or ay:
+            p["wx"], p["wy"] = ax, ay
+        # demi-tour immediat
+        if (p["wx"] and p["wx"] == -p["dx"]) or \
+                (p["wy"] and p["wy"] == -p["dy"]):
+            p["dx"], p["dy"] = p["wx"], p["wy"]
+        self.pac_step(p, 2.7, self.pac_pick_pac)
+        self.pac_step(pac["cat"], 2.05 + pac["got"] * 0.18, self.pac_pick_cat)
+        for f in pac["fish"]:
+            if f["got"]:
+                f["pop_t"] += 1.0 / 60.0
+                continue
+            c = self.pac_center(f["cx"], f["cy"])
+            if math.hypot(p["x"] - c[0], p["y"] - c[1]) < PAC_CELL * 0.45:
+                f["got"] = True
+                pac["got"] += 1
+                self.sfx("bubble")
+                if pac["got"] >= len(pac["fish"]):
+                    self.state = "pacwin"
+                    self.pac_win_t = 0.0
+                    self.sfx("fanfare")
+                    self.set_music("fish")
+                    return
+        if math.hypot(p["x"] - pac["cat"]["x"],
+                      p["y"] - pac["cat"]["y"]) < PAC_CELL * 0.6:
+            pac["hearts"] -= 1
+            self.sfx("hurt")
+            if pac["hearts"] <= 0:
+                self.init_pac()
+                self.banner = "Moustache rit ! On retente votre chance..."
+                return
+            self.banner = ("Aïe ! Encore %d coeur%s !" %
+                           (pac["hearts"], "s" if pac["hearts"] > 1 else ""))
+            self.pac_place(p, "P")
+            self.pac_place(pac["cat"], "C")
+            p["wx"] = p["wy"] = 0
+            pac["freeze"] = 1.0
+
+    def finish_pac(self):
+        self.fish_found = True
+        self.state = "win"
+        self.banner = "Vous avez trouvé les poissons !"
+        self.journal.append(
+            "[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! "
+            "Les six petits poissons récupérés au nez de Moustache... "
+            "Joyeux Noël !")
+        self.set_music("fish")
+
+    def pac_draw_cat(self, surf, x, y, t, k=1.0):
+        col = (232, 154, 60)
+        pygame.draw.ellipse(surf, col,
+                            (x - 12 * k, y - 5 * k, 24 * k, 18 * k))
+        pygame.draw.circle(surf, col, (int(x), int(y - 6 * k)), int(8 * k))
+        pygame.draw.polygon(surf, col,
+                            [(x - 7 * k, y - 10 * k), (x - 4 * k, y - 17 * k),
+                             (x - 1 * k, y - 10 * k)])
+        pygame.draw.polygon(surf, col,
+                            [(x + 7 * k, y - 10 * k), (x + 4 * k, y - 17 * k),
+                             (x + 1 * k, y - 10 * k)])
+        tail_x = 18 * k
+        tail_y = -8 * k + math.sin(t / 150) * 4 * k
+        pygame.draw.line(surf, col, (int(x + 11 * k), int(y + 4 * k)),
+                         (int(x + tail_x), int(y + tail_y)), max(2, int(3 * k)))
+        pygame.draw.rect(surf, (36, 26, 32),
+                         (x - 4 * k, y - 8 * k, 2 * k, 2 * k))
+        pygame.draw.rect(surf, (36, 26, 32),
+                         (x + 2 * k, y - 8 * k, 2 * k, 2 * k))
+        pygame.draw.rect(surf, (255, 255, 255),
+                         (x - 5 * k, y - 3 * k, 3 * k, 2 * k))
+        pygame.draw.rect(surf, (255, 255, 255),
+                         (x + 2 * k, y - 3 * k, 3 * k, 2 * k))
+
+    def pac_draw_fish(self, surf, x, y, t, k, pop=0.0):
+        if pop:
+            r = int(4 + pop * 26)
+            if r > 0:
+                pygame.draw.circle(surf, (250, 210, 80),
+                                   (int(x), int(y)), r, 2)
+            return
+        bob = math.sin(t / 200 + k * 1.3) * 2
+        col = (232, 106, 74) if k % 2 else (240, 176, 60)
+        pygame.draw.ellipse(surf, col, (x - 7, y + bob - 4.5, 14, 9))
+        pygame.draw.polygon(surf, col,
+                            [(x - 6, y + bob), (x - 11, y - 4 + bob),
+                             (x - 11, y + 4 + bob)])
+        pygame.draw.rect(surf, (24, 20, 32), (x + 3, y - 2 + bob, 2, 2))
+
+    def draw_pac(self, t):
+        surf = self.screen
+        surf.fill((11, 9, 18))
+        pac = self.pac
+        if self.state == "pacintro":
+            t1 = self.font_play.render("Moustache garde l'aquarium !", True,
+                                       (250, 210, 80))
+            surf.blit(t1, ((WIDTH - t1.get_width()) // 2, 92))
+            self.pac_draw_cat(surf, WIDTH // 2, HEIGHT // 2 - 40, t, 3)
+            t2 = self.font_big.render("Récupérez les 6 poissons", True,
+                                      (240, 232, 216))
+            t3 = self.font_big.render("sans vous faire attraper !", True,
+                                      (240, 232, 216))
+            surf.blit(t2, ((WIDTH - t2.get_width()) // 2, HEIGHT // 2 + 80))
+            surf.blit(t3, ((WIDTH - t3.get_width()) // 2, HEIGHT // 2 + 122))
+            t4 = self.font_med.render("Flèches ou ZQSD pour nager", True,
+                                      (154, 148, 168))
+            surf.blit(t4, ((WIDTH - t4.get_width()) // 2, HEIGHT // 2 + 220))
+            return
+        t1 = self.font_title.render("Moustache garde l'aquarium !", True,
+                                    (250, 210, 80))
+        surf.blit(t1, ((WIDTH - t1.get_width()) // 2, 18))
+        hud = self.font_big.render(
+            "Poissons %d/6   %s" % (pac["got"], "♥" * max(0, pac["hearts"])),
+            True, (240, 232, 216))
+        surf.blit(hud, ((WIDTH - hud.get_width()) // 2, 58))
+        pygame.draw.rect(surf, (14, 12, 28),
+                         (PAC_X0 - 6, PAC_Y0 - 6, PAC_BW + 12, PAC_BH + 12))
+        for cy in range(PAC_ROWS):
+            for cx in range(PAC_COLS):
+                if not self.pac_wall(cx, cy):
+                    continue
+                x = PAC_X0 + cx * PAC_CELL
+                y = PAC_Y0 + cy * PAC_CELL
+                pygame.draw.rect(surf, (38, 48, 110),
+                                 (x + 1, y + 1, PAC_CELL - 2, PAC_CELL - 2))
+                pygame.draw.rect(surf, (74, 88, 176),
+                                 (x + 1, y + 1, PAC_CELL - 2, 3))
+        pygame.draw.rect(surf, (138, 109, 59),
+                         (PAC_X0 - 6, PAC_Y0 - 6, PAC_BW + 12, PAC_BH + 12), 2)
+        for k, f in enumerate(pac["fish"]):
+            c = self.pac_center(f["cx"], f["cy"])
+            self.pac_draw_fish(surf, c[0], c[1], t, k,
+                               f["pop_t"] if f["got"] else 0)
+        if self.state == "pacwin":
+            b1 = self.font_play.render("BRAVO ! Les 6 poissons sont récupérés !",
+                                       True, (141, 224, 141))
+            surf.blit(b1, ((WIDTH - b1.get_width()) // 2, HEIGHT // 2 - 46))
+            b2 = self.font_big.render("Ils retrouvent leur aquarium, bien au "
+                                      "chaud.", True, (240, 232, 216))
+            surf.blit(b2, ((WIDTH - b2.get_width()) // 2, HEIGHT // 2 + 14))
+            for k in range(6):
+                fx = WIDTH // 2 - 105 + k * 42
+                fy = HEIGHT // 2 + 96 + math.sin(t / 220 + k) * 6
+                self.pac_draw_fish(surf, fx, fy, t, k, 0)
+        else:
+            if pac["freeze"] <= 0 or math.sin(t / 60) > 0:
+                p = pac["p"]
+                pr = max(6, int(PAC_CELL * 0.42))
+                ang = 0.0
+                if p["dx"] < 0:
+                    ang = math.pi
+                elif p["dy"] < 0:
+                    ang = -math.pi / 2
+                elif p["dy"] > 0:
+                    ang = math.pi / 2
+                m = (0.2 + 0.18 * math.sin(t / 70)) * math.pi
+                pts = [(p["x"], p["y"])]
+                steps = 24
+                for i in range(steps + 1):
+                    a = m + (math.pi * 2 - 2 * m) * i / steps + ang
+                    pts.append((p["x"] + math.cos(a) * pr,
+                                p["y"] + math.sin(a) * pr))
+                pygame.draw.polygon(surf, (250, 210, 80), pts)
+            if pac["freeze"] <= 0 or math.sin(t / 50) > 0:
+                self.pac_draw_cat(surf, pac["cat"]["x"], pac["cat"]["y"], t,
+                                  PAC_CELL / 28.0)
+
     def interact(self):
         if self.state != "play":
             return
@@ -1936,19 +2262,30 @@ class Game:
                                "il attend sous le sapin"
                                % (len(self.gifts_found), len(HIDDEN_GIFTS)))
                 return
+        # lieux a fouiller (les poissons ne s'y trouvent JAMAIS)
+        for spot in SEARCH_SPOTS:
+            if not self.near(spot["pos"], spot["floor"]):
+                continue
+            deja = spot["key"] in self.searched
+            self.searched.add(spot["key"])
+            self.journal.append(
+                "[FOUILLE] %s — %s" % (spot["name"],
+                                       "Déjà fouillé, rien de neuf." if deja else spot["text"]))
+            self.dialog = (spot["name"],
+                           ("Déjà fouillé ici ! " if deja else "") + spot["text"])
+            self.state = "dialog"
+            self.fx_puff(px0, py0, (188, 168, 138), 8)   # poussière de fouille
+            self.fx_spark(px0, py0, 6 if deja else 14)   # petites étincelles
+            self.fx_ring(px0, py0, (250, 222, 150))
+            if not deja:
+                self.sfx("sparkle")
+            self.sfx("dig")
+            return
         if not self.fish_found and self.floor == 2:
             px, py = self.player.rect.center
             if abs(px - TABLE[0]) < 44 and abs(py - TABLE[1]) < 44:
-                self.fish_found = True
-                self.sfx("fanfare")
-                self.fx_spark(px0, py0, 26)
-                self.fx_ring(px0, py0, (140, 220, 255))
-                self.set_music("fish")
-                self.journal.append(
-                    "[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! "
-                    "Les six petits poissons y nagent au chaud... Joyeux Noël !")
-                self.state = "win"
-                self.banner = "Vous avez trouvé les poissons !"
+                # Moustache garde l'aquarium : mini-jeu pacman sous la table !
+                self.start_pac_intro()
                 return
         self.fx_puff(px0, py0, (180, 180, 190), 4)
         self.banner = "Rien à fouiller ici."
@@ -2252,7 +2589,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v50", True, (138, 132, 160))
+        vs = self._font_ver.render("v51", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2379,7 +2716,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v50", True, (106, 100, 128))
+        vs = self.font_small.render("v51", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -3602,16 +3939,18 @@ class Game:
         surf.blit(t5, (x0 + (w - t5.get_width()) // 2, my + mh + 52))
 
     def draw_panel(self, title, lines, color):
-        box = pygame.Rect(100, 150, VIEW_W - 200, 360)
+        # gros texte lisible (fouilles / interrogatoires) : corps 24 px
+        box = pygame.Rect(60, 120, VIEW_W - 120,
+                          min(HEIGHT - 140, 70 + len(lines) * 30))
         pygame.draw.rect(self.screen, (28, 24, 38), box, border_radius=10)
         pygame.draw.rect(self.screen, color, box, 3, border_radius=10)
         self.screen.blit(self.font_big.render(title, True, (255, 230, 170)),
                          (box.x + 16, box.y + 12))
         y = box.y + 58
         for ln in lines:
-            self.screen.blit(self.font.render(ln, True, (225, 220, 210)),
+            self.screen.blit(self.font_panel.render(ln, True, (232, 226, 214)),
                              (box.x + 16, y))
-            y += 22
+            y += 30
 
     def draw_critters(self, surf, t):
         for c in CRITTERS:
@@ -3666,6 +4005,9 @@ class Game:
         if self.state in ("invintro", "inv", "invwin"):
             self.draw_inv(t)
             return
+        if self.state in ("pacintro", "pac", "pacwin"):
+            self.draw_pac(t)
+            return
         # le monde est rendu hors écran, puis SEULE LA PIÈCE COURANTE est
         # affichée, agrandie pour remplir la zone de vue (une pièce = un écran)
         self.update_room()
@@ -3687,14 +4029,20 @@ class Game:
                 if zone_name_at(0, tx, ty) in OUTSIDE:
                     surf.blit(spr, (fl[0], fl[1]))
 
-        # l'aquarium, déniché SOUS la grande table du grenier (une fois fouillé)
-        if self.floor == 2 and not self.fish_found and self.state == "play":
-            pxh, pyh = self.player.rect.center
-            if math.hypot(pxh - TABLE[0], pyh - TABLE[1]) < 90:
-                hint = self.font_small.render(
-                    "(E) fouiller sous la table", True, (250, 210, 80))
-                surf.blit(hint, (int(TABLE[0]) - hint.get_width() // 2,
-                                 int(TABLE[1]) - 34))
+        # marqueurs des lieux a fouiller (cercle dore pulsant + "?")
+        for spot in SEARCH_SPOTS:
+            if spot["floor"] != self.floor or spot["key"] in self.searched:
+                continue
+            bob = math.sin(t / 280 + spot["pos"][0] * 1.7) * 3
+            mcx = spot["pos"][0] * TILE + TILE // 2
+            mcy = int(spot["pos"][1] * TILE - 10 + bob)
+            pulse = 0.72 + 0.28 * math.sin(t / 240)
+            mr = pygame.Surface((20, 20), pygame.SRCALPHA)
+            pygame.draw.circle(mr, (int(250 * pulse), int(210 * pulse), 80, 220),
+                               (10, 10), 8)
+            surf.blit(mr, (int(mcx) - 10, mcy - 10))
+            q = self.font_small.render("?", True, (24, 20, 32))
+            surf.blit(q, (int(mcx) - q.get_width() // 2, mcy - q.get_height() // 2))
         if self.floor == 2 and self.fish_found:
             cx, cy = TABLE[0], TABLE[1] + 16
             pygame.draw.rect(surf, (150, 200, 220), (cx - 26, cy - 8, 52, 22))
@@ -3873,7 +4221,10 @@ class Game:
                             wrap(self.dialog[1], 52) + ["", "(E pour continuer)"],
                             (120, 160, 220))
         elif self.state == "journal":
-            lines = self.journal[-13:] or ["Journal vide."]
+            lines = []
+            for l in self.journal[-13:]:
+                lines.extend(wrap(l, 52))
+            lines = lines or ["Journal vide."]
             self.draw_panel("Journal d'enquête", lines + ["", "(J pour fermer)"],
                             (150, 150, 170))
         elif self.state == "win":
@@ -3903,7 +4254,7 @@ class Game:
                            if self.show_map else "Mini-carte masquée (M pour l'afficher)")
             return
         if self.state in ("platintro", "plat", "arkintro", "ark",
-                          "invintro", "inv"):
+                          "invintro", "inv", "pacintro", "pac"):
             if k == pygame.K_r:
                 self.reset()
             if self.state == "ark" and k in (pygame.K_SPACE, pygame.K_e, pygame.K_b, pygame.K_RETURN):
@@ -3928,6 +4279,12 @@ class Game:
                 self.reset()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_inv()
+            return
+        if self.state == "pacwin":
+            if k == pygame.K_r:
+                self.reset()
+            elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
+                self.finish_pac()
             return
         if self.state == "ark":
             if k == pygame.K_r:
@@ -4015,6 +4372,17 @@ class Game:
                 self.inv_win_t += dt
                 if self.inv_win_t > 9.0:
                     self.finish_inv()
+            elif self.state == "pacintro":
+                self.pac_intro_t += dt
+                if self.pac_intro_t > 3.4:
+                    self.init_pac()
+                    self.state = "pac"
+            elif self.state == "pac":
+                self.update_pac(pygame.key.get_pressed())
+            elif self.state == "pacwin":
+                self.pac_win_t += dt
+                if self.pac_win_t > 9.0:
+                    self.finish_pac()
             dx = dy = 0
             if self.state == "play":
                 keys = pygame.key.get_pressed()
