@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Codenames — Église &amp; Noël</title>
+<style>
+  :root { --bleu:#2a6ad8; --rouge:#d8433a; --carte:#f5efe2; --fond:#1d2430; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 12px; background: var(--fond);
+    font-family: Georgia, "Times New Roman", serif; color: #f0e8d8;
+    min-height: 100vh; user-select: none;
+  }
+  h1 { text-align: center; font-size: 26px; margin: 8px 0 4px; color: #e8c96a; letter-spacing: 1px; }
+  p.sous { text-align: center; margin: 0 0 12px; font-size: 14px; color: #b8ae98; }
+  .manches { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .onglet {
+    padding: 10px 14px; border-radius: 10px; border: 2px solid #4a5468;
+    background: #262f3e; color: #d8d2c2; font-size: 15px; font-weight: bold;
+    cursor: pointer; font-family: inherit;
+  }
+  .onglet.actif { background: #e8c96a; color: #241c08; border-color: #e8c96a; }
+  .compte { text-align: center; font-size: 15px; margin-bottom: 10px; min-height: 20px; }
+  .compte .b { color: #7ab8ff; font-weight: bold; }
+  .compte .r { color: #ff9a8a; font-weight: bold; }
+  #grille {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    max-width: 560px; margin: 0 auto;
+  }
+  .carte {
+    aspect-ratio: 4/3; border-radius: 8px; border: 2px solid #8a7a5a;
+    background: var(--carte); color: #241c08;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 4px; font-size: 15px; font-weight: bold;
+    cursor: pointer; transition: transform 0.08s, background 0.15s, color 0.15s;
+    line-height: 1.15; box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+    word-break: break-word;
+  }
+  .carte:active { transform: scale(0.95); }
+  .carte.bleu  { background: var(--bleu);  color: #fff; border-color: #1a4aa8; }
+  .carte.rouge { background: var(--rouge); color: #fff; border-color: #a83228; }
+  .boutons { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+  .boutons button {
+    padding: 12px 18px; border-radius: 10px; border: 2px solid #4a5468;
+    background: #262f3e; color: #f0e8d8; font-size: 15px; font-weight: bold;
+    cursor: pointer; font-family: inherit;
+  }
+  .boutons button:active { transform: scale(0.96); }
+  .aide { max-width: 560px; margin: 18px auto 0; font-size: 13px; color: #9a9080; text-align: center; }
+</style>
+</head>
+<body>
+<h1>🗝️ Codenames — Église &amp; Noël</h1>
+<p class="sous">Touchez une carte : blanc → bleu → rouge → blanc</p>
+
+<div class="manches">
+  <button class="onglet actif" data-m="0">1 · Objets liturgiques</button>
+  <button class="onglet" data-m="1">2 · Noël</button>
+  <button class="onglet" data-m="2">3 · Lieux de l'église</button>
+</div>
+
+<div class="compte" id="compte"></div>
+<div id="grille"></div>
+
+<div class="boutons">
+  <button id="raz">Effacer les couleurs</button>
+  <button id="melange">Nouvelles cartes 🎲</button>
+</div>
+
+<p class="aide">
+  Chaque manche contient 25 cartes tirées au hasard dans une liste plus grande.
+  L'équipe bleue prépare ses indices, l'équipe rouge aussi : le maître du jeu
+  touche les cartes au fur et à mesure des trouvailles.
+</p>
+
+<script>
+"use strict";
+var LISTES = [
+  { nom: "Objets liturgiques", mots: [
+    "Calice", "Patène", "Ciboire", "Ostensoir", "Encensoir",
+    "Bénitier", "Goupillon", "Chasuble", "Étole", "Aube",
+    "Mitre", "Crosse", "Chandelier", "Cierge", "Missel",
+    "Chapelet", "Crucifix", "Reliquaire", "Clochette", "Encens",
+    "Chrême", "Navette", "Évangéliaire", "Bannière", "Surplis",
+    "Aiguière", "Ombrellino", "Thabor", "Claire-voie", "Bourse"
+  ]},
+  { nom: "Noël", mots: [
+    "Sapin", "Gui", "Houx", "Étoile", "Crèche",
+    "Santon", "Bûche", "Cadeau", "Traîneau", "Renne",
+    "Lutin", "Cheminée", "Chaussette", "Boule", "Guirlande",
+    "Couronne", "Cantique", "Cloche", "Chandelle", "Neige",
+    "Moufle", "Mandarine", "Avent", "Galette", "Mages",
+    "Bonhomme", "Jésus", "Étable", "Bergers", "Comète"
+  ]},
+  { nom: "Lieux de l'église", mots: [
+    "Nef", "Chœur", "Autel", "Abside", "Transept",
+    "Baptistère", "Fonts", "Chaire", "Ambon", "Jubé",
+    "Sacristie", "Clocher", "Cloître", "Chapelle", "Crypte",
+    "Confessionnal", "Narthex", "Parvis", "Vitrail", "Rosace",
+    "Orgue", "Stalle", "Tabernacle", "Calvaire", "Porche",
+    "Galerie", "Trésor", "Ossuaire", "Cimetière", "Balustrade"
+  ]}
+];
+
+var NB = 25;                       // cartes par manche (5x5)
+var manche = 0;
+var etats = [null, null, null];    // par manche : { mots: [...], couleurs: [...] }
+var CYCLE = ["blanc", "bleu", "rouge"];
+
+function tirage(m) {
+  var mots = LISTES[m].mots.slice();
+  for (var i = mots.length - 1; i > 0; i--) {          // mélange de Fisher-Yates
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = mots[i]; mots[i] = mots[j]; mots[j] = t;
+  }
+  return mots.slice(0, NB);
+}
+
+function getEtat(m) {
+  if (!etats[m]) {
+    etats[m] = { mots: tirage(m), couleurs: [] };
+    for (var i = 0; i < NB; i++) etats[m].couleurs.push("blanc");
+  }
+  return etats[m];
+}
+
+function rendre() {
+  var e = getEtat(manche);
+  var g = document.getElementById("grille");
+  g.innerHTML = "";
+  for (var i = 0; i < NB; i++) {
+    var d = document.createElement("div");
+    d.className = "carte" + (e.couleurs[i] === "bleu" ? " bleu" : e.couleurs[i] === "rouge" ? " rouge" : "");
+    d.textContent = e.mots[i];
+    (function (idx) {
+      d.addEventListener("click", function () {
+        var cur = CYCLE.indexOf(e.couleurs[idx]);
+        e.couleurs[idx] = CYCLE[(cur + 1) % CYCLE.length];
+        rendre();
+      });
+    })(i);
+    g.appendChild(d);
+  }
+  var b = 0, r = 0;
+  for (var k = 0; k < NB; k++) {
+    if (e.couleurs[k] === "bleu") b++;
+    if (e.couleurs[k] === "rouge") r++;
+  }
+  document.getElementById("compte").innerHTML =
+    "Manche " + (manche + 1) + " — " + LISTES[manche].nom +
+    " &nbsp;·&nbsp; <span class='b'>🔵 " + b + "</span>" +
+    " &nbsp;·&nbsp; <span class='r'>🔴 " + r + "</span>";
+}
+
+var onglets = document.querySelectorAll(".onglet");
+for (var i = 0; i < onglets.length; i++) {
+  (function (btn) {
+    btn.addEventListener("click", function () {
+      for (var j = 0; j < onglets.length; j++) onglets[j].classList.remove("actif");
+      btn.classList.add("actif");
+      manche = parseInt(btn.getAttribute("data-m"), 10);
+      rendre();
+    });
+  })(onglets[i]);
+}
+
+document.getElementById("raz").addEventListener("click", function () {
+  var e = getEtat(manche);
+  for (var k = 0; k < NB; k++) e.couleurs[k] = "blanc";
+  rendre();
+});
+
+document.getElementById("melange").addEventListener("click", function () {
+  etats[manche] = null;
+  rendre();
+});
+
+rendre();
+</script>
+</body>
+</html>
