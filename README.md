@@ -289,10 +289,12 @@ récente) :
 https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=55
 ```
 
-### Jeu annexe : Codenames — Église & Noël
+### Jeu annexe : Codename des Servants de Saint-Louis de Vincennes
 
 Page autonome (aucune dépendance) avec 3 manches de 25 cartes 5×5 —
-objets liturgiques, Noël, lieux de l'église — cliquables en bleu / rouge / blanc :
+objets liturgiques, Noël, lieux de l'église — cliquables en cycle
+blanc → bleu → rouge → vert (neutre). Fond : église Saint-Louis de
+Vincennes, quatre servants d'autel et guirlandes de Noël :
 
 ```
 https://raw.githack.com/econbarthelemy/Game-test/main/docs/codenames.html
