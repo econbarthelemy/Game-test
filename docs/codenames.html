@@ -21,16 +21,17 @@
   #photo {
     position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background-image: url("eglise-saint-louis.jpg");
-    background-size: cover; background-position: center 30%;
-    opacity: 0.62;
-    filter: grayscale(0.55) sepia(0.3) brightness(0.72) contrast(1.15) saturate(1.15);
-    -webkit-mask-image: radial-gradient(ellipse 72% 78% at 50% 46%, #000 38%, transparent 74%);
-    mask-image: radial-gradient(ellipse 72% 78% at 50% 46%, #000 38%, transparent 74%);
+    background-size: contain; background-position: center 42%;
+    background-repeat: no-repeat;
+    opacity: 0.9;
+    filter: grayscale(0.45) sepia(0.22) brightness(0.95) contrast(1.08) saturate(1.1);
+    -webkit-mask-image: radial-gradient(ellipse 92% 95% at 50% 50%, #000 62%, transparent 96%);
+    mask-image: radial-gradient(ellipse 92% 95% at 50% 50%, #000 62%, transparent 96%);
   }
   /* voile sombre pour la lisibilité des cartes */
   #veil {
     position: fixed; inset: 0; z-index: 1; pointer-events: none;
-    background: rgba(14,18,28,0.55);
+    background: rgba(14,18,28,0.34);
   }
   #app { position: relative; z-index: 3; }
   h1 { text-align: center; font-size: 24px; margin: 8px 0 4px; color: #e8c96a;
@@ -82,59 +83,11 @@
 <body>
 
 <!-- Fond : photo de l'église Saint-Louis de Vincennes (incrustation stylisée),
-     puis servants d'autel et décos de Noël par-dessus -->
+     décos de Noël et neige par-dessus -->
 <div id="photo" aria-hidden="true"></div>
 <div id="veil" aria-hidden="true"></div>
 <svg id="fond" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <g id="neige" fill="#ffffff" opacity="0.55"></g>
-
-  <!-- quatre servants d'autel (deux de chaque côté) -->
-  <g stroke-linejoin="round">
-    <!-- servant 1 : croix processionale (gauche) -->
-    <g transform="translate(125,0)">
-      <path d="M-18 600 L-12 490 Q0 474 12 490 L18 600 Z" fill="#b8322a" stroke="#7a201a" stroke-width="2"/>
-      <path d="M-11 596 L-7 505 Q0 494 7 505 L11 596 Z" fill="#f2ead8" stroke="#c9bfa8" stroke-width="2"/>
-      <circle cx="0" cy="470" r="14" fill="#ecc9a2" stroke="#b0895a" stroke-width="2"/>
-      <path d="M-13 466 A13 13 0 0 1 13 466 L11 460 Q0 452 -11 460 Z" fill="#6a4a2a"/>
-      <g stroke="#e8c96a" stroke-width="4" stroke-linecap="round">
-        <path d="M24 560 V498 M12 516 H36"/>
-      </g>
-    </g>
-    <!-- servant 2 : cierge (gauche) -->
-    <g transform="translate(205,0)">
-      <path d="M-18 600 L-12 490 Q0 474 12 490 L18 600 Z" fill="#b8322a" stroke="#7a201a" stroke-width="2"/>
-      <path d="M-11 596 L-7 505 Q0 494 7 505 L11 596 Z" fill="#f2ead8" stroke="#c9bfa8" stroke-width="2"/>
-      <circle cx="0" cy="470" r="14" fill="#ecc9a2" stroke="#b0895a" stroke-width="2"/>
-      <path d="M-13 466 A13 13 0 0 1 13 466 L11 460 Q0 452 -11 460 Z" fill="#3a2a1a"/>
-      <g stroke="#e8c96a" stroke-width="4" stroke-linecap="round">
-        <path d="M-24 555 V505"/>
-      </g>
-      <circle cx="-24" cy="497" r="5" fill="#ffd257"/>
-      <circle cx="-24" cy="497" r="9" fill="#ffd257" opacity="0.25"/>
-    </g>
-    <!-- servant 3 : cierge (droite) -->
-    <g transform="translate(795,0)">
-      <path d="M-18 600 L-12 490 Q0 474 12 490 L18 600 Z" fill="#b8322a" stroke="#7a201a" stroke-width="2"/>
-      <path d="M-11 596 L-7 505 Q0 494 7 505 L11 596 Z" fill="#f2ead8" stroke="#c9bfa8" stroke-width="2"/>
-      <circle cx="0" cy="470" r="14" fill="#ecc9a2" stroke="#b0895a" stroke-width="2"/>
-      <path d="M-13 466 A13 13 0 0 1 13 466 L11 460 Q0 452 -11 460 Z" fill="#6a4a2a"/>
-      <g stroke="#e8c96a" stroke-width="4" stroke-linecap="round">
-        <path d="M24 555 V505"/>
-      </g>
-      <circle cx="24" cy="497" r="5" fill="#ffd257"/>
-      <circle cx="24" cy="497" r="9" fill="#ffd257" opacity="0.25"/>
-    </g>
-    <!-- servant 4 : croix processionale (droite) -->
-    <g transform="translate(875,0)">
-      <path d="M-18 600 L-12 490 Q0 474 12 490 L18 600 Z" fill="#b8322a" stroke="#7a201a" stroke-width="2"/>
-      <path d="M-11 596 L-7 505 Q0 494 7 505 L11 596 Z" fill="#f2ead8" stroke="#c9bfa8" stroke-width="2"/>
-      <circle cx="0" cy="470" r="14" fill="#ecc9a2" stroke="#b0895a" stroke-width="2"/>
-      <path d="M-13 466 A13 13 0 0 1 13 466 L11 460 Q0 452 -11 460 Z" fill="#3a2a1a"/>
-      <g stroke="#e8c96a" stroke-width="4" stroke-linecap="round">
-        <path d="M-24 560 V498 M-36 516 H-12"/>
-      </g>
-    </g>
-  </g>
 
   <!-- guirlandes de Noël aux quatre coins -->
   <g fill="none" stroke="#2e8a4a" stroke-width="9" stroke-linecap="round">
