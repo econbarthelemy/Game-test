@@ -55,7 +55,7 @@ FLOOR_DOORS = [
 
 FLOOR_ZONES = [
     [((0, 0, 30, 1), "Rue"), ((8, 1, 12, 4), "Cour"), ((9, 6, 3, 3), "Boudoir"), ((16, 6, 3, 3), "Garage"), ((13, 6, 2, 3), "Hall"), ((12, 6, 1, 3), "Escalier"), ((9, 9, 6, 9), "Salle à manger"), ((16, 10, 3, 8), "Cuisine"), ((1, 19, 28, 2), "Terrasse"), ((8, 21, 12, 12), "Jardin")],
-    [((9, 6, 2, 4), "Chambre 2"), ((11, 6, 5, 4), "Palier"), ((17, 6, 2, 4), "Chambre 1"), ((9, 11, 3, 7), "Chambre 4"), ((13, 11, 3, 7), "Bibliothèque"), ((17, 11, 2, 7), "Chambre 3"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 16), "Toit")],
+    [((9, 6, 2, 4), "Chambre de Louis"), ((11, 6, 5, 4), "Palier"), ((17, 6, 2, 4), "Chambre d'Édouard"), ((9, 11, 3, 7), "Chambre de Martin"), ((13, 11, 3, 7), "Bibliothèque"), ((17, 11, 2, 7), "Chambre d'Agathe"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 16), "Toit")],
     [((9, 6, 4, 6), "Grenier"), ((14, 6, 5, 6), "Salle de jeux"), ((9, 13, 3, 5), "Salle de bain"), ((13, 13, 6, 5), "Chambre 5"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 16), "Toit")],
 ]
 
@@ -75,28 +75,28 @@ SUSPECTS = {
                       "allaient vers l'étang gelé du jardin. »"),
     },
     "martin": {
-        "name": "Martin (18 ans)", "floor": 0, "pos": (12, 9), "patrol": True,
+        "name": "Martin (18 ans)", "floor": 1, "pos": (10, 13), "patrol": True,
         "look": {"body": (106, 122, 74), "hair": (42, 32, 24), "skin": (223, 168, 120), "hat": (85, 100, 47), "gun": True},
-        "testimony": ("Martin : « En patrouille dans le hall, j'ai entendu un bruit de "
+        "testimony": ("Martin : « De faction devant ma chambre, j'ai entendu un bruit de "
                       "seau et des gouttes sur les marches. Un militaire ne se trompe pas : "
                       "il y a eu un passage ! »"),
     },
     "agathe": {
-        "name": "Agathe (15 ans)", "floor": 1, "pos": (10, 7), "sing": True,
+        "name": "Agathe (15 ans)", "floor": 1, "pos": (17, 13), "sing": True, "dance": True,
         "look": {"body": (194, 42, 106), "hair": (232, 201, 106), "skin": (232, 185, 138)},
         "testimony": ("Agathe : « La la la~ Je chantais des cantiques dans ma chambre ! "
                       "Entre deux couplets, j'ai entendu un glou-glou et une petite voix : "
                       "\"ils auront plus chaud là-haut\"... »"),
     },
     "edouard": {
-        "name": "Édouard (13 ans)", "floor": 2, "pos": (17, 9), "lunge": True,
+        "name": "Édouard (13 ans)", "floor": 1, "pos": (17, 8), "lunge": True,
         "look": {"body": (232, 232, 240), "hair": (42, 42, 48), "skin": (232, 185, 138), "fleuret": True},
-        "testimony": ("Édouard : « Riposte ! Je m'entraînais à l'escrime à la salle "
-                      "de jeux. J'ai failli tomber sur la boîte de l'aquarium, VIDE, avec "
+        "testimony": ("Édouard : « Riposte ! Je m'entraînais à l'escrime dans ma "
+                      "chambre. L'autre jour, dans la salle de jeux, j'ai failli tomber sur la boîte de l'aquarium, VIDE, avec "
                       "une traînée d'eau qui filait vers le grenier ! »"),
     },
     "louis": {
-        "name": "Louis (9 ans)", "floor": 2, "pos": (16, 15),
+        "name": "Louis (9 ans)", "floor": 1, "pos": (10, 7),
         "look": {"body": (42, 42, 58), "hair": (26, 26, 32), "skin": (232, 185, 138),
                  "scarf": (138, 26, 26), "glasses": True, "wand": True},
         "testimony": ("Louis : « Vous avez trouvé... C'est moi ! Avec mon sortilège de "
@@ -1454,19 +1454,25 @@ def build_background(f):
         draw_bay_window(bf, 16, 18, True)
     elif f == 1:
         # --- 1er étage : 4 chambres + bibliothèque autour du palier ---
-        # Chambre 2 (nord-ouest, Agathe)
+        # Chambre de Louis (nord-ouest, theme Harry Potter)
         draw_bed(bg, int(9.05 * TILE), int(6.15 * TILE), 46, 84, (58, 106, 58))
         draw_desk(bg, int(9.2 * TILE), int(9.05 * TILE), 50, 20)
+        draw_rug(bg, 9, 7, 1, 1, (90, 26, 26), (232, 201, 106))
+        draw_painting(bf, 10, 6, 71)
         # palier (escalier en (12,6)/(12,7)) : tapis, console, tableaux
         draw_rug(bg, 12, 8, 3, 1, (90, 58, 42), (202, 160, 74))
         draw_painting(bf, 13, 10, 51)
         draw_painting(bf, 15, 10, 53)
         pygame.draw.rect(bg, (93, 67, 38), (int(14.35 * TILE), int(8.55 * TILE), 40, 12))
-        # Chambre 1 (nord-est)
+        # Chambre d'Edouard (nord-est, theme escrime)
         draw_bed(bg, int(17.15 * TILE), int(6.3 * TILE), 46, 78, (122, 58, 138))
+        draw_rug(bg, 17, 9, 1, 1, (42, 42, 74), (232, 232, 240))
+        draw_painting(bf, 18, 7, 72)
         draw_nightstand(bg, int(17.5 * TILE), int(8.9 * TILE))
-        # Chambre 4 (sud-ouest)
+        # Chambre de Martin (sud-ouest, theme militaire)
         draw_bed(bg, int(9.3 * TILE), int(11.3 * TILE), 82, 46, (46, 74, 114))
+        draw_rug(bg, 9, 16, 2, 1, (58, 74, 42), (138, 154, 90))
+        draw_painting(bf, 11, 12, 73)
         draw_nightstand(bg, int(10.85 * TILE), int(12.9 * TILE))
         draw_rug(bg, 10, 14, 2, 1, (42, 58, 90), (202, 160, 74))
         # Bibliothèque (sud, au centre) : étagères, fauteuil, table de lecture
@@ -1474,8 +1480,10 @@ def build_background(f):
         draw_shelf(bg, int(13.1 * TILE), int(16.5 * TILE), 88, 22, 34)
         draw_armchair(bg, int(13.3 * TILE), int(13.3 * TILE))
         pygame.draw.rect(bg, (122, 82, 48), (int(14.8 * TILE), int(14.2 * TILE), 30, 16))
-        # Chambre 3 (sud-est)
+        # Chambre d'Agathe (sud-est, danse et chant)
         draw_bed(bg, int(17.15 * TILE), int(11.3 * TILE), 46, 78, (138, 58, 58))
+        draw_rug(bg, 17, 16, 1, 1, (106, 42, 74), (232, 106, 154))
+        draw_painting(bf, 18, 12, 74)
         draw_desk(bg, int(17.25 * TILE), int(15.3 * TILE), 42, 20)
     else:
         draw_roof_beams(bg)
@@ -2610,7 +2618,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v53", True, (138, 132, 160))
+        vs = self._font_ver.render("v54", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2737,7 +2745,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v53", True, (106, 100, 128))
+        vs = self.font_small.render("v54", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -4170,10 +4178,12 @@ class Game:
             if s is not None:
                 ph = tsec % 2.6   # fente d'escrime d'Edouard (periodique)
                 lunge = math.sin(ph / 0.6 * math.pi) if (s.get("lunge") and ph < 0.6) else 0.0
-                draw_character(surf, cx + int(lunge * 8), int(cy_), s["look"],
+                dance = -abs(math.sin(tsec * 6.0)) * 5 if s.get("dance") else 0
+                sway = math.sin(tsec * 6.0) * 5 if s.get("dance") else 0
+                draw_character(surf, cx + int(lunge * 8 + sway), int(cy_ + dance), s["look"],
                                1 if self.player.rect.centerx > cx else -1, lunge)
                 if s.get("sing"):
-                    draw_sing_notes(surf, cx, int(cy_), t)
+                    draw_sing_notes(surf, cx, int(cy_ + dance), t)
             else:
                 draw_player(surf, self.player)
         self.draw_fx(surf)

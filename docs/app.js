@@ -52,12 +52,12 @@ const FLOOR_ZONES = [
     { r: [8, 21, 12, 12], name: "Jardin" },
   ],
   [
-    { r: [9, 6, 2, 4], name: "Chambre 2" },
+    { r: [9, 6, 2, 4], name: "Chambre de Louis" },
     { r: [11, 6, 5, 4], name: "Palier" },
-    { r: [17, 6, 2, 4], name: "Chambre 1" },
-    { r: [9, 11, 3, 7], name: "Chambre 4" },
+    { r: [17, 6, 2, 4], name: "Chambre d'Édouard" },
+    { r: [9, 11, 3, 7], name: "Chambre de Martin" },
     { r: [13, 11, 3, 7], name: "Bibliothèque" },
-    { r: [17, 11, 2, 7], name: "Chambre 3" },
+    { r: [17, 11, 2, 7], name: "Chambre d'Agathe" },
     { r: [0, 0, 30, 6], name: "Toit" },
     { r: [0, 18, 30, 16], name: "Toit" },
   ],
@@ -86,22 +86,22 @@ const SUSPECTS = {
     testimony: "Jean : « Je réchauffais mes pieds devant la cheminée. Par la fenêtre, j'ai vu des petites traces de pas dans la neige... elles allaient vers l'étang gelé du jardin. »",
   },
   martin: {
-    name: "Martin (18 ans)", floor: 0, pos: [12, 9], patrol: true,
+    name: "Martin (18 ans)", floor: 1, pos: [10, 13], patrol: true,
     look: { body: "#6a7a4a", hair: "#2a2018", skin: "#dfa878", hat: "#55642f", gun: true },
-    testimony: "Martin : « En patrouille dans le hall, j'ai entendu un bruit de seau et des gouttes sur les marches. Un militaire ne se trompe pas : il y a eu un passage ! »",
+    testimony: "Martin : « De faction devant ma chambre, j'ai entendu un bruit de seau et des gouttes sur les marches. Un militaire ne se trompe pas : il y a eu un passage ! »",
   },
   agathe: {
-    name: "Agathe (15 ans)", floor: 1, pos: [10, 7], sing: true,
+    name: "Agathe (15 ans)", floor: 1, pos: [17, 13], sing: true, dance: true,
     look: { body: "#c22a6a", hair: "#e8c96a", skin: "#e8b98a" },
     testimony: "Agathe : « La la la~ Je chantais des cantiques dans ma chambre ! Entre deux couplets, j'ai entendu un glou-glou et une petite voix : \"ils auront plus chaud là-haut\"... »",
   },
   edouard: {
-    name: "Édouard (13 ans)", floor: 2, pos: [17, 9], lunge: true,
+    name: "Édouard (13 ans)", floor: 1, pos: [17, 8], lunge: true,
     look: { body: "#e8e8f0", hair: "#2a2a30", skin: "#e8b98a", fleuret: true },
-    testimony: "Édouard : « Riposte ! Je m'entraînais à l'escrime à la salle de jeux. J'ai failli tomber sur la boîte de l'aquarium, VIDE, avec une traînée d'eau qui filait vers le grenier ! »",
+    testimony: "Édouard : « Riposte ! Je m'entraînais à l'escrime dans ma chambre. L'autre jour, dans la salle de jeux, j'ai failli tomber sur la boîte de l'aquarium, VIDE, avec une traînée d'eau qui filait vers le grenier ! »",
   },
   louis: {
-    name: "Louis (9 ans)", floor: 2, pos: [16, 15],
+    name: "Louis (9 ans)", floor: 1, pos: [10, 7],
     look: { body: "#2a2a3a", hair: "#1a1a20", skin: "#e8b98a", scarf: "#8a1a1a", glasses: true, wand: true },
     testimony: "Louis : « Vous avez trouvé... C'est moi ! Avec mon sortilège de Repelimoissons, j'ai mis les six poissons dans le vieil aquarium, caché SOUS la grande table du grenier. Ils seront au chaud pour Noël ! »",
   },
@@ -326,7 +326,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v53";
+const VERSION = "v54";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1773,20 +1773,26 @@ function buildBackground(f) {
     drawBayWindow(gf, 16, 18, true);
   } else if (f === 1) {
     // --- 1er étage : 4 chambres + bibliothèque autour du palier ---
-    // Chambre 2 (nord-ouest, Agathe)
+    // Chambre de Louis (nord-ouest, theme Harry Potter)
     drawBed(g, 9.05 * TILE, 6.15 * TILE, 46, 84, "#3a6a3a");
     drawDesk(g, 9.2 * TILE, 9.05 * TILE, 50, 20);
+    drawRug(g, 9, 7, 1, 1, "#5a1a1a", "#e8c96a");
+    drawPainting(gf, 10, 6, 71);
     // palier (escalier en (12,6)/(12,7)) : tapis, console, tableaux
     drawRug(g, 12, 8, 3, 1, "#5a3a2a", "#caa04a");
     drawPainting(gf, 13, 10, 51);
     drawPainting(gf, 15, 10, 53);
     g.fillStyle = "#5d4326";
     g.fillRect(14.35 * TILE, 8.55 * TILE, 40, 12);
-    // Chambre 1 (nord-est)
+    // Chambre d'Edouard (nord-est, theme escrime)
     drawBed(g, 17.15 * TILE, 6.3 * TILE, 46, 78, "#7a3a8a");
+    drawRug(g, 17, 9, 1, 1, "#2a2a4a", "#e8e8f0");
+    drawPainting(gf, 18, 7, 72);
     drawNightstand(g, 17.5 * TILE, 8.9 * TILE);
-    // Chambre 4 (sud-ouest)
+    // Chambre de Martin (sud-ouest, theme militaire)
     drawBed(g, 9.3 * TILE, 11.3 * TILE, 82, 46, "#2e4a72");
+    drawRug(g, 9, 16, 2, 1, "#3a4a2a", "#8a9a5a");
+    drawPainting(gf, 11, 12, 73);
     drawNightstand(g, 10.85 * TILE, 12.9 * TILE);
     drawRug(g, 10, 14, 2, 1, "#2a3a5a", "#caa04a");
     // Bibliothèque (sud, au centre) : étagères, fauteuil, table de lecture
@@ -1795,8 +1801,10 @@ function buildBackground(f) {
     drawArmchair(g, 13.3 * TILE, 13.3 * TILE);
     g.fillStyle = "#7a5230";
     g.fillRect(14.8 * TILE, 14.2 * TILE, 30, 16);
-    // Chambre 3 (sud-est)
+    // Chambre d'Agathe (sud-est, danse et chant)
     drawBed(g, 17.15 * TILE, 11.3 * TILE, 46, 78, "#8a3a3a");
+    drawRug(g, 17, 16, 1, 1, "#6a2a4a", "#e86a9a");
+    drawPainting(gf, 18, 12, 74);
     drawDesk(g, 17.25 * TILE, 15.3 * TILE, 42, 20);
   } else {
     // 2e étage : poutres du toit
@@ -5075,8 +5083,10 @@ function draw() {
       if (data) {
         const ph = tsec % 2.6;   // fente d'escrime d'Edouard (periodique)
         const lunge = data.lunge && ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) : 0;
-        drawCharacter(ctx, p[0] * TILE + 16 + lunge * 8, p[1] * TILE + 16, data.look, 0, lunge);
-        if (data.sing) drawSingNotes(ctx, p[0] * TILE + 16, p[1] * TILE + 16, t);
+        const dance = data.dance ? -Math.abs(Math.sin(tsec * 6)) * 5 : 0;
+        const sway = data.dance ? Math.sin(tsec * 6) * 5 : 0;
+        drawCharacter(ctx, p[0] * TILE + 16 + lunge * 8 + sway, p[1] * TILE + 16 + dance, data.look, 0, lunge);
+        if (data.sing) drawSingNotes(ctx, p[0] * TILE + 16, p[1] * TILE + 16 + dance, t);
       } else drawPlayer(ctx, game.player, game.facing);
     }
   }

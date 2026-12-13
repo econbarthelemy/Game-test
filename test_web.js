@@ -174,14 +174,26 @@ G.game.player.x = 11 * 32 + 6; G.game.player.y = 3 * 32 + 6; // livre (étage 1)
 G.handleKey("KeyE");
 assert(G.game.journal.length === 1, "un indice d'un autre étage n'est pas ramassable");
 
-// suspect (Mémé Coline, étage 2)
-G.game.floor = 2;
-G.game.player.x = 16 * 32 + 6; G.game.player.y = 15 * 32 + 6; // Louis (chambre 5, étage 2)
+// suspect (Louis, chambre Harry Potter — nord-ouest, étage 1, v54)
+G.game.floor = 1;
+G.game.player.x = 10 * 32 + 6; G.game.player.y = 7 * 32 + 6; // Louis (chambre de Louis, étage 1)
 G.handleKey("KeyE");
 assert(G.game.state === "dialog", "parler -> dialog");
 G.handleKey("KeyE");
 assert(G.game.state === "play", "dialog fermé");
 G.game.floor = 0;
+
+// v54 : les 4 enfants sont dans leurs chambres thématiques de l'étage 1
+const kids = [G.SUSPECTS.louis, G.SUSPECTS.edouard, G.SUSPECTS.martin, G.SUSPECTS.agathe];
+assert(kids.every(s => s.floor === 1),
+       "v54 : Louis, Édouard, Martin et Agathe sont tous à l'étage 1");
+assert(G.SUSPECTS.agathe.dance === true && G.SUSPECTS.agathe.sing === true,
+       "v54 : Agathe danse et chante dans sa chambre");
+assert(JSON.stringify(G.SUSPECTS.louis.pos) === "[10,7]" &&
+       JSON.stringify(G.SUSPECTS.edouard.pos) === "[17,8]" &&
+       JSON.stringify(G.SUSPECTS.martin.pos) === "[10,13]" &&
+       JSON.stringify(G.SUSPECTS.agathe.pos) === "[17,13]",
+       "v54 : chacun dans sa chambre (NO Louis, NE Édouard, SO Martin, SE Agathe)");
 
 // zoom +/- : boutons et touches clavier
 assert(Array.isArray(G.ZOOMS) && G.ZOOMS.length === 7 && G.ZOOMS[0] === 0, "7 niveaux de zoom relatifs (0 = vue adaptee)");

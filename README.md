@@ -279,13 +279,13 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v53/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
 
 Lien canonical (si le dossier v46 n'existe pas encore pour une version plus
 recente) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=53
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=54
 ```
 
 Sur iPhone :
@@ -300,10 +300,26 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v53/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v54/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v54 : le 1er etage recompose — 4 chambres thematiques autour du palier
+
+- En montant l'escalier, le palier donne maintenant acces a **quatre chambres
+  dans les quatre coins de la maison** :
+  - **nord-ouest : la chambre de Louis**, theme **Harry Potter** (tapis rouge
+    et or, tableau, Louis et sa baguette) ;
+  - **nord-est : la chambre d'Edouard**, theme **escrime** (tapis bleu nuit,
+    Edouard et son fleuret) ;
+  - **sud-ouest : la chambre de Martin**, theme **militaire** (tapis kaki,
+    Martin de faction) ;
+  - **sud-est : la chambre d'Agathe**, qui **danse et chante** (tapis rose,
+    personnages animes d'un balancement + notes de chant).
+- Louis et Edouard quittent le 2e etage, Martin quitte le rez-de-chaussee ;
+  temoignages harmonises. La bibliotheque du centre reste accessible.
+- Web et pygame.
 
 ## v53 : pacman plus facile, plein ecran, musique et fin festive
 
@@ -365,7 +381,7 @@ clavier sur desktop.
   (16 px), avec le sol des pieces voisines qui continue visuellement de part
   et d'autre. Collisions strictement inchangees.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v53/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
 
 ## v49 : bruitages et effets sonores plus lisibles
 
@@ -377,7 +393,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v53/ind
   cadeau, fanfare, escalier, porte, neige, balai, bulles, mini-jeux (saut,
   boules, lasers, aliens...) — meme caractere, plus de presence.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v53/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
 
 ## v48 : jardin carre, enqueteur plus vif, bonus et sons d'action
 
@@ -396,7 +412,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v53/ind
 - Mini-carte ajustee (30 x 34) ; livraison dossier versionne `docs/v48/`,
   `v45/`/`v46/`/`v47/` redirigent vers `v48/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v53/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
 
 ## v47 : redirection avant-seulement (correctif « ca saute »)
 
@@ -411,7 +427,7 @@ page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
 coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
 dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v53/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -433,10 +449,10 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v53/ind
   tactiles (MG_BOTTOM) pour une meilleure jouabilite.
 - **Bootstrap anti-blocage** : la page verifie la derniere version publiee
   et redirige d'elle-meme vers le dossier versionne courant (`/docs/v46/`,
-  puis `/docs/v53/`...). L'ancien dossier `v45/` redirige aussi vers la
+  puis `/docs/v54/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v53/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 
