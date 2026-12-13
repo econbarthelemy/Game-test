@@ -293,8 +293,13 @@ https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=55
 
 Page autonome (aucune dépendance) avec 3 manches de 25 cartes 5×5 —
 objets liturgiques, Noël, lieux de l'église — cliquables en cycle
-blanc → bleu → rouge → vert (neutre). Fond : église Saint-Louis de
-Vincennes, quatre servants d'autel et guirlandes de Noël :
+blanc → bleu → rouge → vert (neutre). Fond : photo incrustée de
+l'église Saint-Louis de Vincennes, quatre servants d'autel et
+guirlandes de Noël.
+
+Crédit photo : « Église Saint-Louis de Vincennes - rue Fays.jpg »
+de Jean Rebiffé (Jeanot), Wikimedia Commons, licence CC BY-SA 3.0
+(`docs/eglise-saint-louis.jpg`).
 
 ```
 https://raw.githack.com/econbarthelemy/Game-test/main/docs/codenames.html
