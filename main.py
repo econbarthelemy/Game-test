@@ -43,19 +43,19 @@ BULB_COLORS = [(230, 90, 90), (250, 210, 80), (120, 220, 120), (110, 160, 250)]
 # Rects de tuiles (x, y, w, h) par étage.
 FLOOR_WALLS = [
     [(0, 0, 30, 1), (0, 33, 30, 1), (0, 0, 1, 34), (29, 0, 1, 34), (0, 5, 30, 1), (0, 18, 10, 1), (12, 18, 1, 1), (15, 18, 1, 1), (18, 18, 12, 1), (1, 1, 7, 4), (20, 1, 9, 4), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (15, 6, 1, 11), (15, 17, 1, 1), (16, 9, 3, 1), (1, 21, 7, 12), (20, 21, 9, 12)],
-    [(0, 0, 30, 6), (0, 18, 30, 16), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (11, 6, 1, 3), (16, 6, 1, 4), (9, 10, 10, 1), (12, 11, 1, 7), (16, 11, 1, 7)],
+    [(0, 0, 30, 6), (0, 18, 30, 16), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (11, 6, 1, 3), (16, 6, 1, 4), (9, 10, 2, 1), (11, 10, 1, 1), (17, 10, 2, 1), (12, 11, 1, 7), (16, 11, 1, 2), (16, 14, 1, 4), (12, 14, 4, 1), (14, 15, 1, 3)],
     [(0, 0, 30, 6), (0, 18, 30, 16), (0, 6, 8, 12), (20, 6, 10, 12), (8, 6, 1, 12), (19, 6, 1, 12), (13, 6, 1, 6), (9, 12, 10, 1), (12, 13, 1, 5)],
 ]
 
 FLOOR_DOORS = [
     {(13, 5), (15, 7), (15, 14)},  # entree nord (couronne), garage (feuille), embrasure cuisine
-    {(11, 8), (16, 8), (11, 10), (14, 10), (16, 14)},
+    {(11, 8), (16, 8), (11, 10), (13, 14), (15, 14), (16, 13)},
     {(13, 8), (10, 12), (16, 12)},
 ]
 
 FLOOR_ZONES = [
     [((0, 0, 30, 1), "Rue"), ((8, 1, 12, 4), "Cour"), ((9, 6, 3, 3), "Boudoir"), ((16, 6, 3, 3), "Garage"), ((13, 6, 2, 3), "Hall"), ((12, 6, 1, 3), "Escalier"), ((9, 9, 6, 9), "Salle à manger"), ((16, 10, 3, 8), "Cuisine"), ((1, 19, 28, 2), "Terrasse"), ((8, 21, 12, 12), "Jardin")],
-    [((9, 6, 2, 4), "Chambre de Louis"), ((11, 6, 5, 4), "Palier"), ((17, 6, 2, 4), "Chambre d'Édouard"), ((9, 11, 3, 7), "Chambre de Martin"), ((13, 11, 3, 7), "Bibliothèque"), ((17, 11, 2, 7), "Chambre d'Agathe"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 16), "Toit")],
+    [((9, 6, 2, 4), "Chambre de Louis"), ((17, 6, 2, 4), "Chambre d'Édouard"), ((9, 11, 3, 7), "Chambre de Martin"), ((17, 11, 2, 7), "Chambre d'Agathe"), ((12, 14, 2, 4), "Buanderie"), ((14, 14, 2, 4), "Salle de bain"), ((11, 6, 5, 4), "Palier"), ((12, 10, 5, 4), "Palier"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 16), "Toit")],
     [((9, 6, 4, 6), "Grenier"), ((14, 6, 5, 6), "Salle de jeux"), ((9, 13, 3, 5), "Salle de bain"), ((13, 13, 6, 5), "Chambre 5"), ((0, 0, 30, 6), "Toit"), ((0, 18, 30, 16), "Toit")],
 ]
 
@@ -1459,32 +1459,89 @@ def build_background(f):
         draw_desk(bg, int(9.2 * TILE), int(9.05 * TILE), 50, 20)
         draw_rug(bg, 9, 7, 1, 1, (90, 26, 26), (232, 201, 106))
         draw_painting(bf, 10, 6, 71)
+        draw_shelf(bg, int(9.15 * TILE), int(7.5 * TILE), 40, 18, 81)
+        pygame.draw.rect(bg, (138, 42, 138), (int(9.35 * TILE), int(7.55 * TILE), 5, 9))
+        pygame.draw.rect(bg, (42, 138, 138), (int(9.62 * TILE), int(7.55 * TILE), 5, 9))
+        pygame.draw.rect(bg, (202, 160, 74), (int(9.89 * TILE), int(7.55 * TILE), 5, 9))
+        pygame.draw.circle(bg, (28, 32, 38), (int(10.55 * TILE), int(9.35 * TILE)), 10)
+        pygame.draw.circle(bg, (12, 14, 18), (int(10.55 * TILE), int(9.35 * TILE)), 10, 2)
+        pygame.draw.ellipse(bg, (74, 154, 58),
+                            (int(10.55 * TILE) - 6, int(9.27 * TILE) - 3, 13, 6))
+        pygame.draw.polygon(bg, (42, 26, 58), [
+            (int(9.5 * TILE), int(8.4 * TILE)), (int(9.8 * TILE), int(7.7 * TILE)),
+            (int(10.1 * TILE), int(8.4 * TILE))])
+        pygame.draw.rect(bg, (42, 26, 58), (int(9.35 * TILE), int(8.35 * TILE), 26, 5))
+        pygame.draw.rect(bg, (232, 201, 106), (int(9.35 * TILE), int(8.42 * TILE), 26, 2))
         # palier (escalier en (12,6)/(12,7)) : tapis, console, tableaux
-        draw_rug(bg, 12, 8, 3, 1, (90, 58, 42), (202, 160, 74))
+        draw_rug(bg, 12, 7, 3, 2, (90, 58, 42), (202, 160, 74))
         draw_painting(bf, 13, 10, 51)
         draw_painting(bf, 15, 10, 53)
         pygame.draw.rect(bg, (93, 67, 38), (int(14.35 * TILE), int(8.55 * TILE), 40, 12))
+        pygame.draw.rect(bg, (138, 90, 48), (int(15.4 * TILE), int(9.2 * TILE), 14, 14))
+        pygame.draw.circle(bg, (46, 106, 52), (int(15.47 * TILE), int(9.05 * TILE)), 10)
+        pygame.draw.circle(bg, (20, 48, 26), (int(15.47 * TILE), int(9.05 * TILE)), 10, 2)
         # Chambre d'Edouard (nord-est, theme escrime)
         draw_bed(bg, int(17.15 * TILE), int(6.3 * TILE), 46, 78, (122, 58, 138))
         draw_rug(bg, 17, 9, 1, 1, (42, 42, 74), (232, 232, 240))
         draw_painting(bf, 18, 7, 72)
+        pygame.draw.rect(bg, (58, 42, 24), (int(18.35 * TILE), int(6.4 * TILE), 8, 70))
+        for i in range(3):
+            x0 = int(18.55 * TILE) + i * 7
+            pygame.draw.line(bg, (216, 216, 232), (x0, int(6.5 * TILE)),
+                             (x0, int(8.6 * TILE)), 2)
+            pygame.draw.rect(bg, (202, 160, 74), (x0 - 3, int(8.55 * TILE), 7, 4))
+        pygame.draw.circle(bg, (232, 226, 210), (int(17.4 * TILE), int(6.6 * TILE)), 11)
+        pygame.draw.circle(bg, (194, 58, 58), (int(17.4 * TILE), int(6.6 * TILE)), 7, 2)
+        pygame.draw.circle(bg, (194, 58, 58), (int(17.4 * TILE), int(6.6 * TILE)), 3)
         draw_nightstand(bg, int(17.5 * TILE), int(8.9 * TILE))
         # Chambre de Martin (sud-ouest, theme militaire)
         draw_bed(bg, int(9.3 * TILE), int(11.3 * TILE), 82, 46, (46, 74, 114))
         draw_rug(bg, 9, 16, 2, 1, (58, 74, 42), (138, 154, 90))
         draw_painting(bf, 11, 12, 73)
+        pygame.draw.rect(bg, (85, 100, 47), (int(9.3 * TILE), int(16.3 * TILE), 56, 24))
+        pygame.draw.rect(bg, (28, 36, 16), (int(9.3 * TILE), int(16.3 * TILE), 56, 24), 2)
+        pygame.draw.rect(bg, (44, 51, 24), (int(9.45 * TILE), int(16.3 * TILE), 8, 24))
+        pygame.draw.rect(bg, (44, 51, 24), (int(10.45 * TILE), int(16.3 * TILE), 8, 24))
+        pygame.draw.rect(bg, (93, 67, 38), (int(11.6 * TILE), int(11.4 * TILE), 4, 60))
+        pygame.draw.rect(bg, (42, 58, 138), (int(11.64 * TILE), int(11.45 * TILE), 8, 18))
+        pygame.draw.rect(bg, (232, 226, 210), (int(11.64 * TILE) + 8, int(11.45 * TILE), 8, 18))
+        pygame.draw.rect(bg, (194, 58, 58), (int(11.64 * TILE) + 16, int(11.45 * TILE), 8, 18))
+        pygame.draw.ellipse(bg, (74, 90, 42),
+                            (int(10.95 * TILE) - 7, int(12.78 * TILE) - 7, 14, 12))
         draw_nightstand(bg, int(10.85 * TILE), int(12.9 * TILE))
         draw_rug(bg, 10, 14, 2, 1, (42, 58, 90), (202, 160, 74))
-        # Bibliothèque (sud, au centre) : étagères, fauteuil, table de lecture
-        draw_shelf(bg, int(13.1 * TILE), int(11.3 * TILE), 88, 24, 33)
-        draw_shelf(bg, int(13.1 * TILE), int(16.5 * TILE), 88, 22, 34)
-        draw_armchair(bg, int(13.3 * TILE), int(13.3 * TILE))
-        pygame.draw.rect(bg, (122, 82, 48), (int(14.8 * TILE), int(14.2 * TILE), 30, 16))
+        # Buanderie (cote Martin) : machine a laver, bac a laver
+        pygame.draw.rect(bg, (232, 232, 236), (int(12.1 * TILE), int(14.35 * TILE), 28, 44))
+        pygame.draw.rect(bg, (26, 18, 10), (int(12.1 * TILE), int(14.35 * TILE), 28, 44), 2)
+        pygame.draw.circle(bg, (58, 74, 106),
+                           (int(12.1 * TILE) + 14, int(14.35 * TILE) + 26), 10)
+        pygame.draw.circle(bg, (154, 184, 216),
+                           (int(12.1 * TILE) + 14, int(14.35 * TILE) + 26), 6)
+        pygame.draw.rect(bg, (122, 82, 48), (int(13.15 * TILE), int(16.35 * TILE), 40, 20))
+        pygame.draw.rect(bg, (106, 168, 216), (int(13.25 * TILE), int(16.5 * TILE), 32, 10))
+        # Salle de bain (cote Agathe) : baignoire, lavabo, miroir, serviette
+        draw_bathtub(bg, int(14.15 * TILE), int(15.0 * TILE))
+        pygame.draw.rect(bg, (232, 232, 236), (int(15.4 * TILE), int(16.3 * TILE), 18, 16))
+        pygame.draw.ellipse(bg, (188, 216, 232),
+                            (int(15.4 * TILE) + 2, int(16.3 * TILE), 14, 8))
+        pygame.draw.rect(bg, (188, 216, 232), (int(15.5 * TILE), int(14.35 * TILE), 14, 18))
+        pygame.draw.rect(bg, (194, 42, 106), (int(14.4 * TILE), int(16.5 * TILE), 10, 14))
         # Chambre d'Agathe (sud-est, danse et chant)
         draw_bed(bg, int(17.15 * TILE), int(11.3 * TILE), 46, 78, (138, 58, 58))
         draw_rug(bg, 17, 16, 1, 1, (106, 42, 74), (232, 106, 154))
         draw_painting(bf, 18, 12, 74)
         draw_desk(bg, int(17.25 * TILE), int(15.3 * TILE), 42, 20)
+        pygame.draw.rect(bg, (202, 160, 74), (int(17.2 * TILE), int(13.35 * TILE), 30, 6))
+        pygame.draw.ellipse(bg, (188, 216, 232),
+                            (int(17.35 * TILE) - 9, int(12.85 * TILE) - 13, 18, 26))
+        pygame.draw.ellipse(bg, (202, 160, 74),
+                            (int(17.35 * TILE) - 9, int(12.85 * TILE) - 13, 18, 26), 2)
+        pygame.draw.line(bg, (138, 106, 68), (int(17.15 * TILE), int(11.6 * TILE)),
+                         (int(18.75 * TILE), int(11.6 * TILE)), 3)
+        for col, x0 in (((194, 42, 106), 17.35), ((232, 201, 106), 17.75), ((122, 74, 194), 18.15)):
+            pygame.draw.polygon(bg, col, [
+                (int(x0 * TILE), int(11.65 * TILE)), (int((x0 + 0.25) * TILE), int(11.65 * TILE)),
+                (int((x0 + 0.2) * TILE), int(12.6 * TILE)), (int((x0 + 0.05) * TILE), int(12.6 * TILE))])
     else:
         draw_roof_beams(bg)
         # grenier (ouest) : cartons, fauteuil, GRANDE TABLE (aquarium caché dessous)
@@ -1505,6 +1562,24 @@ def build_background(f):
         draw_bed(bg, int(13.3 * TILE), int(13.3 * TILE), 80, 42, (160, 106, 42))
         draw_nightstand(bg, int(15.4 * TILE), int(13.5 * TILE))
         draw_desk(bg, int(16.3 * TILE), int(16.5 * TILE), 46, 22)
+    # encadrements de portes bien visibles : poteaux sombres, seuil lumineux
+    for key in FLOOR_DOORS[f]:
+        dtx, dty = key
+        x, y = dtx * TILE, dty * TILE
+        vert = (is_wall_tile(f, dtx, dty - 1) and is_wall_tile(f, dtx, dty + 1))
+        frame = (36, 23, 8)
+        glow = pygame.Surface((TILE - 8, TILE - 8), pygame.SRCALPHA)
+        glow.fill((255, 208, 130, 76))
+        if vert:
+            pygame.draw.rect(bg, frame, (x, y, TILE, 4))
+            pygame.draw.rect(bg, frame, (x, y + TILE - 4, TILE, 4))
+            bg.blit(glow, (x + 4, y + 4))
+        else:
+            pygame.draw.rect(bg, frame, (x, y, 4, TILE))
+            pygame.draw.rect(bg, frame, (x + TILE - 4, y, 4, TILE))
+            pygame.draw.rect(bg, frame, (x, y, TILE, 5))
+            bg.blit(glow, (x + 4, y + 5))
+        pygame.draw.rect(bg, (255, 232, 190), (x + 4, y + 4, TILE - 8, TILE - 8), 2)
     bw.fill((255, 255, 255, 200), special_flags=pygame.BLEND_RGBA_MULT)  # alpha 200/255
     bf.fill((255, 255, 255, 184), special_flags=pygame.BLEND_RGBA_MULT)  # murs hauts translucides
     return bg, bw, bf
@@ -2618,7 +2693,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v54", True, (138, 132, 160))
+        vs = self._font_ver.render("v55", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -2745,7 +2820,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v54", True, (106, 100, 128))
+        vs = self.font_small.render("v55", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),

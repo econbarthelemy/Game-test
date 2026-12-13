@@ -279,13 +279,13 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v55/index.html
 
 Lien canonical (si le dossier v46 n'existe pas encore pour une version plus
 recente) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=54
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=55
 ```
 
 Sur iPhone :
@@ -300,10 +300,29 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v54/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v55/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v55 : 1er etage clarifie — grand palier, pieces d'eau, portes visibles, chambres riches
+
+- La bibliotheque sans usage du centre-sud laisse place a **deux petites pieces
+  d'eau** : une **buanderie** (machine a laver, bac a laver) cote chambre de
+  Martin, une **salle de bain** (baignoire, lavabo, miroir, serviette) cote
+  chambre d'Agathe.
+- Le **palier est agrandi** : direct depuis l'escalier, il s'ouvre en L sur
+  toutes les pieces (4 chambres + buanderie + salle de bain).
+- **Portes tres visibles** : encadrements avec poteaux sombres, seuil lumineux
+  dore et halo chaud autour des 6 portes de l'etage (et sur tous les etages).
+- **Chambres richement meublees**, trait force (contours epais sombres) :
+  - Louis (Harry Potter) : etagere de fioles, chaudron fument, chapeau de
+    sorcier en plus du lit, bureau, tapis et tableau ;
+  - Edouard (escrime) : ratelyer de 3 fleurets et cible d'entrainement ;
+  - Martin (militaire) : cantine, drapeau tricolore et casque ;
+  - Agathe (danse/chant) : coiffeuse a miroir et portant de 3 robes, en plus
+    du tapis rose et de son animation de danse.
+- Web et pygame.
 
 ## v54 : le 1er etage recompose — 4 chambres thematiques autour du palier
 
@@ -381,7 +400,7 @@ clavier sur desktop.
   (16 px), avec le sol des pieces voisines qui continue visuellement de part
   et d'autre. Collisions strictement inchangees.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v55/index.html
 
 ## v49 : bruitages et effets sonores plus lisibles
 
@@ -393,7 +412,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/ind
   cadeau, fanfare, escalier, porte, neige, balai, bulles, mini-jeux (saut,
   boules, lasers, aliens...) — meme caractere, plus de presence.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v55/index.html
 
 ## v48 : jardin carre, enqueteur plus vif, bonus et sons d'action
 
@@ -412,7 +431,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/ind
 - Mini-carte ajustee (30 x 34) ; livraison dossier versionne `docs/v48/`,
   `v45/`/`v46/`/`v47/` redirigent vers `v48/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v55/index.html
 
 ## v47 : redirection avant-seulement (correctif « ca saute »)
 
@@ -427,7 +446,7 @@ page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
 coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
 dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v55/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -449,10 +468,10 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/ind
   tactiles (MG_BOTTOM) pour une meilleure jouabilite.
 - **Bootstrap anti-blocage** : la page verifie la derniere version publiee
   et redirige d'elle-meme vers le dossier versionne courant (`/docs/v46/`,
-  puis `/docs/v54/`...). L'ancien dossier `v45/` redirige aussi vers la
+  puis `/docs/v55/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v54/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v55/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 
