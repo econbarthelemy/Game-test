@@ -3475,6 +3475,8 @@ if (typeof canvas.addEventListener === "function") {
       memClick((e.clientX - r.left) * k, (e.clientY - r.top) * k);
       return;
     }
+    if (game.state === "snow") { snowShoot(); return; }
+    if (game.state === "cuisine") { cuisineHit(); return; }
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId;
     const r = canvas.getBoundingClientRect();
@@ -5602,7 +5604,7 @@ function drawMem(t) {
     }
   }
   g.fillStyle = "#9696aa"; g.font = "14px serif";
-  g.fillText("Cliquez sur les cartes — ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
+  g.fillText("Touchez les cartes · ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
 }
 function drawMemWin(t) {
   drawMem(t);
@@ -5629,8 +5631,8 @@ function initSnow() {
 }
 function updateSnow(dt, keys) {
   snow.t += dt; snow.time -= dt; snow.cd -= dt;
-  if (keys["ArrowLeft"] || keys["KeyQ"]) snow.px -= 220 * dt;
-  if (keys["ArrowRight"] || keys["KeyD"]) snow.px += 220 * dt;
+  if (keys["ArrowLeft"] || keys["KeyQ"] || touchHeld.has("ArrowLeft")) snow.px -= 220 * dt;
+  if (keys["ArrowRight"] || keys["KeyD"] || touchHeld.has("ArrowRight")) snow.px += 220 * dt;
   snow.px = Math.max(20, Math.min(WIDTH - 20, snow.px));
   for (const tgt of snow.targets) {
     if (tgt.hit) continue;
@@ -5667,7 +5669,7 @@ function drawSnowGame(t) {
   g.fillStyle = "#283c78"; g.font = "28px serif"; g.textAlign = "center";
   g.fillText("Bataille de boules de neige !", WIDTH / 2, 32);
   g.font = "18px serif";
-  g.fillText("Cibles : " + snow.score + "/" + SNOW_TARGETS + "   Temps : " + Math.max(0, Math.floor(snow.time)) + "s   ESPACE = lancer", WIDTH / 2, 60);
+  g.fillText("Cibles : " + snow.score + "/" + SNOW_TARGETS + "   Temps : " + Math.max(0, Math.floor(snow.time)) + "s   Toucher l'écran = lancer · D-pad = bouger", WIDTH / 2, 60);
   for (const tgt of snow.targets) {
     if (tgt.hit) continue;
     const wob = Math.sin(tgt.t * 6) * 3;
@@ -5731,7 +5733,7 @@ function drawCuisine(t) {
   g.fillStyle = "#f0e8d8"; g.font = "18px serif";
   g.fillText("Étape " + Math.min(cuisine.step + 1, CUISINE_STEPS) + "/" + CUISINE_STEPS + "   Score : " + cuisine.score, WIDTH / 2, barY + 80);
   g.fillStyle = "#b4aa a0".replace(" ", ""); g.font = "14px serif";
-  g.fillText("E = frapper la pâte au bon moment — ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
+  g.fillText("Toucher l'écran au bon moment · ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
 }
 function drawCuisineWin(t) {
   drawCuisine(t);
