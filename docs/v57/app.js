@@ -5779,7 +5779,6 @@ function drawSnowWin(t) {
 const cuisine = { step: 0, pos: 0, speed: 0.35, score: 0, misses: 0, t: 0, flash: 0, lastResult: "", resultT: 0, introT: 0, winT: 0 };
 const CUISINE_SPEED = 0.35;
 const CUISINE_STEPS = 10;
-const cuisine = { step: 0, pos: 0, speed: 0.35, score: 0, misses: 0, t: 0, flash: 0, lastResult: "", resultT: 0, introT: 0, winT: 0 };
 function initCuisine() {
   cuisine.step = 0; cuisine.pos = 0; cuisine.speed = 0.35; cuisine.score = 0; cuisine.misses = 0;
   cuisine.t = 0; cuisine.flash = 0; cuisine.lastResult = ""; cuisine.resultT = 0;
