@@ -3476,6 +3476,16 @@ function joyDir() {
 if (typeof canvas.addEventListener === "function") {
   canvas.addEventListener("pointerdown", (e) => {
     initAudio();
+    const r = canvas.getBoundingClientRect();
+    const k = WIDTH / (r.width || 960);
+    const mx = (e.clientX - r.left) * k, my = (e.clientY - r.top) * k;
+    // bouton Exit dans n'importe quel mini-jeu
+    if (exitButtonHit(mx, my) && game.state !== "play" && game.state !== "title" &&
+        game.state !== "intro" && game.state !== "dialog" && game.state !== "journal" &&
+        game.state !== "win") {
+      game.state = "play"; setMusicFloor(game.floor); game.banner = "Mini-jeu quitté.";
+      return;
+    }
     if (game.state === "title" || game.state === "intro") {
       if (game.state === "title") startIntro(); else endIntro();
       return;
@@ -3485,19 +3495,16 @@ if (typeof canvas.addEventListener === "function") {
     if (game.state === "invwin") { finishInv(); return; }
     if (game.state === "pacwin") { finishPac(); return; }
     if (game.state === "mem") {
-      const r = canvas.getBoundingClientRect();
-      const k = WIDTH / (r.width || 960);
-      memClick((e.clientX - r.left) * k, (e.clientY - r.top) * k);
+      memClick(mx, my);
       return;
     }
     if (game.state === "snow") { snowShoot(); return; }
     if (game.state === "cuisine") { cuisineHit(); return; }
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId;
-    const r = canvas.getBoundingClientRect();
-    joy.k = WIDTH / (r.width || 960); // canvas.width est en pixels physiques (DPR)
-    joy.ox = (e.clientX - r.left) * joy.k;
-    joy.oy = (e.clientY - r.top) * joy.k;
+    joy.k = k;
+    joy.ox = mx;
+    joy.oy = my;
     joy.dx = 0; joy.dy = 0;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
@@ -4067,6 +4074,7 @@ function drawPlat(t) {
     g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
     g.textAlign = "left";
   }
+  drawExitButton();
 }
 
 // ------------------------------------- niveau bonus \u00ab souris \u00bb (casse-briques)
@@ -4423,6 +4431,7 @@ function drawArk(t) {
     g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
     g.textAlign = "left";
   }
+  drawExitButton();
 }
 
 // ------------------------------------- niveau bonus \u00ab araign\u00e9e \u00bb (invasion)
@@ -4808,6 +4817,7 @@ function drawInv(t) {
     g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
     g.textAlign = "left";
   }
+  drawExitButton();
 }
 
 // ------------------------------------------------------------- boucle
@@ -5152,6 +5162,7 @@ function drawPac(t) {
     }
   }
   g.textAlign = "left";
+  drawExitButton();
 }
 
 function drawPanel(title, lines, color) {
@@ -5620,6 +5631,7 @@ function drawMem(t) {
   }
   g.fillStyle = "#9696aa"; g.font = "14px serif";
   g.fillText("Touchez les cartes · ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
+  drawExitButton();
 }
 function drawMemWin(t) {
   drawMem(t);
@@ -5701,6 +5713,7 @@ function drawSnowGame(t) {
   g.fillStyle = "#8a3030"; rr(g, px - 8, py - 6, 16, 18, 4); g.fill();
   g.fillStyle = "#e8b98a"; g.beginPath(); g.arc(px, py - 12, 7, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#2e5a34"; g.beginPath(); g.ellipse(px, py - 20, 9, 4, 0, 0, Math.PI * 2); g.fill();
+  drawExitButton();
 }
 function drawSnowWin(t) {
   drawSnowGame(t);
@@ -5733,42 +5746,161 @@ function cuisineHit() {
   cuisine.step++; cuisine.pos = 0;
   if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); }
 }
+// ---- bouton Exit visuel en haut à droite pour tous les mini-jeux ----
+function drawExitButton() {
+  const g = ctx;
+  const bx = WIDTH - 56, by = 12, bs = 40;
+  g.fillStyle = "rgba(200,60,60,0.85)";
+  rr(g, bx, by, bs, bs, 10); g.fill();
+  g.strokeStyle = "#ff9090"; g.lineWidth = 2;
+  rr(g, bx, by, bs, bs, 10); g.stroke();
+  g.lineWidth = 1;
+  g.strokeStyle = "#fff"; g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(bx + 12, by + 12); g.lineTo(bx + bs - 12, by + bs - 12);
+  g.moveTo(bx + bs - 12, by + 12); g.lineTo(bx + 12, by + bs - 12);
+  g.stroke();
+  g.lineWidth = 1;
+  g.fillStyle = "rgba(255,255,255,0.8)"; g.font = "11px sans-serif"; g.textAlign = "center";
+  g.fillText("QUITTER", bx + bs / 2, by + bs + 12);
+  return { x: bx, y: by, w: bs, h: bs };
+}
+function exitButtonHit(mx, my) {
+  const b = { x: WIDTH - 56, y: 12, w: 40, h: 40 };
+  return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h;
+}
+
 function drawCuisine(t) {
   const g = ctx;
-  g.fillStyle = "#322318"; g.fillRect(0, 0, WIDTH, HEIGHT);
-  g.fillStyle = "#fad250"; g.font = "26px serif"; g.textAlign = "center";
-  g.fillText("Cuisine de Noël — touchez quand la boule est dans la zone verte !", WIDTH / 2, 40);
-  const barX = 100, barW = WIDTH - 200, barY = Math.floor(HEIGHT / 2) - 20;
-  g.fillStyle = "#503c32"; rr(g, barX, barY, barW, 40, 8); g.fill();
-  // zone cible bien visible avec bords lumineux
+  const midY = Math.floor(MG_BOTTOM / 2);
+  // --- fond : mur carrelé cuisine ---
+  g.fillStyle = "#d4c4a8"; g.fillRect(0, 0, WIDTH, MG_BOTTOM);
+  g.strokeStyle = "rgba(160,140,110,0.4)"; g.lineWidth = 1;
+  for (let y = 0; y < MG_BOTTOM; y += 40) {
+    g.beginPath(); g.moveTo(0, y); g.lineTo(WIDTH, y); g.stroke();
+  }
+  for (let x = 0; x < WIDTH; x += 40) {
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, MG_BOTTOM); g.stroke();
+  }
+  // --- plan de travail en bois en bas ---
+  g.fillStyle = "#8a6238"; g.fillRect(0, MG_BOTTOM - 120, WIDTH, 120);
+  g.fillStyle = "#a07848"; g.fillRect(0, MG_BOTTOM - 120, WIDTH, 8);
+  g.strokeStyle = "rgba(60,40,20,0.3)";
+  for (let x = 0; x < WIDTH; x += 60) {
+    g.beginPath(); g.moveTo(x, MG_BOTTOM - 112); g.lineTo(x, MG_BOTTOM); g.stroke();
+  }
+  // --- four à gauche avec bûche qui cuit ---
+  const fx = 40, fy = 60, fw = 200, fh = 260;
+  g.fillStyle = "#555"; rr(g, fx, fy, fw, fh, 8); g.fill();
+  g.fillStyle = "#333"; rr(g, fx + 12, fy + 12, fw - 24, 50, 4); g.fill();
+  g.fillStyle = "#f0e8d8"; g.font = "bold 16px sans-serif"; g.textAlign = "center";
+  g.fillText("FOUR", fx + fw / 2, fy + 40);
+  // fenêtre du four avec bûche
+  const winY = fy + 80, winH = 140;
+  const glow = 0.5 + 0.3 * Math.sin(t / 300);
+  g.fillStyle = `rgba(255,${140 + Math.floor(60 * glow)},40,1)`;
+  rr(g, fx + 16, winY, fw - 32, winH, 6); g.fill();
+  // la bûche dans le four (grossit selon la progression)
+  const progress = cuisine.step / CUISINE_STEPS;
+  const logW = 60 + progress * 80, logH = 30 + progress * 14;
+  g.fillStyle = "#6a4020";
+  rr(g, fx + fw / 2 - logW / 2, winY + winH / 2 - logH / 2, logW, logH, logH / 2); g.fill();
+  g.fillStyle = "#3a2010";
+  rr(g, fx + fw / 2 - logW / 2, winY + winH / 2 - logH / 2, logW, logH / 3, logH / 6); g.fill();
+  // flammes sous la bûche
+  for (let i = 0; i < 3; i++) {
+    const flX = fx + fw / 2 - 30 + i * 30 + Math.sin(t / 80 + i) * 4;
+    const flH = 12 + 8 * Math.sin(t / 60 + i * 2);
+    g.fillStyle = i % 2 ? "#ff8020" : "#ffc040";
+    g.beginPath();
+    g.moveTo(flX - 6, winY + winH - 10);
+    g.lineTo(flX + 6, winY + winH - 10);
+    g.lineTo(flX, winY + winH - 10 - flH);
+    g.fill();
+  }
+  // boutons du four
+  for (let i = 0; i < 3; i++) {
+    g.fillStyle = "#888"; g.beginPath(); g.arc(fx + 40 + i * 30, fy + fh - 20, 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ddd"; g.beginPath(); g.arc(fx + 40 + i * 30, fy + fh - 20, 3, 0, Math.PI * 2); g.fill();
+  }
+  // --- Pauline à droite qui encourage ---
+  const px = WIDTH - 120, py = 100;
+  g.fillStyle = "#8a3a5a"; rr(g, px - 18, py, 36, 50, 10); g.fill();
+  g.fillStyle = "#e8b98a"; g.beginPath(); g.arc(px, py - 10, 16, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#5a3a1e"; g.beginPath(); g.arc(px, py - 16, 14, Math.PI, 0); g.fill();
+  g.fillStyle = "#222";
+  g.beginPath(); g.arc(px - 6, py - 10, 2, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(px + 6, py - 10, 2, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#a06050"; g.lineWidth = 2;
+  g.beginPath(); g.arc(px, py - 4, 6, 0.2, Math.PI - 0.2); g.stroke();
+  g.lineWidth = 1;
+  // bulle de dialogue
+  const sayings = ["Allez, encore un peu !", "Bien joué !", "La pâte monte !", "Plus fort !", "Comme une vraie chef !"];
+  const say = sayings[Math.min(cuisine.step, sayings.length - 1)];
+  g.fillStyle = "#fff"; rr(g, px - 130, py - 70, 170, 36, 10); g.fill();
+  g.fillStyle = "#333"; g.font = "bold 15px sans-serif";
+  g.fillText(say, px - 45, py - 47);
+  // --- titre ---
+  g.fillStyle = "#5a3a1e"; g.font = "bold 32px Georgia, serif"; g.textAlign = "center";
+  g.fillText("🎂 Cuisine de Noël — la bûche !", WIDTH / 2, 36);
+  // --- zone centrale : le pétrin / barre de timing ---
+  const barX = 280, barW = WIDTH - 380, barY = midY - 30;
+  // pétrin (bol)
+  g.fillStyle = "#c0c8d0"; rr(g, barX - 20, barY - 60, barW + 40, 120, 20); g.fill();
+  g.fillStyle = "#a0a8b8"; g.beginPath(); g.ellipse(barX - 20 + (barW + 40) / 2, barY - 60, (barW + 40) / 2, 18, 0, 0, Math.PI * 2); g.fill();
+  // pâte dans le bol
+  const doughH = 10 + progress * 30;
+  g.fillStyle = "#f0e0b8";
+  g.beginPath(); g.ellipse(barX + barW / 2, barY - 62, (barW / 2) * 0.85, doughH, 0, 0, Math.PI * 2); g.fill();
+  // barre de timing par-dessus le bol
+  g.fillStyle = "#3a2a18"; rr(g, barX, barY + 10, barW, 36, 8); g.fill();
   const zx = barX + Math.floor(barW * 0.35), zw = Math.floor(barW * 0.30);
-  g.fillStyle = cuisine.flash > 0 ? "#a0f0a0" : "#64b464";
-  g.fillRect(zx, barY, zw, 40);
-  g.strokeStyle = "#a0f0a0"; g.lineWidth = 3;
-  g.strokeRect(zx, barY, zw, 40);
+  g.fillStyle = cuisine.flash > 0 ? "#a0f0a0" : "#4a9a4a";
+  g.fillRect(zx, barY + 10, zw, 36);
+  g.strokeStyle = "#80e080"; g.lineWidth = 3;
+  g.strokeRect(zx, barY + 10, zw, 36);
   g.lineWidth = 1;
-  // ligne centrale de visée
-  g.strokeStyle = "rgba(255,255,255,0.7)"; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(barX + Math.floor(barW * 0.5), barY - 6); g.lineTo(barX + Math.floor(barW * 0.5), barY + 46); g.stroke();
+  // ligne centrale
+  g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(barX + barW / 2, barY + 4); g.lineTo(barX + barW / 2, barY + 52); g.stroke();
   g.lineWidth = 1;
+  // la "boule" = louche qui se déplace
   const ballX = barX + Math.floor(barW * cuisine.pos);
-  g.fillStyle = "#faf0dc"; g.beginPath(); g.arc(ballX, barY + 20, 14, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = "#c83c3c"; g.lineWidth = 3;
-  g.beginPath(); g.arc(ballX, barY + 20, 10, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = "#e8e8f0"; g.beginPath(); g.arc(ballX, barY + 28, 16, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#888"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(ballX + 10, barY + 20); g.lineTo(ballX + 26, barY + 4); g.stroke();
   g.lineWidth = 1;
-  g.fillStyle = "#c83c3c"; g.beginPath(); g.arc(ballX, barY + 20, 6, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "#f0e8d8"; g.font = "18px serif";
-  g.fillText("Étape " + Math.min(cuisine.step + 1, CUISINE_STEPS) + "/" + CUISINE_STEPS + "   Score : " + cuisine.score, WIDTH / 2, barY + 80);
-  g.fillStyle = "#b4aa a0".replace(" ", ""); g.font = "14px serif";
-  g.fillText("Toucher l'écran au bon moment · ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
+  // --- infos en gros ---
+  g.fillStyle = "#3a2010"; g.font = "bold 24px sans-serif";
+  g.fillText("Étape " + Math.min(cuisine.step + 1, CUISINE_STEPS) + " / " + CUISINE_STEPS + "    Score : " + cuisine.score, WIDTH / 2, barY + 90);
+  g.fillStyle = "#6a5040"; g.font = "bold 20px sans-serif";
+  g.fillText("👆 Touchez l'écran quand la louche est dans la zone verte !", WIDTH / 2, barY + 125);
+  // ingrédients décoratifs qui tombent
+  for (let i = 0; i < 5; i++) {
+    const ip = (t / 2000 + i * 0.23) % 1;
+    const ix = 60 + i * 50 + Math.sin(i * 3) * 20;
+    const iy = ip * (MG_BOTTOM - 140);
+    g.globalAlpha = 0.3 + 0.4 * (1 - ip);
+    if (i % 3 === 0) { // farine
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(ix, iy, 6, 0, Math.PI * 2); g.fill();
+    } else if (i % 3 === 1) { // oeuf
+      g.fillStyle = "#f8f0e0"; g.beginPath(); g.ellipse(ix, iy, 7, 9, 0, 0, Math.PI * 2); g.fill();
+    } else { // chocolat
+      g.fillStyle = "#4a2a10"; g.fillRect(ix - 5, iy - 5, 10, 10);
+    }
+    g.globalAlpha = 1;
+  }
+  drawExitButton();
 }
 function drawCuisineWin(t) {
   drawCuisine(t);
-  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = "#8de08d"; ctx.font = "30px serif"; ctx.textAlign = "center";
-  ctx.fillText("Bûche terminée ! Score : " + cuisine.score, WIDTH / 2, HEIGHT / 2 - 10);
-  ctx.fillStyle = "#f0e8d8"; ctx.font = "20px serif";
-  ctx.fillText("ESC pour continuer", WIDTH / 2, HEIGHT / 2 + 30);
+  ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
+  ctx.fillStyle = "#ffd700"; ctx.font = "bold 42px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("🎉 Bûche terminée ! 🎉", WIDTH / 2, MG_BOTTOM / 2 - 30);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 28px sans-serif";
+  ctx.fillText("Score : " + cuisine.score + " / " + (CUISINE_STEPS * 3), WIDTH / 2, MG_BOTTOM / 2 + 20);
+  ctx.fillStyle = "#8de08d"; ctx.font = "bold 22px sans-serif";
+  ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 70);
 }
 
 let updateCheckedAt = 0;
