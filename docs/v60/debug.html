@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEBUG v57</title>
+  <style>
+    body { background: #111; color: #0f0; font-family: monospace; font-size: 12px; padding: 10px; white-space: pre-wrap; }
+    .err { color: #f66; }
+    .ok { color: #6f6; }
+  </style>
+</head>
+<body>
+<div id="log">Chargement...</div>
+<canvas id="game" width="960" height="704" style="border:1px solid #333; max-width:100%;"></canvas>
+<script>
+const log = document.getElementById("log");
+function add(msg, cls) {
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = msg;
+  log.appendChild(d);
+}
+window.onerror = function(msg, src, line, col, err) {
+  add("❌ ERREUR: " + msg + " @ " + (src||"").split("/").pop() + ":" + line + ":" + col, "err");
+  if (err && err.stack) add(err.stack.split("\n").slice(0,4).join("\n"), "err");
+  return false;
+};
+window.addEventListener("unhandledrejection", (e) => {
+  add("❌ PROMESSE: " + (e.reason && e.reason.message || e.reason), "err");
+});
+add("✅ Debug chargé, chargement app.js?v=57...", "ok");
+</script>
+<script src="app.js?v=57"></script>
+<script>
+add("✅ app.js exécuté sans erreur de syntaxe", "ok");
+add("game.state = " + (typeof game !== "undefined" ? game.state : "game non défini"), "ok");
+add("VERSION = " + (typeof VERSION !== "undefined" ? VERSION : "?"), "ok");
+</script>
+</body>
+</html>

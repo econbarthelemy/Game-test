@@ -176,6 +176,25 @@ INV = {"ROWS": 4, "COLS": 8, "CW": 56, "CH": 34, "GX": 8, "GY": 14,
        "TOP": 110, "LEFT": 228, "LINE": HEIGHT - 170}
 INV_BONUS = {(0, 2): "double", (0, 5): "triple", (1, 4): "shield"}
 
+# ---- Niveau bonus « Memory de Noël » ---------------------------------------
+# 6 paires de cartes à thème Noël, mélangées. Trouvez toutes les paires.
+MEM_CARDS = ["sapin", "cadeau", "bougie", "poisson", "etoile", "bonhomme"]
+MEM_COLS = 4
+MEM_ROWS = 3
+MEM_CARD_W = 110
+MEM_CARD_H = 130
+
+# ---- Niveau bonus « Bataille de boules de neige » ---------------------------
+# Dans la cour : lancez des boules de neige sur les cibles mouvantes.
+SNOW_TARGETS = 8           # nombre de cibles à abattre
+SNOW_TIME = 45.0           # secondes pour finir
+SNOW_SPAWN = [(8, 2), (14, 2), (20, 3), (10, 3), (17, 1), (24, 2), (12, 4), (21, 4)]
+
+# ---- Niveau bonus « Cuisine de Noël » (rythme) ------------------------------
+# Appuyez sur E au bon moment quand la barre passe dans la zone verte.
+CUISINE_STEPS = 12
+CUISINE_SPEED = 1.6
+
 
 def plat_solid(tx, ty):
     """Sol (rangée du bas, par tronçons) et plateformes cadeaux."""
@@ -1775,7 +1794,7 @@ def color_glow(color, r):
 
 
 def draw_twinkles(surf, floor, t):
-    """Esprit Noël : étoiles des sapins + ampoules des guirlandes qui scintillent."""
+    """Esprit Noël : étoiles des sapins + guirlandes en chenillard animé."""
     if floor == 0:
         stars = [
             (10.6 * TILE, 12.4 * TILE - 10 - 92 * 0.9, 16),  # sapin de la salle a manger
@@ -1784,16 +1803,26 @@ def draw_twinkles(surf, floor, t):
             (26.5 * TILE, 24 * TILE - 10 - 60 * 0.9, 12),    # jardin sud
         ]
         for cx, cy, r in stars:
-            surf.blit(color_glow((255, 225, 130), int(r)),
+            pulse = 0.7 + 0.3 * math.sin(t / 400 + cx * 0.01)
+            surf.blit(color_glow((255, 225, 130), int(r * pulse)),
                       (cx - r, cy - r), special_flags=pygame.BLEND_RGB_ADD)
     for gf, pts in GARLANDS:
         if gf != floor:
             continue
+        n = len(pts)
         for i, (tx, ty) in enumerate(pts):
-            col = BULB_COLORS[(i + int(t * 2.2)) % len(BULB_COLORS)]
-            surf.blit(color_glow(col, 8),
-                      (tx * TILE + 16 - 8, ty * TILE + 10 - 8),
-                      special_flags=pygame.BLEND_RGB_ADD)
+            # chenillard : une ampoule sur 3 est allumée, défilement dans le temps
+            phase = (i - int(t * 3.5)) % 3
+            if phase == 0:
+                col = BULB_COLORS[i % len(BULB_COLORS)]
+                surf.blit(color_glow(col, 9),
+                          (tx * TILE + 16 - 9, ty * TILE + 10 - 9),
+                          special_flags=pygame.BLEND_RGB_ADD)
+            elif phase == 1:
+                col = BULB_COLORS[(i + 1) % len(BULB_COLORS)]
+                surf.blit(color_glow(col, 5),
+                          (tx * TILE + 16 - 5, ty * TILE + 10 - 5),
+                          special_flags=pygame.BLEND_RGB_ADD)
 
 
 
@@ -1810,6 +1839,34 @@ def get_snow_sprite():
         SNOW_SPRITE = pygame.Surface((4, 4), pygame.SRCALPHA)
         pygame.draw.circle(SNOW_SPRITE, (255, 255, 255, 210), (2, 2), 2)
     return SNOW_SPRITE
+
+
+SNOW_SPRITE_BIG = None
+
+
+def get_snow_sprite_big():
+    global SNOW_SPRITE_BIG
+    if SNOW_SPRITE_BIG is None:
+        SNOW_SPRITE_BIG = pygame.Surface((6, 6), pygame.SRCALPHA)
+        pygame.draw.circle(SNOW_SPRITE_BIG, (255, 255, 255, 180), (3, 3), 3)
+    return SNOW_SPRITE_BIG
+
+
+def draw_candle_anim(surf, cx, cy, t, h=18):
+    """Bougie vacillante : flamme animée avec oscillation aléatoire."""
+    wob = math.sin(t * 11 + cx * 0.1) * 1.5 + math.sin(t * 23 + cy * 0.13) * 0.8
+    fh = h * (0.85 + 0.3 * math.sin(t * 13 + cx))
+    fx = cx + wob
+    pygame.draw.rect(surf, (245, 240, 220), (cx - 2, cy - h, 5, h))
+    pygame.draw.rect(surf, (210, 200, 175), (cx - 2, cy - 2, 5, 2))
+    pygame.draw.ellipse(surf, (255, 180, 60),
+                        (int(fx) - 4, int(cy - h - fh) - 2, 8, int(fh) + 4))
+    pygame.draw.ellipse(surf, (255, 240, 180),
+                        (int(fx) - 2, int(cy - h - fh * 0.6), 4, int(fh * 0.6) + 2))
+    glow_r = int(14 + 4 * math.sin(t * 9 + cx))
+    surf.blit(color_glow((255, 200, 100), glow_r),
+              (int(cx) - glow_r, int(cy - h) - glow_r),
+              special_flags=pygame.BLEND_RGB_ADD)
 
 
 def draw_fire_anim(surf, cx, cy, t):
@@ -1943,7 +2000,7 @@ class Game:
         self.fade = pygame.Surface((VIEW_W, VIEW_H))
         self.fade.fill((5, 4, 10))
         self.flakes = [[random.random() * WIDTH, random.random() * WORLD_H,
-                        random.random() * 40 + 18] for _ in range(110)]
+                        random.random() * 40 + 18, random.random() * 2 + 1.0] for _ in range(220)]
         # niveau bonus « Moustache »
         self.plat = None
         self.plat_intro_t = 0.0
@@ -1960,6 +2017,17 @@ class Game:
         self.plat_flakes = []
         self.plat_sky = None
         self._flake_sprites = None
+        # mini-jeux v56
+        self.mem = None
+        self.mem_intro_t = 0.0
+        self.mem_win_t = 0.0
+        self.snow = None
+        self.snow_intro_t = 0.0
+        self.snow_win_t = 0.0
+        self.cuisine = None
+        self.cuisine_intro_t = 0.0
+        self.cuisine_win_t = 0.0
+        self._last_cue = 0
         self.reset()
         # ecran-titre + intro BD avant la partie
         self.state = "title"
@@ -2053,6 +2121,335 @@ class Game:
         tx, ty = pos[0] * TILE + TILE // 2, pos[1] * TILE + TILE // 2
         close = abs(px - tx) < 56 and abs(py - ty) < 56
         return close if floor is None else (close and floor == self.floor)
+
+    # zones importantes qui émettent un indice sonore à proximité
+    SOUND_ZONES = [
+        {"pos": (11, 25), "floor": 0, "key": "etang"},     # étang gelé
+        {"pos": (10, 8), "floor": 2, "key": "grenier"},     # grenier (grande table)
+        {"pos": (17, 14), "floor": 0, "key": "seau"},       # seau cuisine
+        {"pos": (13, 8), "floor": 1, "key": "traces"},      # traces étage 1
+    ]
+
+    def check_sound_cues(self):
+        """Joue un carillon discret quand on approche d'une zone clé."""
+        if not AUDIO["ok"] or self.state != "play":
+            return
+        now = pygame.time.get_ticks()
+        if now - getattr(self, "_last_cue", 0) < 4000:
+            return
+        px, py = self.player.rect.center
+        for z in self.SOUND_ZONES:
+            if z["floor"] != self.floor:
+                continue
+            tx, ty = z["pos"][0] * TILE + TILE // 2, z["pos"][1] * TILE + TILE // 2
+            if abs(px - tx) < 90 and abs(py - ty) < 90:
+                self._last_cue = now
+                self.sfx("chime")
+                return
+
+    # -- mini-jeu Memory de Noël ---------------------------------------------
+    def init_mem(self):
+        cards = MEM_CARDS * 2
+        random.shuffle(cards)
+        self.mem = {
+            "cards": [{"type": c, "face": False, "done": False} for c in cards],
+            "sel": [], "moves": 0, "t": 0.0, "lock": 0.0,
+        }
+        self.set_music("jingle")
+
+    def mem_card_rect(self, i):
+        col = i % MEM_COLS
+        row = i // MEM_COLS
+        total_w = MEM_COLS * MEM_CARD_W + (MEM_COLS - 1) * 12
+        total_h = MEM_ROWS * MEM_CARD_H + (MEM_ROWS - 1) * 12
+        x0 = (WIDTH - total_w) // 2
+        y0 = max(80, (MG_BOTTOM - total_h) // 2)
+        return pygame.Rect(x0 + col * (MEM_CARD_W + 12), y0 + row * (MEM_CARD_H + 12),
+                           MEM_CARD_W, MEM_CARD_H)
+
+    def mem_click(self, mx, my):
+        if not self.mem or self.mem["lock"] > 0:
+            return
+        for i, card in enumerate(self.mem["cards"]):
+            if card["done"] or card["face"]:
+                continue
+            if self.mem_card_rect(i).collidepoint(mx, my):
+                card["face"] = True
+                self.mem["sel"].append(i)
+                self.sfx("blip")
+                if len(self.mem["sel"]) == 2:
+                    a, b = self.mem["sel"]
+                    self.mem["moves"] += 1
+                    if self.mem["cards"][a]["type"] == self.mem["cards"][b]["type"]:
+                        self.mem["cards"][a]["done"] = True
+                        self.mem["cards"][b]["done"] = True
+                        self.mem["sel"] = []
+                        self.sfx("sparkle")
+                    else:
+                        self.mem["lock"] = 0.8
+                return
+
+    def update_mem(self, dt):
+        m = self.mem
+        m["t"] += dt
+        if m["lock"] > 0:
+            m["lock"] -= dt
+            if m["lock"] <= 0 and len(m["sel"]) == 2:
+                for i in m["sel"]:
+                    m["cards"][i]["face"] = False
+                m["sel"] = []
+        if all(c["done"] for c in m["cards"]):
+            self.state = "memwin"
+            self.mem_win_t = 0.0
+            self.sfx("fanfare")
+
+    def mem_draw_icon(self, surf, typ, cx, cy, s=1.0):
+        sc = int(28 * s)
+        if typ == "sapin":
+            pygame.draw.polygon(surf, (34, 120, 50),
+                                [(cx, cy - sc), (cx - sc // 2, cy), (cx + sc // 2, cy)])
+            pygame.draw.polygon(surf, (34, 120, 50),
+                                [(cx, cy - sc // 2), (cx - sc * 0.7, cy + sc // 2),
+                                 (cx + sc * 0.7, cy + sc // 2)])
+            pygame.draw.rect(surf, (90, 60, 30), (cx - 4, cy + sc // 2, 8, 6))
+        elif typ == "cadeau":
+            pygame.draw.rect(surf, (210, 60, 60), (cx - sc // 2, cy - sc // 3, sc, sc * 2 // 3))
+            pygame.draw.rect(surf, (250, 210, 80), (cx - 3, cy - sc // 3, 6, sc * 2 // 3))
+            pygame.draw.rect(surf, (250, 210, 80), (cx - sc // 2, cy - 2, sc, 4))
+        elif typ == "bougie":
+            pygame.draw.rect(surf, (245, 240, 220), (cx - 5, cy - 2, 10, sc // 2 + 4))
+            pygame.draw.ellipse(surf, (255, 200, 80), (cx - 4, cy - sc // 2 - 4, 8, 10))
+        elif typ == "poisson":
+            pygame.draw.ellipse(surf, (230, 90, 60), (cx - sc // 2, cy - sc // 4, sc, sc // 2))
+            pygame.draw.polygon(surf, (188, 60, 40),
+                                [(cx - sc // 2, cy), (cx - sc // 2 - 6, cy - 5),
+                                 (cx - sc // 2 - 6, cy + 5)])
+        elif typ == "etoile":
+            pts = []
+            for k in range(10):
+                r = sc // 2 if k % 2 == 0 else sc // 4
+                a = -math.pi / 2 + k * math.pi / 5
+                pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+            pygame.draw.polygon(surf, (250, 220, 90), pts)
+        elif typ == "bonhomme":
+            pygame.draw.circle(surf, (250, 250, 250), (cx, cy - sc // 3), sc // 3)
+            pygame.draw.circle(surf, (250, 250, 250), (cx, cy + sc // 4), sc // 4)
+            pygame.draw.polygon(surf, (240, 140, 40),
+                                [(cx, cy - sc // 3), (cx + 6, cy - sc // 3 - 3), (cx, cy - sc // 3 - 6)])
+
+    def draw_mem(self, t):
+        surf = self.screen
+        surf.fill((18, 24, 40))
+        title = self.font_play.render("Memory de Noël — retrouvez les 6 paires !", True, (250, 210, 80))
+        surf.blit(title, ((WIDTH - title.get_width()) // 2, 24))
+        info = self.font_med.render(f"Coups : {self.mem['moves']}", True, (200, 200, 220))
+        surf.blit(info, ((WIDTH - info.get_width()) // 2, 58))
+        for i, card in enumerate(self.mem["cards"]):
+            r = self.mem_card_rect(i)
+            if card["face"] or card["done"]:
+                pygame.draw.rect(surf, (240, 235, 220), r, border_radius=8)
+                pygame.draw.rect(surf, (180, 60, 60) if card["done"] else (90, 110, 160),
+                                 r, 3, border_radius=8)
+                self.mem_draw_icon(surf, card["type"], r.centerx, r.centery,
+                                   1.0 if card["done"] else 0.85)
+            else:
+                pygame.draw.rect(surf, (60, 80, 140), r, border_radius=8)
+                pygame.draw.rect(surf, (100, 130, 200), r, 3, border_radius=8)
+                q = self.font_play.render("?", True, (200, 220, 255))
+                surf.blit(q, (r.centerx - q.get_width() // 2, r.centery - q.get_height() // 2))
+        hint = self.font_small.render("Cliquez sur les cartes — ESC pour quitter", True, (150, 150, 170))
+        surf.blit(hint, ((WIDTH - hint.get_width()) // 2, MG_BOTTOM + 20))
+
+    def draw_mem_win(self, t):
+        self.draw_mem(t)
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 140))
+        self.screen.blit(overlay, (0, 0))
+        b1 = self.font_play.render("BRAVO ! Toutes les paires trouvées !", True, (141, 224, 141))
+        self.screen.blit(b1, ((WIDTH - b1.get_width()) // 2, HEIGHT // 2 - 40))
+        b2 = self.font_med.render(f"En {self.mem['moves']} coups — ESC pour continuer", True, (240, 232, 216))
+        self.screen.blit(b2, ((WIDTH - b2.get_width()) // 2, HEIGHT // 2 + 10))
+
+    # -- mini-jeu Bataille de boules de neige ---------------------------------
+    def init_snow(self):
+        targets = []
+        for i in range(SNOW_TARGETS):
+            tx, ty = SNOW_SPAWN[i % len(SNOW_SPAWN)]
+            targets.append({
+                "x": tx * TILE + 16, "y": ty * TILE + 16,
+                "vx": random.choice([-1, 1]) * (30 + i * 5),
+                "vy": random.choice([-1, 1]) * (20 + i * 3),
+                "r": 14, "hit": False, "t": random.random() * 10,
+            })
+        self.snow = {
+            "targets": targets, "balls": [], "score": 0,
+            "time": SNOW_TIME, "t": 0.0, "px": WIDTH // 2, "py": MG_BOTTOM - 40,
+            "cd": 0.0,
+        }
+        self.set_music("rdc")
+
+    def update_snow(self, dt, keys):
+        s = self.snow
+        s["t"] += dt
+        s["time"] -= dt
+        s["cd"] -= dt
+        if keys[pygame.K_LEFT] or keys[pygame.K_q]:
+            s["px"] -= 220 * dt
+        if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
+            s["px"] += 220 * dt
+        s["px"] = max(20, min(WIDTH - 20, s["px"]))
+        for tgt in s["targets"]:
+            if tgt["hit"]:
+                continue
+            tgt["t"] += dt
+            tgt["x"] += tgt["vx"] * dt
+            tgt["y"] += tgt["vy"] * dt
+            if tgt["x"] < 30 or tgt["x"] > WIDTH - 30:
+                tgt["vx"] *= -1
+                tgt["x"] = max(30, min(WIDTH - 30, tgt["x"]))
+            if tgt["y"] < 80 or tgt["y"] > MG_BOTTOM - 60:
+                tgt["vy"] *= -1
+                tgt["y"] = max(80, min(MG_BOTTOM - 60, tgt["y"]))
+        for b in s["balls"][:]:
+            b["y"] -= 320 * dt
+            b["x"] += b.get("vx", 0) * dt
+            for tgt in s["targets"]:
+                if not tgt["hit"] and math.hypot(b["x"] - tgt["x"], b["y"] - tgt["y"]) < tgt["r"] + 6:
+                    tgt["hit"] = True
+                    s["score"] += 1
+                    self.sfx("boom")
+                    break
+            if b["y"] < -10:
+                s["balls"].remove(b)
+        if s["score"] >= SNOW_TARGETS or s["time"] <= 0:
+            self.state = "snowwin"
+            self.snow_win_t = 0.0
+            if s["score"] >= SNOW_TARGETS:
+                self.sfx("fanfare")
+
+    def snow_shoot(self):
+        s = self.snow
+        if s["cd"] > 0:
+            return
+        s["cd"] = 0.35
+        s["balls"].append({"x": s["px"], "y": s["py"] - 14, "vx": 0})
+        self.sfx("snow1")
+
+    def draw_snow_game(self, t):
+        surf = self.screen
+        surf.fill((200, 220, 245))
+        for i in range(60):
+            pygame.draw.circle(surf, (255, 255, 255),
+                               (int(i * 37 % WIDTH), int(i * 53 % (MG_BOTTOM))), 2)
+        title = self.font_play.render("Bataille de boules de neige !", True, (40, 60, 120))
+        surf.blit(title, ((WIDTH - title.get_width()) // 2, 16))
+        info = self.font_med.render(f"Cibles : {self.snow['score']}/{SNOW_TARGETS}   Temps : {max(0, int(self.snow['time']))}s   ESPACE = lancer",
+                                    True, (60, 60, 90))
+        surf.blit(info, ((WIDTH - info.get_width()) // 2, 52))
+        for tgt in self.snow["targets"]:
+            if tgt["hit"]:
+                continue
+            wob = math.sin(tgt["t"] * 6) * 3
+            pygame.draw.circle(surf, (250, 250, 250), (int(tgt["x"]), int(tgt["y"] + wob)), tgt["r"])
+            pygame.draw.circle(surf, (200, 210, 230), (int(tgt["x"]), int(tgt["y"] + wob)), tgt["r"], 2)
+            pygame.draw.circle(surf, (240, 140, 40), (int(tgt["x"]), int(tgt["y"] + wob - 4)), 3)
+            pygame.draw.circle(surf, (30, 30, 30), (int(tgt["x"]) - 4, int(tgt["y"] + wob - 2)), 2)
+            pygame.draw.circle(surf, (30, 30, 30), (int(tgt["x"]) + 4, int(tgt["y"] + wob - 2)), 2)
+        for b in self.snow["balls"]:
+            pygame.draw.circle(surf, (255, 255, 255), (int(b["x"]), int(b["y"])), 6)
+            pygame.draw.circle(surf, (220, 230, 245), (int(b["x"]), int(b["y"])), 6, 1)
+        px, py = self.snow["px"], self.snow["py"]
+        pygame.draw.rect(surf, (138, 48, 48), (px - 8, py - 6, 16, 18), border_radius=4)
+        pygame.draw.circle(surf, (232, 185, 138), (int(px), int(py - 12)), 7)
+        pygame.draw.ellipse(surf, (46, 90, 52), (int(px) - 9, int(py - 22), 18, 6))
+
+    def draw_snow_win(self, t):
+        self.draw_snow_game(t)
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 140))
+        self.screen.blit(overlay, (0, 0))
+        if self.snow["score"] >= SNOW_TARGETS:
+            msg = "BRAVO ! Toutes les cibles touchées !"
+        else:
+            msg = f"Temps écoulé — {self.snow['score']}/{SNOW_TARGETS} cibles."
+        b1 = self.font_play.render(msg, True, (141, 224, 141) if self.snow["score"] >= SNOW_TARGETS else (250, 210, 80))
+        self.screen.blit(b1, ((WIDTH - b1.get_width()) // 2, HEIGHT // 2 - 30))
+        b2 = self.font_med.render("ESC pour continuer", True, (240, 232, 216))
+        self.screen.blit(b2, ((WIDTH - b2.get_width()) // 2, HEIGHT // 2 + 16))
+
+    # -- mini-jeu Cuisine de Noël (rythme) ------------------------------------
+    def init_cuisine(self):
+        self.cuisine = {"step": 0, "pos": 0.0, "speed": CUISINE_SPEED, "score": 0, "t": 0.0, "flash": 0.0}
+        self.set_music("plat")
+
+    def update_cuisine(self, dt):
+        c = self.cuisine
+        c["t"] += dt
+        c["pos"] += c["speed"] * dt
+        if c["flash"] > 0:
+            c["flash"] -= dt
+        if c["pos"] >= 1.0:
+            c["pos"] = 1.0
+            c["step"] += 1
+            c["pos"] = 0.0
+            if c["step"] >= CUISINE_STEPS:
+                self.state = "cuisinewin"
+                self.cuisine_win_t = 0.0
+                self.sfx("fanfare")
+
+    def cuisine_hit(self):
+        c = self.cuisine
+        if c["step"] >= CUISINE_STEPS:
+            return
+        d = abs(c["pos"] - 0.5)
+        if d < 0.08:
+            c["score"] += 3
+            c["flash"] = 0.3
+            self.sfx("sparkle")
+        elif d < 0.18:
+            c["score"] += 1
+            c["flash"] = 0.2
+            self.sfx("blip")
+        else:
+            self.sfx("hurt")
+        c["step"] += 1
+        c["pos"] = 0.0
+        if c["step"] >= CUISINE_STEPS:
+            self.state = "cuisinewin"
+            self.cuisine_win_t = 0.0
+            self.sfx("fanfare")
+
+    def draw_cuisine(self, t):
+        surf = self.screen
+        surf.fill((50, 35, 25))
+        title = self.font_play.render("Cuisine de Noël — appuyez sur E au bon moment !", True, (250, 210, 80))
+        surf.blit(title, ((WIDTH - title.get_width()) // 2, 24))
+        bar_x = 100
+        bar_w = WIDTH - 200
+        bar_y = HEIGHT // 2 - 20
+        pygame.draw.rect(surf, (80, 60, 50), (bar_x, bar_y, bar_w, 40), border_radius=8)
+        zone_x = bar_x + int(bar_w * 0.42)
+        zone_w = int(bar_w * 0.16)
+        flash_col = (141, 224, 141) if self.cuisine["flash"] > 0 else (100, 180, 100)
+        pygame.draw.rect(surf, flash_col, (zone_x, bar_y, zone_w, 40), border_radius=4)
+        ball_x = bar_x + int(bar_w * self.cuisine["pos"])
+        pygame.draw.circle(surf, (250, 240, 220), (ball_x, bar_y + 20), 14)
+        pygame.draw.circle(surf, (200, 60, 60), (ball_x, bar_y + 20), 6)
+        info = self.font_med.render(f"Étape {min(self.cuisine['step'] + 1, CUISINE_STEPS)}/{CUISINE_STEPS}   Score : {self.cuisine['score']}",
+                                    True, (240, 232, 216))
+        surf.blit(info, ((WIDTH - info.get_width()) // 2, bar_y + 70))
+        hint = self.font_small.render("E = frapper la pâte au bon moment — ESC pour quitter", True, (180, 170, 160))
+        surf.blit(hint, ((WIDTH - hint.get_width()) // 2, MG_BOTTOM + 20))
+
+    def draw_cuisine_win(self, t):
+        self.draw_cuisine(t)
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 140))
+        self.screen.blit(overlay, (0, 0))
+        b1 = self.font_play.render(f"Bûche terminée ! Score : {self.cuisine['score']}", True, (141, 224, 141))
+        self.screen.blit(b1, ((WIDTH - b1.get_width()) // 2, HEIGHT // 2 - 30))
+        b2 = self.font_med.render("ESC pour continuer", True, (240, 232, 216))
+        self.screen.blit(b2, ((WIDTH - b2.get_width()) // 2, HEIGHT // 2 + 16))
 
     # -- mini-jeu pacman sous la grande table --------------------------------
     def pac_wall(self, cx, cy):
@@ -2391,6 +2788,25 @@ class Game:
                 # Moustache garde l'aquarium : mini-jeu pacman sous la table !
                 self.start_pac_intro()
                 return
+        # mini-jeu Memory de Noël : salle de jeux (étage 2) — toute la pièce
+        if self.floor == 2 and self.zone_at() == "Salle de jeux":
+            self.state = "memintro"
+            self.mem_intro_t = 0.0
+            self.banner = "Une partie de Memory de Noël ?"
+            return
+        # mini-jeu Bataille de neige : cour ou jardin (RDC extérieur) — toute la zone
+        zone = self.zone_at()
+        if self.floor == 0 and zone in ("Cour", "Jardin"):
+            self.state = "snowintro"
+            self.snow_intro_t = 0.0
+            self.banner = "Bataille de boules de neige !"
+            return
+        # mini-jeu Cuisine de Noël : près de la cuisinière (RDC) — toute la cuisine
+        if self.floor == 0 and zone == "Cuisine":
+            self.state = "cuisineintro"
+            self.cuisine_intro_t = 0.0
+            self.banner = "Préparez la bûche de Noël !"
+            return
         self.fx_puff(px0, py0, (180, 180, 190), 4)
         self.banner = "Rien à fouiller ici."
 
@@ -2917,20 +3333,20 @@ class Game:
         self.set_music("ark")
 
     def stick_ark_ball(self):
-        self.ark["balls"] = [{"x": self.ark["pad"]["x"], "y": MG_BOTTOM - 60 - 10,
+        self.ark["balls"] = [{"x": self.ark["pad"]["x"], "y": MG_BOTTOM - 30 - 10,
                               "vx": 0.0, "vy": 0.0, "stuck": 90}]
 
     def shoot_ark(self):
         for b in self.ark["balls"]:
             if b["stuck"] > 0:
                 b["stuck"] = 0
-                b["vx"], b["vy"] = 2.4, -5.0
+                b["vx"], b["vy"] = 3.2, -7.2
                 self.sfx("laser")
                 return
         pad = self.ark["pad"]
         if pad["gun"] > 0 and pad["cool"] <= 0:
             pad["cool"] = 16
-            py = MG_BOTTOM - 60 - 16
+            py = MG_BOTTOM - 30 - 16
             if pad["gun"] == 1:
                 self.ark["bullets"].append({"x": pad["x"], "y": py})
             else:
@@ -3374,7 +3790,7 @@ class Game:
             return
         ark = self.ark
         pad = ark["pad"]
-        R = 7
+        R = 9
         if ark["pad2t"] > 0:
             ark["pad2t"] -= 1
             pad["w"] = 200
@@ -3391,10 +3807,10 @@ class Game:
         # balles
         for b in list(ark["balls"]):
             if b["stuck"] > 0:
-                b["x"], b["y"] = pad["x"], MG_BOTTOM - 60 - 10
+                b["x"], b["y"] = pad["x"], MG_BOTTOM - 30 - 10
                 b["stuck"] -= 1
                 if b["stuck"] == 0:
-                    b["vx"], b["vy"] = 2.4, -5.0
+                    b["vx"], b["vy"] = 3.2, -7.2
                 continue
             b["x"] += b["vx"]
             b["y"] += b["vy"]
@@ -3408,12 +3824,12 @@ class Game:
                 b["y"] = 70 + R
                 b["vy"] = abs(b["vy"])
             # rebond raquette : l'angle depend du point d'impact
-            if (b["vy"] > 0 and MG_BOTTOM - 60 <= b["y"] + R <= MG_BOTTOM - 60 + 16
+            if (b["vy"] > 0 and MG_BOTTOM - 30 <= b["y"] + R <= MG_BOTTOM - 30 + 16
                     and abs(b["x"] - pad["x"]) <= pad["w"] / 2 + R):
                 a = max(-1.0, min(1.0, (b["x"] - pad["x"]) / (pad["w"] / 2))) * math.pi / 3
-                b["vx"] = 5.5 * math.sin(a)
-                b["vy"] = -5.5 * math.cos(a)
-                b["y"] = MG_BOTTOM - 60 - R
+                b["vx"] = 7.5 * math.sin(a)
+                b["vy"] = -7.5 * math.cos(a)
+                b["y"] = MG_BOTTOM - 30 - R
             # briques : penetration minimale (AABB)
             for br in list(ark["bricks"]):
                 if (b["x"] + R <= br["x"] or b["x"] - R >= br["x"] + br["w"]
@@ -3450,7 +3866,7 @@ class Game:
                 ark["drops"].remove(d)
                 continue
             if (abs(d["x"] - pad["x"]) < pad["w"] / 2 + 10
-                    and abs(d["y"] - (MG_BOTTOM - 60)) < 18):
+                    and abs(d["y"] - (MG_BOTTOM - 30)) < 18):
                 if d["bonus"] == "canon":
                     pad["gun"] = max(pad["gun"], 1)
                 elif d["bonus"] == "canon2":
@@ -3580,7 +3996,7 @@ class Game:
                     (x + w / 2, y + h - 5), (x + w / 2 - 4.5, y + h / 2)])
         # raquette-traeneau + canon(s)
         pad = self.ark["pad"]
-        py = MG_BOTTOM - 60
+        py = MG_BOTTOM - 30
         px, pw = int(pad["x"]), int(pad["w"])
         pygame.draw.rect(scr, (176, 48, 40), (px - pw // 2, py, pw, 14))
         pygame.draw.rect(scr, (250, 210, 80), (px - pw // 2, py, pw, 3))
@@ -3595,8 +4011,8 @@ class Game:
         # boules de Noel (la bille)
         for b in self.ark["balls"]:
             bx, by = int(b["x"]), int(b["y"])
-            pygame.draw.circle(scr, (185, 196, 214), (bx, by), 7)
-            pygame.draw.circle(scr, (255, 255, 255), (bx - 2, by - 2), 3)
+            pygame.draw.circle(scr, (185, 196, 214), (bx, by), 9)
+            pygame.draw.circle(scr, (255, 255, 255), (bx - 2, by - 2), 4)
             pygame.draw.line(scr, (192, 57, 43), (bx - 6, by + 1), (bx + 6, by + 1), 2)
         # tirs + cadeaux qui tombent
         for bl in self.ark["bullets"]:
@@ -4137,6 +4553,21 @@ class Game:
             draw_fish(tmp, 24, 16, k)
             tmp = pygame.transform.smoothscale(tmp, (72, 48))
             surf.blit(tmp, (int(fx) - 36, int(fy) - 24))
+        # bulles qui remontent dans l'aquarium de victoire
+        for b in range(8):
+            bp = (t / 1200.0 + b * 0.37) % 1.0
+            bx = WIDTH // 2 + math.sin(b * 2.3) * 90
+            by = cyc + 50 - bp * 100
+            br = 2 + int(bp * 4)
+            pygame.draw.circle(surf, (180, 220, 250, int(180 * (1 - bp))),
+                               (int(bx), int(by)), br, 1)
+        # neige qui tombe sur l'écran de victoire
+        for b in range(40):
+            bp = (t / 3000.0 + b * 0.173) % 1.0
+            bx = (b * 137 + int(t * 15)) % WIDTH
+            by = bp * HEIGHT
+            pygame.draw.circle(surf, (255, 255, 255, int(200 * (1 - bp * 0.5))),
+                               (int(bx), int(by)), 2)
         # textes festifs
         t1 = self.font_play.render("BRAVO, les poissons sont retrouvés !",
                                    True, (250, 210, 80))
@@ -4173,6 +4604,24 @@ class Game:
         if self.state in ("pacintro", "pac", "pacwin"):
             self.draw_pac(t)
             return
+        if self.state in ("memintro", "mem", "memwin"):
+            if self.state == "memwin":
+                self.draw_mem_win(t)
+            else:
+                self.draw_mem(t)
+            return
+        if self.state in ("snowintro", "snow", "snowwin"):
+            if self.state == "snowwin":
+                self.draw_snow_win(t)
+            else:
+                self.draw_snow_game(t)
+            return
+        if self.state in ("cuisineintro", "cuisine", "cuisinewin"):
+            if self.state == "cuisinewin":
+                self.draw_cuisine_win(t)
+            else:
+                self.draw_cuisine(t)
+            return
         # le monde est rendu hors écran, puis SEULE LA PIÈCE COURANTE est
         # affichée, agrandie pour remplir la zone de vue (une pièce = un écran)
         self.update_room()
@@ -4183,16 +4632,35 @@ class Game:
         # feu animé (cheminée du salon, RDC)
         if self.floor == 0:
             draw_fire_anim(surf, 9 * TILE + 14, 11 * TILE + 8, t)
-            # neige uniquement sur les zones extérieures (Jardin/Cour)
+            # bougies vacillantes sur la table de fête et près de la cheminée
+            draw_candle_anim(surf, 11 * TILE + 8, 14 * TILE + 6, t, 14)
+            draw_candle_anim(surf, 13 * TILE + 24, 14 * TILE + 6, t + 1.3, 14)
+            draw_candle_anim(surf, 8 * TILE + 20, 11 * TILE + 2, t + 2.1, 10)
+            draw_candle_anim(surf, 16 * TILE + 4, 10 * TILE + 24, t + 0.7, 16)
+            draw_candle_anim(surf, 17 * TILE + 28, 10 * TILE + 24, t + 3.5, 16)
+        elif self.floor == 1:
+            draw_candle_anim(surf, 13 * TILE + 16, 7 * TILE + 28, t + 0.5, 12)
+            draw_candle_anim(surf, 12 * TILE + 4, 12 * TILE + 20, t + 2.2, 10)
+        elif self.floor == 2:
+            draw_candle_anim(surf, 10 * TILE + 20, 8 * TILE + 30, t + 1.1, 12)
+            draw_candle_anim(surf, 15 * TILE + 8, 7 * TILE + 24, t + 2.8, 14)
+            # neige uniquement sur les zones extérieures (Jardin/Cour) — flocons
+            # de tailles variées avec dérive au vent
             spr = get_snow_sprite()
+            spr_big = get_snow_sprite_big()
             for fl in self.flakes:
                 fl[1] = (fl[1] + fl[2] * 0.016) % WORLD_H
-                fl[0] += math.sin(t * 1.5 + fl[2]) * 0.3
+                fl[0] += math.sin(t * 1.5 + fl[2]) * 0.5 + math.sin(t * 0.3) * 0.4
                 if fl[0] < 0:
                     fl[0] += WIDTH
+                elif fl[0] >= WIDTH:
+                    fl[0] -= WIDTH
                 tx, ty = int(fl[0]) // TILE, int(fl[1]) // TILE
                 if zone_name_at(0, tx, ty) in OUTSIDE:
-                    surf.blit(spr, (fl[0], fl[1]))
+                    if fl[3] > 2.0:
+                        surf.blit(spr_big, (fl[0], fl[1]))
+                    else:
+                        surf.blit(spr, (fl[0], fl[1]))
 
         # marqueurs des lieux a fouiller (cercle dore pulsant + "?")
         for spot in SEARCH_SPOTS:
@@ -4366,9 +4834,15 @@ class Game:
         surf.blit(self.font.render(
             f"{FLOOR_NAMES[self.floor]} · {self.zone_at()}", True,
             (240, 225, 190)), (12, 8))
-        surf.blit(self.font_small.render(
-            "E fouiller  B balai  J journal  M carte", True,
-            (170, 160, 150)), (12, 28))
+        hint = "E fouiller  B balai  J journal  M carte"
+        zone = self.zone_at()
+        if self.floor == 2 and zone == "Salle de jeux":
+            hint += "  🎴 E = Memory"
+        elif self.floor == 0 and zone in ("Cour", "Jardin"):
+            hint += "  ☃️ E = Bataille de neige"
+        elif self.floor == 0 and zone == "Cuisine":
+            hint += "  🎂 E = Cuisine de Noël"
+        surf.blit(self.font_small.render(hint, True, (170, 160, 150)), (12, 28))
         ct = self.font_small.render(
             f"Indices {len(CLUES) - len(self.clues_left)}/{len(CLUES)} · "
             f"Témoins {len(self.heard)}/{len(SUSPECTS)} · "
@@ -4430,7 +4904,14 @@ class Game:
                            if self.show_map else "Mini-carte masquée (M pour l'afficher)")
             return
         if self.state in ("platintro", "plat", "arkintro", "ark",
-                          "invintro", "inv", "pacintro", "pac"):
+                          "invintro", "inv", "pacintro", "pac",
+                          "memintro", "mem", "snowintro", "snow",
+                          "cuisineintro", "cuisine"):
+            if k == pygame.K_ESCAPE:
+                self.state = "play"
+                self.set_music_floor(self.floor)
+                self.banner = "Mini-jeu quitté."
+                return
             if k == pygame.K_r:
                 self.reset()
             if self.state == "pacintro" and k in (pygame.K_SPACE, pygame.K_e,
@@ -4442,30 +4923,66 @@ class Game:
                 self.shoot_ark()
             if self.state == "inv" and k in (pygame.K_SPACE, pygame.K_e, pygame.K_b, pygame.K_RETURN):
                 self.shoot_inv()
+            if self.state == "snow" and k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
+                self.snow_shoot()
+            if self.state == "cuisine" and k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
+                self.cuisine_hit()
+            if self.state == "mem" and k == pygame.K_ESCAPE:
+                self.state = "play"
+                self.set_music_floor(self.floor)
+            if self.state == "snow" and k == pygame.K_ESCAPE:
+                self.state = "play"
+                self.set_music_floor(self.floor)
+            if self.state == "cuisine" and k == pygame.K_ESCAPE:
+                self.state = "play"
+                self.set_music_floor(self.floor)
             return
         if self.state == "platwin":
             if k == pygame.K_r:
                 self.reset()
+            elif k == pygame.K_ESCAPE:
+                self.finish_plat()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_plat()
             return
         if self.state == "arkwin":
             if k == pygame.K_r:
                 self.reset()
+            elif k == pygame.K_ESCAPE:
+                self.finish_ark()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_ark()
             return
         if self.state == "invwin":
             if k == pygame.K_r:
                 self.reset()
+            elif k == pygame.K_ESCAPE:
+                self.finish_inv()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_inv()
             return
         if self.state == "pacwin":
             if k == pygame.K_r:
                 self.reset()
+            elif k == pygame.K_ESCAPE:
+                self.finish_pac()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_pac()
+            return
+        if self.state == "memwin":
+            if k in (pygame.K_ESCAPE, pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
+                self.state = "play"
+                self.set_music_floor(self.floor)
+            return
+        if self.state == "snowwin":
+            if k in (pygame.K_ESCAPE, pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
+                self.state = "play"
+                self.set_music_floor(self.floor)
+            return
+        if self.state == "cuisinewin":
+            if k in (pygame.K_ESCAPE, pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
+                self.state = "play"
+                self.set_music_floor(self.floor)
             return
         if self.state == "ark":
             if k == pygame.K_r:
@@ -4513,7 +5030,16 @@ class Game:
                 if event.type == pygame.QUIT:
                     running = False
                 elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                    running = False
+                    if self.state == "mem":
+                        self.state = "play"
+                        self.set_music_floor(self.floor)
+                    elif self.state in ("snow", "cuisine"):
+                        self.state = "play"
+                        self.set_music_floor(self.floor)
+                    else:
+                        running = False
+                elif event.type == pygame.MOUSEBUTTONDOWN and self.state == "mem":
+                    self.mem_click(event.pos[0], event.pos[1])
                 else:
                     self.handle_key(event)
             if self.state == "intro":
@@ -4564,6 +5090,33 @@ class Game:
                 self.pac_win_t += dt
                 if self.pac_win_t > 9.0:
                     self.finish_pac()
+            elif self.state == "memintro":
+                self.mem_intro_t += dt
+                if self.mem_intro_t > 2.5:
+                    self.init_mem()
+                    self.state = "mem"
+            elif self.state == "mem":
+                self.update_mem(dt)
+            elif self.state == "memwin":
+                self.mem_win_t += dt
+            elif self.state == "snowintro":
+                self.snow_intro_t += dt
+                if self.snow_intro_t > 2.5:
+                    self.init_snow()
+                    self.state = "snow"
+            elif self.state == "snow":
+                self.update_snow(dt, pygame.key.get_pressed())
+            elif self.state == "snowwin":
+                self.snow_win_t += dt
+            elif self.state == "cuisineintro":
+                self.cuisine_intro_t += dt
+                if self.cuisine_intro_t > 2.5:
+                    self.init_cuisine()
+                    self.state = "cuisine"
+            elif self.state == "cuisine":
+                self.update_cuisine(dt)
+            elif self.state == "cuisinewin":
+                self.cuisine_win_t += dt
             dx = dy = 0
             if self.state == "play":
                 keys = pygame.key.get_pressed()
@@ -4579,6 +5132,7 @@ class Game:
             if self.state == "play":
                 update_critters(dt)
                 self.update_fx(dt)
+                self.check_sound_cues()
             if dx or dy:
                 self.player.move(dx, dy, self.solids_f[self.floor])
                 self.check_stairs()
