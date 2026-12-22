@@ -1,0 +1,114 @@
+:root {
+  color-scheme: dark;
+  --bg: #0e0e14;
+  --panel: rgba(24, 24, 32, 0.42);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: #f0f0f0;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  height: 100%;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+/* Le canvas occupe tout l'ecran : les commandes sont des surimpressions */
+#app {
+  position: relative;
+  width: 100%;
+  max-width: 1004px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game {
+  width: 100%;
+  height: auto;
+  max-height: 100dvh;
+  border-radius: 10px;
+  background: #181820;
+  touch-action: none;
+}
+
+#touch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#touch button { pointer-events: auto; }
+
+.pad, .act {
+  border: 1px solid #3a3a48;
+  background: var(--panel);
+  color: #f0f0f0;
+  border-radius: 12px;
+  font-family: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+  backdrop-filter: blur(2px);
+}
+
+.pad:active, .act:active { background: #2a2a38; }
+
+/* --- commandes de deplacement : en bas a gauche ----------------------- */
+#leftctl {
+  position: absolute;
+  left: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+#dpad {
+  display: grid;
+  grid-template-areas: "e u b" "l d r";
+  gap: 5px;
+}
+
+.pad {
+  width: 48px;
+  height: 48px;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.pad.green { border-color: #78dc78; color: #78dc78; font-weight: bold; }
+.pad.broom { border-color: #be78e6; color: #be78e6; }
+
+/* --- journal / son / zoom : colonne en haut a droite ------------------- */
+#rightctl {
+  position: absolute;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(2, 42px);
+  gap: 5px;
+}
+
+.act.sq {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.act.yellow { border-color: #fad250; }
+.act.sound { border-color: #7ac8f0; }
+.act.zoom { border-color: #8a8a98; }
+
+@media (min-width: 900px) and (pointer: fine) {
+  #touch { display: none; }
+}

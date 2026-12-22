@@ -2156,18 +2156,30 @@ function drawTwinkles(g, t) {
     drawStarGlow(g, 2.5 * TILE, 23 * TILE - 10 - 70 * 0.9, t, 12);      // jardin sud
     drawStarGlow(g, 26.5 * TILE, 24 * TILE - 10 - 60 * 0.9, t, 12);     // jardin sud
   }
-  // halos colorés autour des ampoules des guirlandes
+  // halos colorés autour des ampoules des guirlandes — chenillard animé
   for (const gar of GARLANDS) {
     if (gar.floor !== game.floor) continue;
+    const n = gar.pts.length;
     gar.pts.forEach(([x, y], i) => {
-      const col = BULB_COLORS[(i + Math.floor(t / 450)) % BULB_COLORS.length];
+      const phase = ((i - Math.floor(t / 280)) % 3 + 3) % 3;
       const bx = x * TILE + 16, by = y * TILE + 10;
-      const r = 7 + 3 * Math.sin(t / 300 + i * 1.3);
-      const grad = g.createRadialGradient(bx, by, 0, bx, by, r);
-      grad.addColorStop(0, hexA(col, 0.4));
-      grad.addColorStop(1, hexA(col, 0));
-      g.fillStyle = grad;
-      g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+      if (phase === 0) {
+        const col = BULB_COLORS[i % BULB_COLORS.length];
+        const r = 9 + 2 * Math.sin(t / 200 + i);
+        const grad = g.createRadialGradient(bx, by, 0, bx, by, r);
+        grad.addColorStop(0, hexA(col, 0.55));
+        grad.addColorStop(1, hexA(col, 0));
+        g.fillStyle = grad;
+        g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+      } else if (phase === 1) {
+        const col = BULB_COLORS[(i + 1) % BULB_COLORS.length];
+        const r = 5;
+        const grad = g.createRadialGradient(bx, by, 0, bx, by, r);
+        grad.addColorStop(0, hexA(col, 0.3));
+        grad.addColorStop(1, hexA(col, 0));
+        g.fillStyle = grad;
+        g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+      }
     });
   }
   g.globalCompositeOperation = "source-over";
@@ -2507,27 +2519,30 @@ function drawFish(g, t) {
 }
 
 const flakes = [];
-for (let i = 0; i < 90; i++) {
+for (let i = 0; i < 200; i++) {
   flakes.push({
     x: Math.random() * WIDTH,
     y: Math.random() * (MAP_H * TILE),
     spd: 0.4 + Math.random() * 0.9,
     drift: Math.random() * 2 * Math.PI,
+    sz: 1 + Math.random() * 2,
   });
 }
 
 function drawSnow(g, t) {
   if (game.floor !== 0) return;
-  g.fillStyle = "rgba(240,246,252,0.85)";
+  const wind = Math.sin(t / 3000) * 0.5;
   for (const fl of flakes) {
     fl.y += fl.spd;
-    fl.x += Math.sin(t / 900 + fl.drift) * 0.4;
+    fl.x += Math.sin(t / 700 + fl.drift) * 0.6 + wind;
     if (fl.y > MAP_H * TILE) { fl.y = -4; fl.x = Math.random() * WIDTH; }
+    if (fl.x < 0) fl.x += WIDTH; else if (fl.x >= WIDTH) fl.x -= WIDTH;
     const tx = Math.floor(fl.x / TILE), ty = Math.floor(fl.y / TILE);
     const zn = zoneNameAt(0, tx, ty);
     if (OUTSIDE[zn]) {
+      g.fillStyle = fl.sz > 2 ? "rgba(245,250,255,0.75)" : "rgba(240,246,252,0.85)";
       g.beginPath();
-      g.arc(fl.x, fl.y, 1.6, 0, Math.PI * 2);
+      g.arc(fl.x, fl.y, fl.sz * 0.8, 0, Math.PI * 2);
       g.fill();
     }
   }
@@ -2576,6 +2591,45 @@ function drawFireAnim(g, t) {
     g.closePath();
     g.fill();
   }
+}
+
+// bougies vacillantes sur les tables et près de la cheminée (v56)
+function drawCandles(g, t) {
+  const spots = [];
+  if (game.floor === 0) {
+    spots.push([11 * TILE + 8, 14 * TILE + 6, 14, 0],
+               [13 * TILE + 24, 14 * TILE + 6, 14, 1.3],
+               [8 * TILE + 20, 11 * TILE + 2, 10, 2.1],
+               [16 * TILE + 4, 10 * TILE + 24, 16, 0.7],
+               [17 * TILE + 28, 10 * TILE + 24, 16, 3.5]);
+  } else if (game.floor === 1) {
+    spots.push([13 * TILE + 16, 7 * TILE + 28, 12, 0.5],
+               [12 * TILE + 4, 12 * TILE + 20, 10, 2.2]);
+  } else if (game.floor === 2) {
+    spots.push([10 * TILE + 20, 8 * TILE + 30, 12, 1.1],
+               [15 * TILE + 8, 7 * TILE + 24, 14, 2.8]);
+  }
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  for (const [cx, cy, h, ph] of spots) {
+    const wob = Math.sin(t / 90 + cx * 0.01 + ph) * 1.5 + Math.sin(t / 43 + cy * 0.013 + ph) * 0.8;
+    const fh = h * (0.85 + 0.3 * Math.sin(t / 77 + cx + ph));
+    g.fillStyle = "#f5f0dc";
+    g.fillRect(cx - 2, cy - h, 5, h);
+    g.fillStyle = "#d2c8af";
+    g.fillRect(cx - 2, cy - 2, 5, 2);
+    g.fillStyle = "rgba(255,180,60,0.9)";
+    g.beginPath(); g.ellipse(cx + wob, cy - h - fh / 2, 4, fh / 2 + 2, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(255,240,180,0.95)";
+    g.beginPath(); g.ellipse(cx + wob, cy - h - fh * 0.3, 2, fh * 0.3 + 1, 0, 0, Math.PI * 2); g.fill();
+    const gr = 14 + 4 * Math.sin(t / 110 + cx + ph);
+    const grad = g.createRadialGradient(cx, cy - h, 0, cx, cy - h, gr);
+    grad.addColorStop(0, "rgba(255,200,100,0.35)");
+    grad.addColorStop(1, "rgba(255,200,100,0)");
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(cx, cy - h, gr, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
 }
 
 // ------------------------------------------------------------- logique
@@ -3082,6 +3136,31 @@ function playerTile() {
 // Marcher vers le NORD dans l'escalier = monter, vers le SUD = descendre.
 // Résout le « ping-pong » : depuis le palier du 1er, marcher vers le sud
 // descend bien au rez-de-chaussée au lieu de rebondir vers le 2e étage.
+// indices sonores : carillon discret près des zones clés (v56)
+const SOUND_ZONES = [
+  { pos: [11, 25], floor: 0 },
+  { pos: [10, 8], floor: 2 },
+  { pos: [17, 14], floor: 0 },
+  { pos: [13, 8], floor: 1 },
+];
+let lastSoundCue = 0;
+function checkSoundCues() {
+  if (game.state !== "play") return;
+  const now = Date.now();
+  if (now - lastSoundCue < 4000) return;
+  const [ptx, pty] = playerTile();
+  const px = ptx * TILE + 16, py = pty * TILE + 16;
+  for (const z of SOUND_ZONES) {
+    if (z.floor !== game.floor) continue;
+    const tx = z.pos[0] * TILE + 16, ty = z.pos[1] * TILE + 16;
+    if (Math.abs(px - tx) < 90 && Math.abs(py - ty) < 90) {
+      lastSoundCue = now;
+      sfxChime();
+      return;
+    }
+  }
+}
+
 function checkStairs() {
   const [tx, ty] = playerTile();
   const onStair = tx === STAIR_UP[0] && (ty === STAIR_UP[1] || ty === STAIR_DOWN[1]);
@@ -3182,6 +3261,20 @@ function interact() {
     startPacIntro();
     return;
   }
+  // mini-jeu Memory de Noël : salle de jeux (étage 2)
+  if (game.floor === 2 && near([15, 9], 2)) {
+    game.state = "memintro"; mem.introT = 0; game.banner = "Une partie de Memory de Noël ?"; return;
+  }
+  // mini-jeu Bataille de neige : cour ou jardin (RDC extérieur)
+  const zone = zoneNameAt(game.floor, stx, sty);
+  if (game.floor === 0 && (zone === "Cour" || zone === "Jardin")) {
+    const spot = zone === "Cour" ? [12, 2] : [14, 25];
+    if (near(spot, 0)) { game.state = "snowintro"; snow.introT = 0; game.banner = "Bataille de boules de neige !"; return; }
+  }
+  // mini-jeu Cuisine de Noël : près de la cuisinière (RDC)
+  if (game.floor === 0 && near([17, 12], 0)) {
+    game.state = "cuisineintro"; cuisine.introT = 0; game.banner = "Préparez la bûche de Noël !"; return;
+  }
   fxPuff(sxp, syp, "180,180,190", 4);
   game.banner = "Rien à fouiller ici.";
 }
@@ -3239,13 +3332,21 @@ function handleKey(code) {
   if (game.state === "platintro" || game.state === "plat" ||
       game.state === "arkintro" || game.state === "ark" ||
       game.state === "invintro" || game.state === "inv" ||
-      game.state === "pacintro" || game.state === "pac") {
+      game.state === "pacintro" || game.state === "pac" ||
+      game.state === "memintro" || game.state === "mem" ||
+      game.state === "snowintro" || game.state === "snow" ||
+      game.state === "cuisineintro" || game.state === "cuisine") {
     if (code === "KeyR") reset();
     if (game.state === "pacintro" && ["Space", "KeyE", "Enter"].includes(code)) {
       initPac(); game.state = "pac"; return;  // passer l'intro du mini-jeu
     }
     if (game.state === "ark" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootArk();
     if (game.state === "inv" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootInv();
+    if (game.state === "snow" && ["Space", "KeyE", "Enter"].includes(code)) snowShoot();
+    if (game.state === "cuisine" && ["Space", "KeyE", "Enter"].includes(code)) cuisineHit();
+    if (game.state === "mem" && code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
+    if (game.state === "snow" && code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
+    if (game.state === "cuisine" && code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
     return;
   }
   if (game.state === "platwin") {
@@ -3266,6 +3367,18 @@ function handleKey(code) {
   if (game.state === "pacwin") {
     if (code === "KeyR") reset();
     else if (["Space", "KeyE", "Enter"].includes(code)) finishPac();
+    return;
+  }
+  if (game.state === "memwin") {
+    if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
+    return;
+  }
+  if (game.state === "snowwin") {
+    if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
+    return;
+  }
+  if (game.state === "cuisinewin") {
+    if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
     return;
   }
   if (game.state === "ark") {
@@ -3356,6 +3469,12 @@ if (typeof canvas.addEventListener === "function") {
     if (game.state === "arkwin") { finishArk(); return; }
     if (game.state === "invwin") { finishInv(); return; }
     if (game.state === "pacwin") { finishPac(); return; }
+    if (game.state === "mem") {
+      const r = canvas.getBoundingClientRect();
+      const k = WIDTH / (r.width || 960);
+      memClick((e.clientX - r.left) * k, (e.clientY - r.top) * k);
+      return;
+    }
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId;
     const r = canvas.getBoundingClientRect();
@@ -3469,6 +3588,7 @@ function sfxSearch() { tone(740, 0.1, { type: "triangle", vol: 0.3 }); tone(1180
 function sfxDoor() { tone(150, 0.22, { type: "sawtooth", vol: 0.2, slide: -55 }); tone(110, 0.18, { type: "sawtooth", vol: 0.15, at: 0.12, slide: -30 }); }
 function sfxChime() { tone(659, 0.16, { type: "sine", vol: 0.5 }); tone(988, 0.22, { type: "sine", vol: 0.44, at: 0.13 }); }
 function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: "square", vol: 0.36, at: i * 0.14 })); }
+function sfxSnow() { noiseHit(0.12, 0.28, 0, 340); }
 // musiques : [note MIDI (0 = silence), durée en temps]
 const NOTE = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const SONGS = {
@@ -4741,6 +4861,21 @@ function drawHud() {
 // Fouiller sous la table reveille Moustache, qui garde l'aquarium ! But :
 // recuperer les 6 poissons sans se faire attraper par le chat.
 // # mur · P depart · C depart du chat · F poisson a recuperer
+
+// ---- Niveau bonus « Memory de Noël » (v56) --------------------------------
+const MEM_CARDS = ["sapin", "cadeau", "bougie", "poisson", "etoile", "bonhomme"];
+const MEM_COLS = 4, MEM_ROWS = 3;
+const MEM_CARD_W = 110, MEM_CARD_H = 130;
+
+// ---- Niveau bonus « Bataille de boules de neige » (v56) --------------------
+const SNOW_TARGETS = 8;
+const SNOW_TIME = 45.0;
+const SNOW_SPAWN = [[8, 2], [14, 2], [20, 3], [10, 3], [17, 1], [24, 2], [12, 4], [21, 4]];
+
+// ---- Niveau bonus « Cuisine de Noël » (v56) --------------------------------
+const CUISINE_STEPS = 12;
+const CUISINE_SPEED = 1.6;
+
 const PACM = [
   "###################",
   "#P.......#.......F#",
@@ -5078,6 +5213,22 @@ function drawWin(t) {
     pacDrawFish(g, 0, 0, t, k, 0);
     g.restore();
   }
+  // bulles qui remontent + neige sur l'écran de victoire (v56)
+  for (let b = 0; b < 8; b++) {
+    const bp = (t / 1200 + b * 0.37) % 1;
+    const bx = WIDTH / 2 + Math.sin(b * 2.3) * 90;
+    const by = cyc + 50 - bp * 100;
+    const br = 2 + bp * 4;
+    g.strokeStyle = "rgba(180,220,250," + (0.7 * (1 - bp)).toFixed(2) + ")";
+    g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.stroke();
+  }
+  for (let b = 0; b < 40; b++) {
+    const bp = (t / 3000 + b * 0.173) % 1;
+    const bx = (b * 137 + Math.floor(t / 50)) % WIDTH;
+    const by = bp * HEIGHT;
+    g.fillStyle = "rgba(255,255,255," + (0.8 * (1 - bp * 0.5)).toFixed(2) + ")";
+    g.beginPath(); g.arc(bx, by, 2, 0, Math.PI * 2); g.fill();
+  }
   // textes festifs
   g.textAlign = "center";
   g.fillStyle = "#fad250";
@@ -5105,6 +5256,12 @@ function draw() {
   if (game.state === "arkintro" || game.state === "ark" || game.state === "arkwin") { drawArk(t); return; }
   if (game.state === "invintro" || game.state === "inv" || game.state === "invwin") { drawInv(t); return; }
   if (game.state === "pacintro" || game.state === "pac" || game.state === "pacwin") { drawPac(t); return; }
+  if (game.state === "memintro" || game.state === "mem") { drawMem(t); return; }
+  if (game.state === "memwin") { drawMemWin(t); return; }
+  if (game.state === "snowintro" || game.state === "snow") { drawSnowGame(t); return; }
+  if (game.state === "snowwin") { drawSnowWin(t); return; }
+  if (game.state === "cuisineintro" || game.state === "cuisine") { drawCuisine(t); return; }
+  if (game.state === "cuisinewin") { drawCuisineWin(t); return; }
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   updateRoom();
   if (!game.room) {
@@ -5135,6 +5292,7 @@ function draw() {
   drawGarlands(ctx, t);
   drawTwinkles(ctx, t);
   drawFireAnim(ctx, t);
+  drawCandles(ctx, t);
   drawSnow(ctx, t);
   drawFish(ctx, t);
 
@@ -5275,6 +5433,27 @@ function loop() {
   } else if (game.state === "pacwin") {
     pac.winT += 1 / 60;
     if (pac.winT > 9.0) finishPac();
+  } else if (game.state === "memintro") {
+    mem.introT += 1 / 60;
+    if (mem.introT > 2.5) { initMem(); game.state = "mem"; }
+  } else if (game.state === "mem") {
+    updateMem(1 / 60);
+  } else if (game.state === "memwin") {
+    mem.winT += 1 / 60;
+  } else if (game.state === "snowintro") {
+    snow.introT += 1 / 60;
+    if (snow.introT > 2.5) { initSnow(); game.state = "snow"; }
+  } else if (game.state === "snow") {
+    updateSnow(1 / 60, pressed);
+  } else if (game.state === "snowwin") {
+    snow.winT += 1 / 60;
+  } else if (game.state === "cuisineintro") {
+    cuisine.introT += 1 / 60;
+    if (cuisine.introT > 2.5) { initCuisine(); game.state = "cuisine"; }
+  } else if (game.state === "cuisine") {
+    updateCuisine(1 / 60);
+  } else if (game.state === "cuisinewin") {
+    cuisine.winT += 1 / 60;
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);
@@ -5284,6 +5463,7 @@ function loop() {
     updateRoom();
     updateCritters(1 / 60);
     updateFx(1 / 60);
+    checkSoundCues();
     // astuce près de l'escalier
     const [tx, ty] = playerTile();
     const onStair = (tx === STAIR_UP[0] && ty === STAIR_UP[1]) || (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1]);
@@ -5310,6 +5490,253 @@ if ("serviceWorker" in navigator) {
 // unique qui contourne aussi le CDN) est verifie au demarrage et a chaque
 // retour sur l'app. Si une version plus recente existe, on affiche une
 // banniere puis on recharge tout seul — sans attendre l'utilisateur.
+
+// ============================================================ mini-jeux v56
+// ---- Memory de Noël ----
+const mem = { cards: [], sel: [], moves: 0, t: 0, lock: 0, introT: 0, winT: 0 };
+function initMem() {
+  const cards = MEM_CARDS.concat(MEM_CARDS);
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  mem.cards = cards.map((c) => ({ type: c, face: false, done: false }));
+  mem.sel = []; mem.moves = 0; mem.t = 0; mem.lock = 0;
+  setMusic("jingle");
+}
+function memCardRect(i) {
+  const col = i % MEM_COLS, row = Math.floor(i / MEM_COLS);
+  const totalW = MEM_COLS * MEM_CARD_W + (MEM_COLS - 1) * 12;
+  const totalH = MEM_ROWS * MEM_CARD_H + (MEM_ROWS - 1) * 12;
+  const x0 = Math.floor((WIDTH - totalW) / 2);
+  const y0 = Math.max(80, Math.floor((MG_BOTTOM - totalH) / 2));
+  return { x: x0 + col * (MEM_CARD_W + 12), y: y0 + row * (MEM_CARD_H + 12), w: MEM_CARD_W, h: MEM_CARD_H };
+}
+function memClick(mx, my) {
+  if (!mem.cards.length || mem.lock > 0) return;
+  for (let i = 0; i < mem.cards.length; i++) {
+    const c = mem.cards[i];
+    if (c.done || c.face) continue;
+    const r = memCardRect(i);
+    if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
+      c.face = true; mem.sel.push(i); sfxBlip();
+      if (mem.sel.length === 2) {
+        const [a, b] = mem.sel; mem.moves++;
+        if (mem.cards[a].type === mem.cards[b].type) {
+          mem.cards[a].done = mem.cards[b].done = true;
+          mem.sel = []; sfxSparkle();
+        } else { mem.lock = 0.8; }
+      }
+      return;
+    }
+  }
+}
+function updateMem(dt) {
+  mem.t += dt;
+  if (mem.lock > 0) {
+    mem.lock -= dt;
+    if (mem.lock <= 0 && mem.sel.length === 2) {
+      for (const i of mem.sel) mem.cards[i].face = false;
+      mem.sel = [];
+    }
+  }
+  if (mem.cards.length && mem.cards.every((c) => c.done)) {
+    game.state = "memwin"; mem.winT = 0; sfxFanfare();
+  }
+}
+function drawMemIcon(g, typ, cx, cy, s) {
+  const sc = 28 * (s || 1);
+  g.save(); g.translate(cx, cy);
+  if (typ === "sapin") {
+    g.fillStyle = "#22783 2".replace(" ", ""); g.fillStyle = "#227832";
+    g.beginPath(); g.moveTo(0, -sc); g.lineTo(-sc / 2, 0); g.lineTo(sc / 2, 0); g.fill();
+    g.beginPath(); g.moveTo(0, -sc / 2); g.lineTo(-sc * 0.7, sc / 2); g.lineTo(sc * 0.7, sc / 2); g.fill();
+    g.fillStyle = "#5a3c1e"; g.fillRect(-4, sc / 2, 8, 6);
+  } else if (typ === "cadeau") {
+    g.fillStyle = "#d23c3c"; g.fillRect(-sc / 2, -sc / 3, sc, sc * 2 / 3);
+    g.fillStyle = "#fad250"; g.fillRect(-3, -sc / 3, 6, sc * 2 / 3); g.fillRect(-sc / 2, -2, sc, 4);
+  } else if (typ === "bougie") {
+    g.fillStyle = "#f5f0dc"; g.fillRect(-5, -2, 10, sc / 2 + 4);
+    g.fillStyle = "#ffc850"; g.beginPath(); g.ellipse(0, -sc / 2 - 2, 4, 6, 0, 0, Math.PI * 2); g.fill();
+  } else if (typ === "poisson") {
+    g.fillStyle = "#e65a3c"; g.beginPath(); g.ellipse(0, 0, sc / 2, sc / 4, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#bc3c28"; g.beginPath(); g.moveTo(-sc / 2, 0); g.lineTo(-sc / 2 - 6, -5); g.lineTo(-sc / 2 - 6, 5); g.fill();
+  } else if (typ === "etoile") {
+    g.fillStyle = "#fad25a"; g.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const r = k % 2 === 0 ? sc / 2 : sc / 4, a = -Math.PI / 2 + k * Math.PI / 5;
+      g[k ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.fill();
+  } else if (typ === "bonhomme") {
+    g.fillStyle = "#fafafa";
+    g.beginPath(); g.arc(0, -sc / 3, sc / 3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, sc / 4, sc / 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#f08c28"; g.beginPath(); g.moveTo(0, -sc / 3); g.lineTo(6, -sc / 3 - 3); g.lineTo(0, -sc / 3 - 6); g.fill();
+  }
+  g.restore();
+}
+function drawMem(t) {
+  const g = ctx;
+  g.fillStyle = "#121828"; g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.fillStyle = "#fad250"; g.font = "28px serif"; g.textAlign = "center";
+  g.fillText("Memory de Noël — retrouvez les 6 paires !", WIDTH / 2, 40);
+  g.fillStyle = "#c8c8dc"; g.font = "18px serif";
+  g.fillText("Coups : " + mem.moves, WIDTH / 2, 68);
+  for (let i = 0; i < mem.cards.length; i++) {
+    const c = mem.cards[i], r = memCardRect(i);
+    if (c.face || c.done) {
+      g.fillStyle = "#f0ebdc"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
+      g.strokeStyle = c.done ? "#b43c3c" : "#5a6ea0"; g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
+      drawMemIcon(g, c.type, r.x + r.w / 2, r.y + r.h / 2, c.done ? 1 : 0.85);
+    } else {
+      g.fillStyle = "#3c508c"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
+      g.strokeStyle = "#648c c8".replace(" ", ""); g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
+      g.fillStyle = "#c8dcff"; g.font = "36px serif";
+      g.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 12);
+    }
+  }
+  g.fillStyle = "#9696aa"; g.font = "14px serif";
+  g.fillText("Cliquez sur les cartes — ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
+}
+function drawMemWin(t) {
+  drawMem(t);
+  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.fillStyle = "#8de08d"; ctx.font = "30px serif"; ctx.textAlign = "center";
+  ctx.fillText("BRAVO ! Toutes les paires trouvées !", WIDTH / 2, HEIGHT / 2 - 20);
+  ctx.fillStyle = "#f0e8d8"; ctx.font = "20px serif";
+  ctx.fillText("En " + mem.moves + " coups — ESC pour continuer", WIDTH / 2, HEIGHT / 2 + 20);
+}
+
+// ---- Bataille de boules de neige ----
+const snow = { targets: [], balls: [], score: 0, time: SNOW_TIME, t: 0, px: WIDTH / 2, py: 0, cd: 0, introT: 0, winT: 0 };
+function initSnow() {
+  snow.targets = [];
+  for (let i = 0; i < SNOW_TARGETS; i++) {
+    const [tx, ty] = SNOW_SPAWN[i % SNOW_SPAWN.length];
+    snow.targets.push({ x: tx * TILE + 16, y: ty * TILE + 16,
+      vx: (Math.random() < 0.5 ? -1 : 1) * (30 + i * 5),
+      vy: (Math.random() < 0.5 ? -1 : 1) * (20 + i * 3), r: 14, hit: false, t: Math.random() * 10 });
+  }
+  snow.balls = []; snow.score = 0; snow.time = SNOW_TIME; snow.t = 0;
+  snow.px = WIDTH / 2; snow.py = MG_BOTTOM - 40; snow.cd = 0;
+  setMusic("rdc");
+}
+function updateSnow(dt, keys) {
+  snow.t += dt; snow.time -= dt; snow.cd -= dt;
+  if (keys["ArrowLeft"] || keys["KeyQ"]) snow.px -= 220 * dt;
+  if (keys["ArrowRight"] || keys["KeyD"]) snow.px += 220 * dt;
+  snow.px = Math.max(20, Math.min(WIDTH - 20, snow.px));
+  for (const tgt of snow.targets) {
+    if (tgt.hit) continue;
+    tgt.t += dt; tgt.x += tgt.vx * dt; tgt.y += tgt.vy * dt;
+    if (tgt.x < 30 || tgt.x > WIDTH - 30) { tgt.vx *= -1; tgt.x = Math.max(30, Math.min(WIDTH - 30, tgt.x)); }
+    if (tgt.y < 80 || tgt.y > MG_BOTTOM - 60) { tgt.vy *= -1; tgt.y = Math.max(80, Math.min(MG_BOTTOM - 60, tgt.y)); }
+  }
+  for (let i = snow.balls.length - 1; i >= 0; i--) {
+    const b = snow.balls[i];
+    b.y -= 320 * dt;
+    for (const tgt of snow.targets) {
+      if (!tgt.hit && Math.hypot(b.x - tgt.x, b.y - tgt.y) < tgt.r + 6) {
+        tgt.hit = true; snow.score++; sfxBoom(); break;
+      }
+    }
+    if (b.y < -10) snow.balls.splice(i, 1);
+  }
+  if (snow.score >= SNOW_TARGETS || snow.time <= 0) {
+    game.state = "snowwin"; snow.winT = 0;
+    if (snow.score >= SNOW_TARGETS) sfxFanfare();
+  }
+}
+function snowShoot() {
+  if (snow.cd > 0) return;
+  snow.cd = 0.35;
+  snow.balls.push({ x: snow.px, y: snow.py - 14 });
+  sfxSnow();
+}
+function drawSnowGame(t) {
+  const g = ctx;
+  g.fillStyle = "#c8dcf5"; g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.fillStyle = "#ffffff";
+  for (let i = 0; i < 60; i++) { g.fillRect((i * 37) % WIDTH, (i * 53) % MG_BOTTOM, 2, 2); }
+  g.fillStyle = "#283c78"; g.font = "28px serif"; g.textAlign = "center";
+  g.fillText("Bataille de boules de neige !", WIDTH / 2, 32);
+  g.font = "18px serif";
+  g.fillText("Cibles : " + snow.score + "/" + SNOW_TARGETS + "   Temps : " + Math.max(0, Math.floor(snow.time)) + "s   ESPACE = lancer", WIDTH / 2, 60);
+  for (const tgt of snow.targets) {
+    if (tgt.hit) continue;
+    const wob = Math.sin(tgt.t * 6) * 3;
+    g.fillStyle = "#fafafa"; g.beginPath(); g.arc(tgt.x, tgt.y + wob, tgt.r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#c8d2e6"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = "#f08c28"; g.beginPath(); g.arc(tgt.x, tgt.y + wob - 4, 3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#1e1e1e";
+    g.beginPath(); g.arc(tgt.x - 4, tgt.y + wob - 2, 2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(tgt.x + 4, tgt.y + wob - 2, 2, 0, Math.PI * 2); g.fill();
+  }
+  g.fillStyle = "#ffffff";
+  for (const b of snow.balls) { g.beginPath(); g.arc(b.x, b.y, 6, 0, Math.PI * 2); g.fill(); }
+  const px = snow.px, py = snow.py;
+  g.fillStyle = "#8a3030"; rr(g, px - 8, py - 6, 16, 18, 4); g.fill();
+  g.fillStyle = "#e8b98a"; g.beginPath(); g.arc(px, py - 12, 7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#2e5a34"; g.beginPath(); g.ellipse(px, py - 20, 9, 4, 0, 0, Math.PI * 2); g.fill();
+}
+function drawSnowWin(t) {
+  drawSnowGame(t);
+  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.font = "30px serif"; ctx.textAlign = "center";
+  ctx.fillStyle = snow.score >= SNOW_TARGETS ? "#8de08d" : "#fad250";
+  ctx.fillText(snow.score >= SNOW_TARGETS ? "BRAVO ! Toutes les cibles touchées !" :
+    "Temps écoulé — " + snow.score + "/" + SNOW_TARGETS + " cibles.", WIDTH / 2, HEIGHT / 2 - 10);
+  ctx.fillStyle = "#f0e8d8"; ctx.font = "20px serif";
+  ctx.fillText("ESC pour continuer", WIDTH / 2, HEIGHT / 2 + 30);
+}
+
+// ---- Cuisine de Noël ----
+const cuisine = { step: 0, pos: 0, speed: CUISINE_SPEED, score: 0, t: 0, flash: 0, introT: 0, winT: 0 };
+function initCuisine() {
+  cuisine.step = 0; cuisine.pos = 0; cuisine.speed = CUISINE_SPEED; cuisine.score = 0; cuisine.t = 0; cuisine.flash = 0;
+  setMusic("plat");
+}
+function updateCuisine(dt) {
+  cuisine.t += dt; cuisine.pos += cuisine.speed * dt;
+  if (cuisine.flash > 0) cuisine.flash -= dt;
+  if (cuisine.pos >= 1) { cuisine.pos = 0; cuisine.step++; if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); } }
+}
+function cuisineHit() {
+  if (cuisine.step >= CUISINE_STEPS) return;
+  const d = Math.abs(cuisine.pos - 0.5);
+  if (d < 0.08) { cuisine.score += 3; cuisine.flash = 0.3; sfxSparkle(); }
+  else if (d < 0.18) { cuisine.score += 1; cuisine.flash = 0.2; sfxBlip(); }
+  else { sfxHurt(); }
+  cuisine.step++; cuisine.pos = 0;
+  if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); }
+}
+function drawCuisine(t) {
+  const g = ctx;
+  g.fillStyle = "#322318"; g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.fillStyle = "#fad250"; g.font = "26px serif"; g.textAlign = "center";
+  g.fillText("Cuisine de Noël — appuyez sur E au bon moment !", WIDTH / 2, 40);
+  const barX = 100, barW = WIDTH - 200, barY = Math.floor(HEIGHT / 2) - 20;
+  g.fillStyle = "#503c32"; rr(g, barX, barY, barW, 40, 8); g.fill();
+  g.fillStyle = cuisine.flash > 0 ? "#8de08d" : "#64b464";
+  g.fillRect(barX + Math.floor(barW * 0.42), barY, Math.floor(barW * 0.16), 40);
+  const ballX = barX + Math.floor(barW * cuisine.pos);
+  g.fillStyle = "#faf0dc"; g.beginPath(); g.arc(ballX, barY + 20, 14, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#c83c3c"; g.beginPath(); g.arc(ballX, barY + 20, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#f0e8d8"; g.font = "18px serif";
+  g.fillText("Étape " + Math.min(cuisine.step + 1, CUISINE_STEPS) + "/" + CUISINE_STEPS + "   Score : " + cuisine.score, WIDTH / 2, barY + 80);
+  g.fillStyle = "#b4aa a0".replace(" ", ""); g.font = "14px serif";
+  g.fillText("E = frapper la pâte au bon moment — ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
+}
+function drawCuisineWin(t) {
+  drawCuisine(t);
+  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.fillStyle = "#8de08d"; ctx.font = "30px serif"; ctx.textAlign = "center";
+  ctx.fillText("Bûche terminée ! Score : " + cuisine.score, WIDTH / 2, HEIGHT / 2 - 10);
+  ctx.fillStyle = "#f0e8d8"; ctx.font = "20px serif";
+  ctx.fillText("ESC pour continuer", WIDTH / 2, HEIGHT / 2 + 30);
+}
+
 let updateCheckedAt = 0;
 function checkUpdate(force) {
   if (!force && Date.now() - updateCheckedAt < 30000) return;
