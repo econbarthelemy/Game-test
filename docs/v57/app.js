@@ -4955,8 +4955,7 @@ const SNOW_TIME = 45.0;
 const SNOW_SPAWN = [[8, 2], [14, 2], [20, 3], [10, 3], [17, 1], [24, 2], [12, 4], [21, 4]];
 
 // ---- Niveau bonus « Cuisine de Noël » (v57) --------------------------------
-const CUISINE_STEPS = 12;
-const CUISINE_SPEED = 1.1;
+// CUISINE_STEPS déclaré plus bas
 
 const PACM = [
   "###################",
@@ -5777,7 +5776,8 @@ function drawSnowWin(t) {
 }
 
 // ---- Cuisine de Noël ----
-const cuisine = { step: 0, pos: 0, speed: CUISINE_SPEED, score: 0, t: 0, flash: 0, introT: 0, winT: 0 };
+const cuisine = { step: 0, pos: 0, speed: 0.35, score: 0, misses: 0, t: 0, flash: 0, lastResult: "", resultT: 0, introT: 0, winT: 0 };
+const CUISINE_SPEED = 0.35;
 const CUISINE_STEPS = 10;
 const cuisine = { step: 0, pos: 0, speed: 0.35, score: 0, misses: 0, t: 0, flash: 0, lastResult: "", resultT: 0, introT: 0, winT: 0 };
 function initCuisine() {
