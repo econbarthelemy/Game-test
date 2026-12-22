@@ -3474,11 +3474,14 @@ function joyDir() {
   if (joy.dy > TH) touchHeld.add("ArrowDown");
 }
 if (typeof canvas.addEventListener === "function") {
-  canvas.addEventListener("pointerdown", (e) => {
+  // iOS: pointerdown peut ne pas suffire, on ajoute click + touchend
+  const tapStart = (e) => {
     initAudio();
     const r = canvas.getBoundingClientRect();
     const k = WIDTH / (r.width || 960);
-    const mx = (e.clientX - r.left) * k, my = (e.clientY - r.top) * k;
+    const cx = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+    const cy = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+    const mx = (cx - r.left) * k, my = (cy - r.top) * k;
     // bouton Exit dans n'importe quel mini-jeu
     if (exitButtonHit(mx, my) && game.state !== "play" && game.state !== "title" &&
         game.state !== "intro" && game.state !== "dialog" && game.state !== "journal" &&
@@ -3494,20 +3497,25 @@ if (typeof canvas.addEventListener === "function") {
     if (game.state === "arkwin") { finishArk(); return; }
     if (game.state === "invwin") { finishInv(); return; }
     if (game.state === "pacwin") { finishPac(); return; }
-    if (game.state === "mem") {
-      memClick(mx, my);
-      return;
-    }
+    if (game.state === "mem") { memClick(mx, my); return; }
     if (game.state === "snow") { snowShoot(); return; }
     if (game.state === "cuisine") { cuisineHit(); return; }
     if (joy.on) return;
-    joy.on = true; joy.id = e.pointerId;
-    joy.k = k;
-    joy.ox = mx;
-    joy.oy = my;
-    joy.dx = 0; joy.dy = 0;
+    joy.on = true; joy.id = e.pointerId || 1;
+    joy.k = k; joy.ox = mx; joy.oy = my; joy.dx = 0; joy.dy = 0;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  };
+  canvas.addEventListener("pointerdown", tapStart);
+  // filets de sécurité iOS : click et touchend
+  canvas.addEventListener("click", (e) => {
+    if (game.state === "title") { initAudio(); startIntro(); }
+    else if (game.state === "intro") { endIntro(); }
   });
+  canvas.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    if (game.state === "title") { initAudio(); startIntro(); }
+    else if (game.state === "intro") { endIntro(); }
+  }, { passive: false });
   canvas.addEventListener("pointermove", (e) => {
     if (!joy.on || e.pointerId !== joy.id) return;
     const r = canvas.getBoundingClientRect();
