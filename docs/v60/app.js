@@ -4884,78 +4884,160 @@ function drawSuspects() {
     // Pauline : assise au piano avec notes qui volent
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      // Pauline au SUD (sous) le piano, piano au NORD (au-dessus d'elle)
-      const px = cx, py = cy - 70;
-      // banc sous Pauline
-      ctx.fillStyle = "#5a3a1e";
-      ctx.fillRect(cx - 20, cy + 6, 40, 8);
-      ctx.fillRect(cx - 18, cy + 14, 5, 12); ctx.fillRect(cx + 13, cy + 14, 5, 12);
-      // piano à queue au-dessus (nord)
+      // ===== PAULINE DEVANT LE PIANO (elle fait face au clavier, côté sud) =====
+      const pianoX = cx, pianoY = cy - 75;
+      // --- piano à queue vu de côté, clavier face à Pauline (sud) ---
+      // corps du piano (forme à queue caractéristique)
       ctx.fillStyle = "#1a0f08";
-      rr(ctx, px - 55, py - 20, 110, 44, 6); ctx.fill();
-      // couvercle ouvert vers le haut
+      ctx.beginPath();
+      ctx.moveTo(pianoX - 70, pianoY - 10);
+      ctx.lineTo(pianoX + 55, pianoY - 10);
+      ctx.quadraticCurveTo(pianoX + 75, pianoY - 5, pianoX + 70, pianoY + 15);
+      ctx.lineTo(pianoX - 70, pianoY + 25);
+      ctx.closePath(); ctx.fill();
+      // couvercle ouvert
       ctx.fillStyle = "#2a1a10";
-      ctx.beginPath(); ctx.moveTo(px - 55, py - 20); ctx.lineTo(px - 40, py - 44); ctx.lineTo(px + 55, py - 44); ctx.lineTo(px + 55, py - 20); ctx.fill();
-      // clavier visible en façade
-      ctx.fillStyle = "#fff";
-      for (let i = 0; i < 12; i++) ctx.fillRect(px - 48 + i * 8, py + 14, 6, 10);
+      ctx.beginPath();
+      ctx.moveTo(pianoX - 70, pianoY - 10);
+      ctx.lineTo(pianoX - 55, pianoY - 32);
+      ctx.lineTo(pianoX + 55, pianoY - 32);
+      ctx.lineTo(pianoX + 55, pianoY - 10);
+      ctx.closePath(); ctx.fill();
+      // pieds du piano
+      ctx.fillStyle = "#0f0804";
+      ctx.fillRect(pianoX - 65, pianoY + 25, 6, 18);
+      ctx.fillRect(pianoX + 60, pianoY + 15, 6, 28);
+      ctx.fillRect(pianoX + 10, pianoY + 25, 6, 18);
+      // clavier bien visible (face sud, blanc + noir)
+      const kbY = pianoY + 12, kbX = pianoX - 45, kbW = 95;
+      ctx.fillStyle = "#f8f8f0"; ctx.fillRect(kbX, kbY, kbW, 12);
       ctx.fillStyle = "#111";
-      for (let i = 0; i < 11; i++) { if (i % 7 !== 2 && i % 7 !== 5) ctx.fillRect(px - 44 + i * 8, py + 14, 4, 6); }
-      // bras de Pauline vers le clavier
-      ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(cx - 10, cy - 6); ctx.lineTo(px - 20, py + 16); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + 10, cy - 6); ctx.lineTo(px + 20, py + 16); ctx.stroke();
+      for (let i = 0; i < 13; i++) {
+        if (i % 7 !== 2 && i % 7 !== 5 && i % 7 !== 6) // pattern touches noires
+          ctx.fillRect(kbX + 3 + i * 7, kbY, 4, 7);
+      }
+      // bord du clavier
+      ctx.fillStyle = "#3a2410"; ctx.fillRect(kbX - 2, kbY - 2, kbW + 4, 3);
+      // --- banc ---
+      ctx.fillStyle = "#5a3a1e";
+      ctx.fillRect(cx - 22, cy + 14, 44, 8);
+      ctx.fillRect(cx - 20, cy + 22, 6, 14); ctx.fillRect(cx + 14, cy + 22, 6, 14);
+      // --- Pauline assise sur le banc, de dos/3-4 face au piano ---
+      // jambes
+      ctx.fillStyle = "#4a2a4a";
+      ctx.fillRect(cx - 12, cy + 8, 8, 14);
+      ctx.fillRect(cx + 4, cy + 8, 8, 14);
+      // corps (robe)
+      ctx.fillStyle = "#8a3a5a";
+      rr(ctx, cx - 14, cy - 14, 28, 26, 8); ctx.fill();
+      // bras tendus vers le clavier (animation de jeu)
+      const handY = kbY + 4 + Math.sin(t * 8) * 2;
+      ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(cx - 10, cy - 8); ctx.lineTo(pianoX - 25, handY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 10, cy - 8); ctx.lineTo(pianoX + 20, handY + Math.sin(t * 8 + 1) * 2); ctx.stroke();
       ctx.lineWidth = 1;
-      // NOTES DE MUSIQUE bien visibles qui sortent du piano vers le haut
-      for (let n = 0; n < 10; n++) {
-        const ph = (t * 0.5 + n * 0.31) % 1;
-        const nx = px - 40 + n * 10 + ph * 40 + Math.sin(n * 2.1 + t * 3) * 15;
-        const ny = py - 50 - ph * 90;
-        ctx.globalAlpha = Math.max(0, 1 - ph * 0.8);
-        ctx.fillStyle = ["#ff4040", "#ffd700", "#4080ff", "#40c040", "#ff80ff"][n % 5];
-        ctx.font = "bold " + (26 + (n % 3) * 8) + "px serif";
-        ctx.fillText(["♪", "♫", "♩", "♬", "♭"][n % 5], nx, ny);
+      // mains sur le clavier
+      ctx.fillStyle = "#e8b98a";
+      ctx.beginPath(); ctx.arc(pianoX - 25, handY, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(pianoX + 20, handY, 4, 0, Math.PI * 2); ctx.fill();
+      // tête de dos (chignon)
+      ctx.fillStyle = "#5a3a1e";
+      ctx.beginPath(); ctx.arc(cx, cy - 20, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy - 28, 6, 0, Math.PI * 2); ctx.fill(); // chignon
+      // --- NOTES DE MUSIQUE animées qui sortent du piano ---
+      for (let n = 0; n < 12; n++) {
+        const ph = (t * 0.45 + n * 0.27) % 1;
+        const nx = pianoX - 30 + Math.sin(n * 1.8) * 25 + ph * (50 + n * 8) + Math.sin(t * 2 + n) * 10;
+        const ny = pianoY - 30 - ph * 110 + Math.cos(n * 2.3 + t) * 12;
+        const sc = 1 + ph * 0.5;
+        ctx.globalAlpha = Math.max(0, 1 - ph);
+        ctx.fillStyle = ["#ff4040", "#ffd700", "#4080ff", "#40c040", "#ff80ff", "#40e0d0"][n % 6];
+        ctx.font = "bold " + Math.round(24 * sc) + "px serif";
+        ctx.fillText(["♪", "♫", "♩", "♬"][n % 4], nx, ny);
         ctx.globalAlpha = 1;
       }
     }
-    // Jean : VRAIMENT assis sur une chaise, échiquier propre devant lui
+    // ===== JEAN ASSIS SUR UNE CHAISE, EN TRAIN DE JOUER AUX ÉCHECS =====
     if (data === SUSPECTS.jean) {
-      // chaise bien dessinée (dossier + assise + pieds)
-      const chX = cx - 30, chY = cy - 20;
+      // --- chaise en bois complète (vue de côté) ---
+      const chX = cx - 35, chY = cy - 25;
+      ctx.fillStyle = "#7a5230";
+      // dossier (2 montants + 2 traverses)
+      ctx.fillRect(chX, chY, 6, 55);
+      ctx.fillRect(chX + 30, chY, 6, 55);
+      ctx.fillRect(chX, chY, 36, 6);
+      ctx.fillRect(chX, chY + 22, 36, 5);
+      // assise
+      rr(ctx, chX - 3, cy + 8, 42, 9, 2); ctx.fill();
+      // 4 pieds
+      ctx.fillRect(chX + 1, cy + 17, 5, 16);
+      ctx.fillRect(chX + 30, cy + 17, 5, 16);
+      ctx.fillRect(chX - 2, cy + 17, 4, 14);
+      ctx.fillRect(chX + 35, cy + 17, 4, 14);
+      // --- table d'échecs devant ---
+      const ts = 10, tx0 = cx + 10, ty0 = cy - 30;
+      // pieds de table
+      ctx.fillStyle = "#5a3a1e";
+      ctx.fillRect(tx0 - 4, ty0 + ts * 8 + 4, 5, 22);
+      ctx.fillRect(tx0 + ts * 8 - 1, ty0 + ts * 8 + 4, 5, 22);
+      // plateau de table
       ctx.fillStyle = "#6a4a28";
-      ctx.fillRect(chX, chY, 8, 50);           // dossier
-      ctx.fillRect(chX, chY, 34, 8);           // haut du dossier
-      ctx.fillRect(chX + 26, chY + 8, 8, 42);  // montant droit
-      rr(ctx, chX - 4, cy + 10, 42, 10, 3); ctx.fill();  // assise
-      ctx.fillRect(chX + 2, cy + 20, 5, 14); ctx.fillRect(chX + 28, cy + 20, 5, 14); // pieds
-      // échiquier 8x8 PROPRE sur une petite table devant
-      const cs = 11, bx0 = cx + 15, by0 = cy - 15;
-      // table
-      ctx.fillStyle = "#5a3a1e"; ctx.fillRect(bx0 - 8, by0 + cs * 8 + 2, cs * 8 + 16, 6);
-      ctx.fillRect(bx0 - 4, by0 + cs * 8 + 8, 5, 16); ctx.fillRect(bx0 + cs * 8 - 1, by0 + cs * 8 + 8, 5, 16);
-      // bordure échiquier
-      ctx.fillStyle = "#3a2410"; ctx.fillRect(bx0 - 3, by0 - 3, cs * 8 + 6, cs * 8 + 6);
-      // cases 8x8 nettes
+      ctx.fillRect(tx0 - 6, ty0 + ts * 8, ts * 8 + 12, 7);
+      // --- ÉCHIQUIER 8x8 bien net ---
+      // cadre bois
+      ctx.fillStyle = "#4a3018";
+      ctx.fillRect(tx0 - 3, ty0 - 3, ts * 8 + 6, ts * 8 + 6);
+      // 64 cases parfaites
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
-          ctx.fillStyle = (r + c) % 2 === 0 ? "#f0d9b5" : "#8a5a30";
-          ctx.fillRect(bx0 + c * cs, by0 + r * cs, cs, cs);
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#f0d9b5" : "#8b5a2b";
+          ctx.fillRect(tx0 + c * ts, ty0 + r * ts, ts, ts);
         }
       }
-      // pièces unicode bien centrées
-      const pieces = [[0,0,"♜"],[7,0,"♜"],[3,0,"♞"],[4,0,"♚"],[0,7,"♖"],[7,7,"♖"],[3,7,"♙"],[4,4,"♕"],[2,2,"♟"],[5,5,"♟"]];
-      ctx.font = "bold 13px serif"; ctx.textAlign = "center";
-      for (const [c, r, p] of pieces) {
-        const isWhite = "♖♘♗♕♔♙".includes(p);
-        ctx.fillStyle = isWhite ? "#f8f8f8" : "#1a1a1a";
-        ctx.strokeStyle = isWhite ? "#888" : "#000"; ctx.lineWidth = 1;
-        ctx.fillText(p, bx0 + c * cs + cs / 2, by0 + r * cs + cs - 2);
-        ctx.strokeText(p, bx0 + c * cs + cs / 2, by0 + r * cs + cs - 2);
+      // coordonnées (a-h, 1-8) pour reconnaitre un vrai échiquier
+      ctx.fillStyle = "#3a2410"; ctx.font = "6px monospace"; ctx.textAlign = "center";
+      const files = "abcdefgh";
+      for (let c = 0; c < 8; c++) {
+        ctx.fillText(files[c], tx0 + c * ts + ts / 2, ty0 - 5);
+        ctx.fillText(String(8 - c), tx0 - 7, ty0 + c * ts + ts - 2);
       }
+      // --- PIÈCES EN POSITION DE DÉBUT (reconnaissable) ---
+      ctx.font = "bold 11px serif";
+      const back = ["♜","♞","♝","♛","♚","♝","♞","♜"];
+      const pawns = ["♟","♟","♟","♟","♟","♟","♟","♟"];
+      const wBack = ["♖","♘","♗","♕","♔","♗","♘","♖"];
+      const wPawns = ["♙","♙","♙","♙","♙","♙","♙","♙"];
+      const drawPieces = (row, arr, isWhite) => {
+        for (let c = 0; c < 8; c++) {
+          ctx.fillStyle = isWhite ? "#fafafa" : "#1a1a1a";
+          ctx.strokeStyle = isWhite ? "#999" : "#000";
+          ctx.lineWidth = 0.5;
+          ctx.fillText(arr[c], tx0 + c * ts + ts / 2, ty0 + row * ts + ts - 1.5);
+          ctx.strokeText(arr[c], tx0 + c * ts + ts / 2, ty0 + row * ts + ts - 1.5);
+        }
+      };
+      drawPieces(0, back, false);    // rangée noire haut
+      drawPieces(1, pawns, false);   // pions noirs
+      drawPieces(6, wPawns, true);   // pions blancs
+      drawPieces(7, wBack, true);    // rangée blanche bas
+      // une pièce déplacée au centre pour montrer une partie en cours
+      ctx.fillStyle = "#1a1a1a"; ctx.strokeStyle = "#000";
+      ctx.fillText("♞", tx0 + 4 * ts + ts / 2, ty0 + 3 * ts + ts - 1.5);
+      ctx.strokeText("♞", tx0 + 4 * ts + ts / 2, ty0 + 3 * ts + ts - 1.5);
+      ctx.fillStyle = "#fafafa"; ctx.strokeStyle = "#999";
+      ctx.fillText("♙", tx0 + 3 * ts + ts / 2, ty0 + 4 * ts + ts - 1.5);
+      ctx.strokeText("♙", tx0 + 3 * ts + ts / 2, ty0 + 4 * ts + ts - 1.5);
       ctx.textAlign = "left"; ctx.lineWidth = 1;
+      // bras de Jean vers l'échiquier
+      ctx.strokeStyle = "#2e4a72"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(cx + 8, cy - 5); ctx.lineTo(tx0 + 3 * ts, ty0 + 4 * ts); ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#d8a878";
+      ctx.beginPath(); ctx.arc(tx0 + 3 * ts, ty0 + 4 * ts, 4, 0, Math.PI * 2); ctx.fill();
     }
   }
 }
+
 
 function drawLabels() {
   // étiquettes des suspects présents DANS la pièce affichée (espace écran)
