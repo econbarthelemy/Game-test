@@ -3259,7 +3259,7 @@ function interact() {
   // mini-jeu Bataille de neige : cour ou jardin (RDC extérieur) — toute la zone
   const zone = zoneNameAt(game.floor, stx, sty);
   if (game.floor === 0 && (zone === "Cour" || zone === "Jardin")) {
-    game.state = "snowintro"; snow.introT = 0; game.banner = "Bataille de boules de neige !"; return;
+    game.state = "snowintro"; if (!snow) snow = { introT: 0 }; snow.introT = 0; game.banner = "Bataille de boules de neige !"; return;
   }
   // mini-jeu Cuisine de Noël : dans la cuisine, sauf près d'un spot de fouille
   if (game.floor === 0 && zone === "Cuisine") {
