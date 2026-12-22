@@ -3261,18 +3261,17 @@ function interact() {
     startPacIntro();
     return;
   }
-  // mini-jeu Memory de Noël : salle de jeux (étage 2)
-  if (game.floor === 2 && near([15, 9], 2)) {
+  // mini-jeu Memory de Noël : salle de jeux (étage 2) — toute la pièce
+  if (game.floor === 2 && zoneNameAt(2, stx, sty) === "Salle de jeux") {
     game.state = "memintro"; mem.introT = 0; game.banner = "Une partie de Memory de Noël ?"; return;
   }
-  // mini-jeu Bataille de neige : cour ou jardin (RDC extérieur)
+  // mini-jeu Bataille de neige : cour ou jardin (RDC extérieur) — toute la zone
   const zone = zoneNameAt(game.floor, stx, sty);
   if (game.floor === 0 && (zone === "Cour" || zone === "Jardin")) {
-    const spot = zone === "Cour" ? [12, 2] : [14, 25];
-    if (near(spot, 0)) { game.state = "snowintro"; snow.introT = 0; game.banner = "Bataille de boules de neige !"; return; }
+    game.state = "snowintro"; snow.introT = 0; game.banner = "Bataille de boules de neige !"; return;
   }
-  // mini-jeu Cuisine de Noël : près de la cuisinière (RDC)
-  if (game.floor === 0 && near([17, 12], 0)) {
+  // mini-jeu Cuisine de Noël : toute la cuisine (RDC)
+  if (game.floor === 0 && zone === "Cuisine") {
     game.state = "cuisineintro"; cuisine.introT = 0; game.banner = "Préparez la bûche de Noël !"; return;
   }
   fxPuff(sxp, syp, "180,180,190", 4);
@@ -3336,6 +3335,7 @@ function handleKey(code) {
       game.state === "memintro" || game.state === "mem" ||
       game.state === "snowintro" || game.state === "snow" ||
       game.state === "cuisineintro" || game.state === "cuisine") {
+    if (code === "Escape") { game.state = "play"; setMusicFloor(game.floor); game.banner = "Mini-jeu quitté."; return; }
     if (code === "KeyR") reset();
     if (game.state === "pacintro" && ["Space", "KeyE", "Enter"].includes(code)) {
       initPac(); game.state = "pac"; return;  // passer l'intro du mini-jeu
@@ -4096,7 +4096,7 @@ function initArk() {
   setMusic("ark");
 }
 function stickArkBall() {
-  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 60 - 10, vx: 0, vy: 0, stuck: 90 }];
+  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 30 - 10, vx: 0, vy: 0, stuck: 90 }];
 }
 function shootArk() {
   const st = ark.balls.find(b => b.stuck > 0);
@@ -4107,7 +4107,7 @@ function shootArk() {
   }
   if (ark.pad.gun > 0 && ark.pad.cool <= 0) {
     ark.pad.cool = 16;
-    const py = MG_BOTTOM - 60 - 16;
+    const py = MG_BOTTOM - 30 - 16;
     if (ark.pad.gun === 1) ark.bullets.push({ x: ark.pad.x, y: py });
     else {
       ark.bullets.push({ x: ark.pad.x - 14, y: py });
@@ -4131,7 +4131,7 @@ function explode(cx, cy, multiball) {
     const by = ARK.TOP + cy * (ARK.BH + 4) + ARK.BH / 2;
     for (const s of [-1, 1]) {
       if (ark.balls.length >= 6) break;
-      ark.balls.push({ x: bx, y: by, vx: s * 3, vy: -4.2, stuck: 0 });
+      ark.balls.push({ x: bx, y: by, vx: s * 4.2, vy: -6.5, stuck: 0 });
     }
   }
   const q = [[cx, cy]];
@@ -4157,7 +4157,7 @@ function explode(cx, cy, multiball) {
 }
 function updateArk() {
   if (game.state !== "ark") return;
-  const pad = ark.pad, R = 7;
+  const pad = ark.pad, R = 9;
   // raquette-tra\u00eeneau (double si bonus actif)
   if (ark.pad2T > 0) { ark.pad2T--; pad.w = 200; } else pad.w = 120;
   if (pad.cool > 0) pad.cool--;
@@ -4166,9 +4166,9 @@ function updateArk() {
   // balles
   for (const b of ark.balls.slice()) {
     if (b.stuck > 0) {
-      b.x = pad.x; b.y = MG_BOTTOM - 60 - 10;
+      b.x = pad.x; b.y = MG_BOTTOM - 30 - 10;
       b.stuck--;
-      if (b.stuck === 0) { b.vx = 2.4; b.vy = -5.0; }
+      if (b.stuck === 0) { b.vx = 3.2; b.vy = -7.2; }
       continue;
     }
     b.x += b.vx; b.y += b.vy;
@@ -4176,11 +4176,11 @@ function updateArk() {
     if (b.x > WIDTH - 8 - R) { b.x = WIDTH - 8 - R; b.vx = -Math.abs(b.vx); }
     if (b.y < 70 + R) { b.y = 70 + R; b.vy = Math.abs(b.vy); }
     // rebond raquette : l'angle depend du point d'impact
-    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 60 && b.y + R <= MG_BOTTOM - 60 + 16 &&
+    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 30 && b.y + R <= MG_BOTTOM - 30 + 16 &&
         Math.abs(b.x - pad.x) <= pad.w / 2 + R) {
       const a = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w / 2))) * Math.PI / 3;
-      b.vx = 5.5 * Math.sin(a); b.vy = -5.5 * Math.cos(a);
-      b.y = MG_BOTTOM - 60 - R;
+      b.vx = 7.5 * Math.sin(a); b.vy = -7.5 * Math.cos(a);
+      b.y = MG_BOTTOM - 30 - R;
     }
     // briques : penetration minimale (AABB)
     for (const br of ark.bricks) {
@@ -4210,7 +4210,7 @@ function updateArk() {
   for (const d of ark.drops.slice()) {
     d.y += 2.4;
     if (d.y > MG_BOTTOM + 20) { ark.drops.splice(ark.drops.indexOf(d), 1); continue; }
-    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 60)) < 18) {
+    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 30)) < 18) {
       if (d.bonus === "canon") pad.gun = Math.max(pad.gun, 1);
       else if (d.bonus === "canon2") pad.gun = 2;
       else if (d.bonus === "pad2") ark.pad2T = 1500;
@@ -4335,7 +4335,7 @@ function drawArk(t) {
     }
   }
   // raquette-tra\u00eeneau + canon(s)
-  const pad = ark.pad, pyPad = MG_BOTTOM - 60;
+  const pad = ark.pad, pyPad = MG_BOTTOM - 30;
   g.fillStyle = "#b03028";
   g.fillRect(pad.x - pad.w / 2, pyPad, pad.w, 14);
   g.fillStyle = "#fad250";
@@ -4350,12 +4350,12 @@ function drawArk(t) {
   }
   // boules de No\u00ebl (la bille)
   for (const b of ark.balls) {
-    const gr = g.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 7);
+    const gr = g.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 9);
     gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#b9c4d6");
     g.fillStyle = gr;
-    g.beginPath(); g.arc(b.x, b.y, 7, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(b.x, b.y, 9, 0, Math.PI * 2); g.fill();
     g.strokeStyle = "#c0392b"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(b.x - 6, b.y + 1); g.lineTo(b.x + 6, b.y + 1); g.stroke();
+    g.beginPath(); g.moveTo(b.x - 8, b.y + 1); g.lineTo(b.x + 8, b.y + 1); g.stroke();
     g.lineWidth = 1;
   }
   // tirs + cadeaux qui tombent
@@ -4838,10 +4838,15 @@ function drawHud() {
   ctx.font = "13px ui-monospace, Menlo, monospace";
   ctx.textAlign = "left";
   ctx.fillStyle = "#d8c9a0";
-  ctx.fillText(`${FLOOR_NAMES[game.floor]} · ${zoneAt()}`, 10, 18);
+  const zn = zoneAt();
+  ctx.fillText(`${FLOOR_NAMES[game.floor]} · ${zn}`, 10, 18);
   ctx.font = "11px ui-monospace, Menlo, monospace";
   ctx.fillStyle = "#9a94a8";
-  ctx.fillText("E fouiller · B balai · J journal", 10, 36);
+  let hint = "E fouiller · B balai · J journal";
+  if (game.floor === 2 && zn === "Salle de jeux") hint += "  🎴 E = Memory";
+  else if (game.floor === 0 && (zn === "Cour" || zn === "Jardin")) hint += "  ☃️ E = Bataille de neige";
+  else if (game.floor === 0 && zn === "Cuisine") hint += "  🎂 E = Cuisine";
+  ctx.fillText(hint, 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
   ctx.fillText(VERSION, VIEW_W - 10, 14);
@@ -5631,7 +5636,7 @@ function updateSnow(dt, keys) {
     if (tgt.hit) continue;
     tgt.t += dt; tgt.x += tgt.vx * dt; tgt.y += tgt.vy * dt;
     if (tgt.x < 30 || tgt.x > WIDTH - 30) { tgt.vx *= -1; tgt.x = Math.max(30, Math.min(WIDTH - 30, tgt.x)); }
-    if (tgt.y < 80 || tgt.y > MG_BOTTOM - 60) { tgt.vy *= -1; tgt.y = Math.max(80, Math.min(MG_BOTTOM - 60, tgt.y)); }
+    if (tgt.y < 80 || tgt.y > MG_BOTTOM - 30) { tgt.vy *= -1; tgt.y = Math.max(80, Math.min(MG_BOTTOM - 30, tgt.y)); }
   }
   for (let i = snow.balls.length - 1; i >= 0; i--) {
     const b = snow.balls[i];

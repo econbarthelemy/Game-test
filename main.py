@@ -2788,21 +2788,21 @@ class Game:
                 # Moustache garde l'aquarium : mini-jeu pacman sous la table !
                 self.start_pac_intro()
                 return
-        # mini-jeu Memory de Noël : salle de jeux (étage 2)
-        if self.floor == 2 and self.near((15, 9), 2):
+        # mini-jeu Memory de Noël : salle de jeux (étage 2) — toute la pièce
+        if self.floor == 2 and self.zone_at() == "Salle de jeux":
             self.state = "memintro"
             self.mem_intro_t = 0.0
             self.banner = "Une partie de Memory de Noël ?"
             return
-        # mini-jeu Bataille de neige : cour ou jardin (RDC extérieur)
+        # mini-jeu Bataille de neige : cour ou jardin (RDC extérieur) — toute la zone
         zone = self.zone_at()
-        if self.floor == 0 and zone in ("Cour", "Jardin") and self.near((12, 2) if zone == "Cour" else (14, 25), 0):
+        if self.floor == 0 and zone in ("Cour", "Jardin"):
             self.state = "snowintro"
             self.snow_intro_t = 0.0
             self.banner = "Bataille de boules de neige !"
             return
-        # mini-jeu Cuisine de Noël : près de la cuisinière (RDC)
-        if self.floor == 0 and self.near((17, 12), 0):
+        # mini-jeu Cuisine de Noël : près de la cuisinière (RDC) — toute la cuisine
+        if self.floor == 0 and zone == "Cuisine":
             self.state = "cuisineintro"
             self.cuisine_intro_t = 0.0
             self.banner = "Préparez la bûche de Noël !"
@@ -3333,20 +3333,20 @@ class Game:
         self.set_music("ark")
 
     def stick_ark_ball(self):
-        self.ark["balls"] = [{"x": self.ark["pad"]["x"], "y": MG_BOTTOM - 60 - 10,
+        self.ark["balls"] = [{"x": self.ark["pad"]["x"], "y": MG_BOTTOM - 30 - 10,
                               "vx": 0.0, "vy": 0.0, "stuck": 90}]
 
     def shoot_ark(self):
         for b in self.ark["balls"]:
             if b["stuck"] > 0:
                 b["stuck"] = 0
-                b["vx"], b["vy"] = 2.4, -5.0
+                b["vx"], b["vy"] = 3.2, -7.2
                 self.sfx("laser")
                 return
         pad = self.ark["pad"]
         if pad["gun"] > 0 and pad["cool"] <= 0:
             pad["cool"] = 16
-            py = MG_BOTTOM - 60 - 16
+            py = MG_BOTTOM - 30 - 16
             if pad["gun"] == 1:
                 self.ark["bullets"].append({"x": pad["x"], "y": py})
             else:
@@ -3790,7 +3790,7 @@ class Game:
             return
         ark = self.ark
         pad = ark["pad"]
-        R = 7
+        R = 9
         if ark["pad2t"] > 0:
             ark["pad2t"] -= 1
             pad["w"] = 200
@@ -3807,10 +3807,10 @@ class Game:
         # balles
         for b in list(ark["balls"]):
             if b["stuck"] > 0:
-                b["x"], b["y"] = pad["x"], MG_BOTTOM - 60 - 10
+                b["x"], b["y"] = pad["x"], MG_BOTTOM - 30 - 10
                 b["stuck"] -= 1
                 if b["stuck"] == 0:
-                    b["vx"], b["vy"] = 2.4, -5.0
+                    b["vx"], b["vy"] = 3.2, -7.2
                 continue
             b["x"] += b["vx"]
             b["y"] += b["vy"]
@@ -3824,12 +3824,12 @@ class Game:
                 b["y"] = 70 + R
                 b["vy"] = abs(b["vy"])
             # rebond raquette : l'angle depend du point d'impact
-            if (b["vy"] > 0 and MG_BOTTOM - 60 <= b["y"] + R <= MG_BOTTOM - 60 + 16
+            if (b["vy"] > 0 and MG_BOTTOM - 30 <= b["y"] + R <= MG_BOTTOM - 30 + 16
                     and abs(b["x"] - pad["x"]) <= pad["w"] / 2 + R):
                 a = max(-1.0, min(1.0, (b["x"] - pad["x"]) / (pad["w"] / 2))) * math.pi / 3
-                b["vx"] = 5.5 * math.sin(a)
-                b["vy"] = -5.5 * math.cos(a)
-                b["y"] = MG_BOTTOM - 60 - R
+                b["vx"] = 7.5 * math.sin(a)
+                b["vy"] = -7.5 * math.cos(a)
+                b["y"] = MG_BOTTOM - 30 - R
             # briques : penetration minimale (AABB)
             for br in list(ark["bricks"]):
                 if (b["x"] + R <= br["x"] or b["x"] - R >= br["x"] + br["w"]
@@ -3866,7 +3866,7 @@ class Game:
                 ark["drops"].remove(d)
                 continue
             if (abs(d["x"] - pad["x"]) < pad["w"] / 2 + 10
-                    and abs(d["y"] - (MG_BOTTOM - 60)) < 18):
+                    and abs(d["y"] - (MG_BOTTOM - 30)) < 18):
                 if d["bonus"] == "canon":
                     pad["gun"] = max(pad["gun"], 1)
                 elif d["bonus"] == "canon2":
@@ -3996,7 +3996,7 @@ class Game:
                     (x + w / 2, y + h - 5), (x + w / 2 - 4.5, y + h / 2)])
         # raquette-traeneau + canon(s)
         pad = self.ark["pad"]
-        py = MG_BOTTOM - 60
+        py = MG_BOTTOM - 30
         px, pw = int(pad["x"]), int(pad["w"])
         pygame.draw.rect(scr, (176, 48, 40), (px - pw // 2, py, pw, 14))
         pygame.draw.rect(scr, (250, 210, 80), (px - pw // 2, py, pw, 3))
@@ -4011,8 +4011,8 @@ class Game:
         # boules de Noel (la bille)
         for b in self.ark["balls"]:
             bx, by = int(b["x"]), int(b["y"])
-            pygame.draw.circle(scr, (185, 196, 214), (bx, by), 7)
-            pygame.draw.circle(scr, (255, 255, 255), (bx - 2, by - 2), 3)
+            pygame.draw.circle(scr, (185, 196, 214), (bx, by), 9)
+            pygame.draw.circle(scr, (255, 255, 255), (bx - 2, by - 2), 4)
             pygame.draw.line(scr, (192, 57, 43), (bx - 6, by + 1), (bx + 6, by + 1), 2)
         # tirs + cadeaux qui tombent
         for bl in self.ark["bullets"]:
@@ -4834,9 +4834,15 @@ class Game:
         surf.blit(self.font.render(
             f"{FLOOR_NAMES[self.floor]} · {self.zone_at()}", True,
             (240, 225, 190)), (12, 8))
-        surf.blit(self.font_small.render(
-            "E fouiller  B balai  J journal  M carte", True,
-            (170, 160, 150)), (12, 28))
+        hint = "E fouiller  B balai  J journal  M carte"
+        zone = self.zone_at()
+        if self.floor == 2 and zone == "Salle de jeux":
+            hint += "  🎴 E = Memory"
+        elif self.floor == 0 and zone in ("Cour", "Jardin"):
+            hint += "  ☃️ E = Bataille de neige"
+        elif self.floor == 0 and zone == "Cuisine":
+            hint += "  🎂 E = Cuisine de Noël"
+        surf.blit(self.font_small.render(hint, True, (170, 160, 150)), (12, 28))
         ct = self.font_small.render(
             f"Indices {len(CLUES) - len(self.clues_left)}/{len(CLUES)} · "
             f"Témoins {len(self.heard)}/{len(SUSPECTS)} · "
@@ -4901,6 +4907,11 @@ class Game:
                           "invintro", "inv", "pacintro", "pac",
                           "memintro", "mem", "snowintro", "snow",
                           "cuisineintro", "cuisine"):
+            if k == pygame.K_ESCAPE:
+                self.state = "play"
+                self.set_music_floor(self.floor)
+                self.banner = "Mini-jeu quitté."
+                return
             if k == pygame.K_r:
                 self.reset()
             if self.state == "pacintro" and k in (pygame.K_SPACE, pygame.K_e,
@@ -4929,24 +4940,32 @@ class Game:
         if self.state == "platwin":
             if k == pygame.K_r:
                 self.reset()
+            elif k == pygame.K_ESCAPE:
+                self.finish_plat()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_plat()
             return
         if self.state == "arkwin":
             if k == pygame.K_r:
                 self.reset()
+            elif k == pygame.K_ESCAPE:
+                self.finish_ark()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_ark()
             return
         if self.state == "invwin":
             if k == pygame.K_r:
                 self.reset()
+            elif k == pygame.K_ESCAPE:
+                self.finish_inv()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_inv()
             return
         if self.state == "pacwin":
             if k == pygame.K_r:
                 self.reset()
+            elif k == pygame.K_ESCAPE:
+                self.finish_pac()
             elif k in (pygame.K_SPACE, pygame.K_e, pygame.K_RETURN):
                 self.finish_pac()
             return
