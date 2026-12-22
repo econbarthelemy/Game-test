@@ -2692,6 +2692,8 @@ try { if (typeof localStorage !== "undefined" && localStorage.getItem("noel-mute
 function startIntro() {
   const bp = document.getElementById("btnPlay");
   if (bp) bp.style.display = "none";
+  const touch = document.getElementById("touch");
+  if (touch) touch.style.display = "block";
   game.state = "intro";
   game.introT = 0;
   initAudio();
@@ -2701,6 +2703,8 @@ function startIntro() {
 function endIntro() {
   const bp = document.getElementById("btnPlay");
   if (bp) bp.style.display = "none";
+  const touch = document.getElementById("touch");
+  if (touch) touch.style.display = "block";
   game.state = "play";
   game.introT = 0;
   setMusicFloor(game.floor);
@@ -3448,6 +3452,9 @@ window.addEventListener("touchend", () => initAudio(), { passive: true });
 
 // Bouton HTML JOUER (garanti cliquable sur iOS) — visible uniquement à l'écran titre
 const btnPlay = document.getElementById("btnPlay");
+// Cacher les contrôles tactiles sur l'écran titre : seul JOUER est visible
+const touchCtl = document.getElementById("touch");
+if (touchCtl && game.state === "title") touchCtl.style.display = "none";
 if (btnPlay) {
   const playTap = (e) => {
     e.preventDefault(); e.stopPropagation();
