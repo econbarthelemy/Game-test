@@ -3158,6 +3158,7 @@ const SOUND_ZONES = [
   { pos: [10, 8], floor: 2 },
   { pos: [17, 14], floor: 0 },
   { pos: [13, 8], floor: 1 },
+  { pos: [15, 13], floor: 0, piano: true },  // piano de Pauline
 ];
 let lastSoundCue = 0;
 function checkSoundCues() {
@@ -3171,7 +3172,7 @@ function checkSoundCues() {
     const tx = z.pos[0] * TILE + 16, ty = z.pos[1] * TILE + 16;
     if (Math.abs(px - tx) < 90 && Math.abs(py - ty) < 90) {
       lastSoundCue = now;
-      sfxChime();
+      if (z.piano) { sfxPiano(); } else { sfxChime(); }
       return;
     }
   }
@@ -3518,6 +3519,9 @@ if (typeof canvas.addEventListener === "function") {
     if (game.state === "mem") { memClick(mx, my); return; }
     if (game.state === "snow") { snowShoot(); return; }
     if (game.state === "cuisine") { cuisineHit(); return; }
+    if (game.state === "ark") { shootArk(); return; }
+    if (game.state === "inv") { shootInv(); return; }
+    if (game.state === "plat") { /* le saut se gère via touchHeld */ }
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId || 1;
     joy.k = k; joy.ox = mx; joy.oy = my; joy.dx = 0; joy.dy = 0;
@@ -3637,6 +3641,7 @@ function sfxStairs() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.12, { ty
 function sfxSearch() { tone(740, 0.1, { type: "triangle", vol: 0.3 }); tone(1180, 0.12, { type: "triangle", vol: 0.22, at: 0.07 }); }
 function sfxDoor() { tone(150, 0.22, { type: "sawtooth", vol: 0.2, slide: -55 }); tone(110, 0.18, { type: "sawtooth", vol: 0.15, at: 0.12, slide: -30 }); }
 function sfxChime() { tone(659, 0.16, { type: "sine", vol: 0.5 }); tone(988, 0.22, { type: "sine", vol: 0.44, at: 0.13 }); }
+function sfxPiano() { [523, 659, 784, 880, 784, 659].forEach((f, i) => tone(f, 0.35, { type: "triangle", vol: 0.4, at: i * 0.12 })); }
 function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: "square", vol: 0.36, at: i * 0.14 })); }
 function sfxSnow() { noiseHit(0.12, 0.28, 0, 340); }
 // musiques : [note MIDI (0 = silence), durée en temps]
@@ -4336,29 +4341,54 @@ function drawArk(t) {
     g.textAlign = "left";
     return;
   }
-  // fond de nuit + etoiles + neige + guirlande festonnee
+  // fond GALAXIE : nébuleuses défilantes + étoiles scintillantes + voie lactée
   const sky = g.createLinearGradient(0, 0, 0, HEIGHT);
-  sky.addColorStop(0, "#0a0e2a"); sky.addColorStop(1, "#1c2a3e");
+  sky.addColorStop(0, "#050510"); sky.addColorStop(0.5, "#0d0a2e"); sky.addColorStop(1, "#1a0f3a");
   g.fillStyle = sky; g.fillRect(0, 0, WIDTH, HEIGHT);
-  for (let i = 0; i < 60; i++) {
+  // nébuleuses colorées qui défilent lentement
+  const nebs = [["rgba(120,60,180,0.25)", 0.3], ["rgba(40,120,200,0.22)", 0.55], ["rgba(200,60,140,0.18)", 0.8]];
+  for (const [col, spd] of nebs) {
+    for (let i = 0; i < 3; i++) {
+      const nx = ((t * 12 * spd + i * 400) % (WIDTH + 400)) - 200;
+      const ny = HEIGHT * (0.2 + i * 0.25) + Math.sin(t / 2000 + i * 2) * 40;
+      const nr = 180 + i * 60;
+      const grad = g.createRadialGradient(nx, ny, 0, nx, ny, nr);
+      grad.addColorStop(0, col); grad.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(nx, ny, nr, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // voie lactée diagonale
+  g.save();
+  g.translate(WIDTH / 2, HEIGHT / 2); g.rotate(-0.4); g.translate(-WIDTH / 2, -HEIGHT / 2);
+  const mw = g.createLinearGradient(0, HEIGHT * 0.3, 0, HEIGHT * 0.7);
+  mw.addColorStop(0, "rgba(200,200,255,0)");
+  mw.addColorStop(0.5, "rgba(200,200,255,0.12)");
+  mw.addColorStop(1, "rgba(200,200,255,0)");
+  g.fillStyle = mw; g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.restore();
+  // étoiles scintillantes (2 couches, la lointain défile lentement)
+  for (let i = 0; i < 120; i++) {
     const sx = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH;
-    const sy = (Math.sin(i * 23.7) * 0.5 + 0.5) * 60;
-    g.fillStyle = "rgba(255,255,240," + (0.3 + 0.5 * Math.abs(Math.sin(t / 700 + i))) + ")";
-    g.fillRect(sx, sy, 2, 2);
+    const sy = ((Math.sin(i * 23.7) * 0.5 + 0.5) * HEIGHT + t * (0.5 + (i % 5) * 0.3)) % HEIGHT;
+    const tw = 0.3 + 0.7 * Math.abs(Math.sin(t / 500 + i * 1.3));
+    g.fillStyle = "rgba(255,255,255," + (tw * (i % 3 === 0 ? 1 : 0.6)).toFixed(2) + ")";
+    const ss = i % 4 === 0 ? 3 : 2;
+    g.fillRect(sx, sy, ss, ss);
   }
-  for (const f of ark.flakes) {
-    f[1] = (f[1] + f[2]) % HEIGHT; f[3] += 0.03;
-    g.fillStyle = "rgba(240,246,255,0.8)";
-    g.beginPath(); g.arc(f[0] + Math.sin(f[3]) * 8, f[1], 1.6 + f[2] * 0.6, 0, Math.PI * 2); g.fill();
-  }
-  const fest = ["#e65a5a", "#3aa050", "#fad250"];
-  g.strokeStyle = "rgba(120,200,140,0.8)"; g.lineWidth = 2;
-  g.beginPath();
-  for (let x = 0; x <= WIDTH; x += 8) g.lineTo(x, 58 + Math.sin(x / 90) * 10);
-  g.stroke(); g.lineWidth = 1;
-  for (let x = 12, i = 0; x < WIDTH; x += 46, i++) {
-    g.fillStyle = fest[i % 3];
-    g.beginPath(); g.arc(x, 58 + Math.sin(x / 90) * 10 + 9, 4.5, 0, Math.PI * 2); g.fill();
+  // grosses étoiles avec croix de diffraction
+  for (let i = 0; i < 8; i++) {
+    const sx = (Math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH;
+    const sy = ((Math.sin(i * 37.3) * 0.5 + 0.5) * HEIGHT + t * 2) % HEIGHT;
+    const tw = 0.5 + 0.5 * Math.sin(t / 400 + i * 2);
+    g.strokeStyle = "rgba(255,255,255," + (0.4 * tw).toFixed(2) + ")";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(sx - 8, sy); g.lineTo(sx + 8, sy);
+    g.moveTo(sx, sy - 8); g.lineTo(sx, sy + 8);
+    g.stroke();
+    g.fillStyle = "rgba(255,255,255," + (0.8 * tw).toFixed(2) + ")";
+    g.fillRect(sx - 1.5, sy - 1.5, 3, 3);
   }
   // briques-colis (normales, cadeaux, explosives etoilees)
   for (const br of ark.bricks) {
@@ -4856,22 +4886,31 @@ function drawSuspects() {
     // Pauline : assise au piano avec notes qui volent
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      // piano à droite de Pauline
-      const px = cx + 50, py = cy - 10;
-      ctx.fillStyle = "#2a1a10"; rr(ctx, px, py - 30, 70, 50, 4); ctx.fill();
+      // piano à DROITE (est) de Pauline, elle est donc derrière = à l'OUEST (gauche)
+      const px = cx + 60, py = cy - 10;
+      // banc de piano
+      ctx.fillStyle = "#4a3018"; rr(ctx, cx - 14, cy + 8, 28, 8, 3); ctx.fill();
+      ctx.fillRect(cx - 12, cy + 16, 4, 10); ctx.fillRect(cx + 8, cy + 16, 4, 10);
+      // piano à queue
+      ctx.fillStyle = "#1a0f08"; rr(ctx, px, py - 34, 90, 54, 6); ctx.fill();
+      ctx.fillStyle = "#2a1a10"; rr(ctx, px + 4, py - 30, 82, 20, 3); ctx.fill();
+      // clavier
       ctx.fillStyle = "#fff";
-      for (let i = 0; i < 7; i++) ctx.fillRect(px + 6 + i * 9, py - 28, 6, 30);
+      for (let i = 0; i < 10; i++) ctx.fillRect(px + 6 + i * 8, py - 28, 6, 24);
       ctx.fillStyle = "#111";
-      for (let i = 0; i < 6; i++) { if (i % 5 !== 2 && i % 5 !== 3) ctx.fillRect(px + 11 + i * 9, py - 28, 5, 18); }
-      // notes de musique qui sortent de partout
-      for (let n = 0; n < 8; n++) {
-        const ph = (t * 0.8 + n * 0.37) % 1;
-        const nx = px + 20 + Math.sin(n * 2.3 + t) * 30 + ph * 60;
-        const ny = py - 40 - ph * 80 + Math.cos(n * 1.7) * 15;
-        ctx.globalAlpha = 1 - ph * 0.7;
-        ctx.fillStyle = n % 2 ? "#e65a5a" : "#fad250";
-        ctx.font = "bold " + (18 + (n % 3) * 6) + "px serif";
-        ctx.fillText(n % 3 === 0 ? "♪" : n % 3 === 1 ? "♫" : "♩", nx, ny);
+      for (let i = 0; i < 9; i++) { if (i % 7 !== 2 && i % 7 !== 5) ctx.fillRect(px + 10 + i * 8, py - 28, 4, 14); }
+      // couvercle ouvert du piano
+      ctx.fillStyle = "#241408";
+      ctx.beginPath(); ctx.moveTo(px, py - 34); ctx.lineTo(px + 90, py - 50); ctx.lineTo(px + 90, py - 40); ctx.lineTo(px, py - 28); ctx.fill();
+      // notes de musique qui sortent du piano (vers le haut/droite)
+      for (let n = 0; n < 12; n++) {
+        const ph = (t * 0.6 + n * 0.27) % 1;
+        const nx = px + 30 + ph * 100 + Math.sin(n * 2.3 + t * 2) * 20;
+        const ny = py - 40 - ph * 120 + Math.cos(n * 1.7 + t) * 20;
+        ctx.globalAlpha = Math.max(0, 1 - ph);
+        ctx.fillStyle = ["#e65a5a", "#fad250", "#6ea0fa", "#78dc78"][n % 4];
+        ctx.font = "bold " + (20 + (n % 3) * 8) + "px serif";
+        ctx.fillText(["♪", "♫", "♩", "♬"][n % 4], nx, ny);
         ctx.globalAlpha = 1;
       }
     }
