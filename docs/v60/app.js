@@ -4150,7 +4150,7 @@ function initArk() {
   setMusic("ark");
 }
 function stickArkBall() {
-  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 8 - 10, vx: 0, vy: 0, stuck: 90 }];
+  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 90 - 10, vx: 0, vy: 0, stuck: 90 }];
 }
 function shootArk() {
   const st = ark.balls.find(b => b.stuck > 0);
@@ -4161,7 +4161,7 @@ function shootArk() {
   }
   if (ark.pad.gun > 0 && ark.pad.cool <= 0) {
     ark.pad.cool = 16;
-    const py = MG_BOTTOM - 8 - 16;
+    const py = MG_BOTTOM - 90 - 16;
     if (ark.pad.gun === 1) ark.bullets.push({ x: ark.pad.x, y: py });
     else {
       ark.bullets.push({ x: ark.pad.x - 14, y: py });
@@ -4220,7 +4220,7 @@ function updateArk() {
   // balles
   for (const b of ark.balls.slice()) {
     if (b.stuck > 0) {
-      b.x = pad.x; b.y = MG_BOTTOM - 8 - 10;
+      b.x = pad.x; b.y = MG_BOTTOM - 90 - 10;
       b.stuck--;
       if (b.stuck === 0) { b.vx = 3.2; b.vy = -7.2; }
       continue;
@@ -4230,11 +4230,11 @@ function updateArk() {
     if (b.x > WIDTH - 8 - R) { b.x = WIDTH - 8 - R; b.vx = -Math.abs(b.vx); }
     if (b.y < 70 + R) { b.y = 70 + R; b.vy = Math.abs(b.vy); }
     // rebond raquette : l'angle depend du point d'impact
-    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 8 && b.y + R <= MG_BOTTOM - 8 + 16 &&
+    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 90 && b.y + R <= MG_BOTTOM - 90 + 16 &&
         Math.abs(b.x - pad.x) <= pad.w / 2 + R) {
       const a = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w / 2))) * Math.PI / 3;
       b.vx = 7.5 * Math.sin(a); b.vy = -7.5 * Math.cos(a);
-      b.y = MG_BOTTOM - 8 - R;
+      b.y = MG_BOTTOM - 90 - R;
     }
     // briques : penetration minimale (AABB)
     for (const br of ark.bricks) {
@@ -4264,7 +4264,7 @@ function updateArk() {
   for (const d of ark.drops.slice()) {
     d.y += 2.4;
     if (d.y > MG_BOTTOM + 20) { ark.drops.splice(ark.drops.indexOf(d), 1); continue; }
-    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 8)) < 18) {
+    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 90)) < 18) {
       if (d.bonus === "canon") pad.gun = Math.max(pad.gun, 1);
       else if (d.bonus === "canon2") pad.gun = 2;
       else if (d.bonus === "pad2") ark.pad2T = 1500;
@@ -4339,55 +4339,162 @@ function drawArk(t) {
     g.textAlign = "left";
     return;
   }
-  // fond GALAXIE : nébuleuses défilantes + étoiles scintillantes + voie lactée
-  const sky = g.createLinearGradient(0, 0, 0, HEIGHT);
-  sky.addColorStop(0, "#050510"); sky.addColorStop(0.5, "#0d0a2e"); sky.addColorStop(1, "#1a0f3a");
-  g.fillStyle = sky; g.fillRect(0, 0, WIDTH, HEIGHT);
-  // nébuleuses colorées qui défilent lentement
-  const nebs = [["rgba(120,60,180,0.25)", 0.3], ["rgba(40,120,200,0.22)", 0.55], ["rgba(200,60,140,0.18)", 0.8]];
-  for (const [col, spd] of nebs) {
-    for (let i = 0; i < 3; i++) {
-      const nx = ((t * 12 * spd + i * 400) % (WIDTH + 400)) - 200;
-      const ny = HEIGHT * (0.2 + i * 0.25) + Math.sin(t / 2000 + i * 2) * 40;
-      const nr = 180 + i * 60;
-      const grad = g.createRadialGradient(nx, ny, 0, nx, ny, nr);
-      grad.addColorStop(0, col); grad.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = grad;
-      g.beginPath(); g.arc(nx, ny, nr, 0, Math.PI * 2); g.fill();
-    }
+  // ===== FOND TYPE PHOTO HUBBLE : nébuleuses profondes, piliers, étoiles HDR =====
+  // ciel profond noir-bleu
+  const deepSky = g.createLinearGradient(0, 0, 0, HEIGHT);
+  deepSky.addColorStop(0, "#000005");
+  deepSky.addColorStop(0.4, "#050818");
+  deepSky.addColorStop(0.75, "#0a1030");
+  deepSky.addColorStop(1, "#101838");
+  g.fillStyle = deepSky; g.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // --- NÉBULEUSE PRINCIPALE (style Pilier de la Création / Aigle) ---
+  // plusieurs couches de dégradés radiaux riches en couleurs
+  const nebulae = [
+    // [cx, cy, rayon, couleur principale, opacité, drift vitesse]
+    [WIDTH * 0.25, HEIGHT * 0.35, 320, ["rgba(180,80,200,", 0.28], 0.3],   // violet magenta
+    [WIDTH * 0.55, HEIGHT * 0.25, 280, ["rgba(60,120,255,", 0.25], 0.5],    // bleu électrique
+    [WIDTH * 0.75, HEIGHT * 0.55, 350, ["rgba(255,120,60,", 0.22], -0.2],   // orange doré
+    [WIDTH * 0.40, HEIGHT * 0.65, 300, ["rgba(255,60,140,", 0.20], 0.4],    // rose néon
+    [WIDTH * 0.60, HEIGHT * 0.80, 260, ["rgba(40,200,220,", 0.18], -0.3],   // turquoise
+    [WIDTH * 0.15, HEIGHT * 0.80, 240, ["rgba(120,60,255,", 0.22], 0.6],    // violet profond
+  ];
+  for (const [nx0, ny0, nr, [colPrefix, alpha], drift] of nebulae) {
+    const nx = nx0 + Math.sin(t / 8000 * drift * 10) * 20;
+    const ny = ny0 + Math.cos(t / 9000 * drift * 10) * 15;
+    // halo externe
+    let grad = g.createRadialGradient(nx, ny, nr * 0.1, nx, ny, nr);
+    grad.addColorStop(0, colPrefix + (alpha * 1.4) + ")");
+    grad.addColorStop(0.4, colPrefix + alpha + ")");
+    grad.addColorStop(0.7, colPrefix + (alpha * 0.4) + ")");
+    grad.addColorStop(1, colPrefix + "0)");
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(nx, ny, nr, 0, Math.PI * 2); g.fill();
+    // cœur lumineux
+    grad = g.createRadialGradient(nx, ny, 0, nx, ny, nr * 0.35);
+    grad.addColorStop(0, colPrefix + (alpha * 2.2) + ")");
+    grad.addColorStop(1, colPrefix + "0)");
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(nx, ny, nr * 0.35, 0, Math.PI * 2); g.fill();
   }
-  // voie lactée diagonale
+
+  // --- PILiers de gaz (colonnes sombres avec bords lumineux) ---
+  for (let p = 0; p < 3; p++) {
+    const px = WIDTH * (0.3 + p * 0.2) + Math.sin(t / 5000 + p) * 10;
+    const pw = 40 + p * 15;
+    const ph = HEIGHT * 0.5;
+    const py = HEIGHT * 0.3;
+    // colonne sombre
+    const pilGrad = g.createLinearGradient(px - pw, 0, px + pw, 0);
+    pilGrad.addColorStop(0, "rgba(0,0,10,0)");
+    pilGrad.addColorStop(0.5, "rgba(5,5,20,0.75)");
+    pilGrad.addColorStop(1, "rgba(0,0,10,0)");
+    g.fillStyle = pilGrad;
+    g.beginPath();
+    g.moveTo(px - pw, py);
+    g.quadraticCurveTo(px - pw * 0.6, py + ph * 0.5, px - pw * 0.3, py + ph);
+    g.lineTo(px + pw * 0.3, py + ph);
+    g.quadraticCurveTo(px + pw * 0.6, py + ph * 0.5, px + pw, py);
+    g.closePath(); g.fill();
+    // bord lumineux doré (ionisation)
+    g.strokeStyle = "rgba(255,200,100,0.5)"; g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(px - pw, py);
+    g.quadraticCurveTo(px - pw * 0.6, py + ph * 0.5, px - pw * 0.3, py + ph);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(px + pw, py);
+    g.quadraticCurveTo(px + pw * 0.6, py + ph * 0.5, px + pw * 0.3, py + ph);
+    g.stroke();
+    g.lineWidth = 1;
+    // tête du pilier brillante
+    const headGrad = g.createRadialGradient(px, py, 0, px, py, pw * 0.8);
+    headGrad.addColorStop(0, "rgba(255,220,150,0.6)");
+    headGrad.addColorStop(1, "rgba(255,180,80,0)");
+    g.fillStyle = headGrad;
+    g.beginPath(); g.arc(px, py, pw * 0.8, 0, Math.PI * 2); g.fill();
+  }
+
+  // --- POUSSIÈRE INTERSTELLAIRE (bandes sombres qui traversent) ---
   g.save();
-  g.translate(WIDTH / 2, HEIGHT / 2); g.rotate(-0.4); g.translate(-WIDTH / 2, -HEIGHT / 2);
-  const mw = g.createLinearGradient(0, HEIGHT * 0.3, 0, HEIGHT * 0.7);
-  mw.addColorStop(0, "rgba(200,200,255,0)");
-  mw.addColorStop(0.5, "rgba(200,200,255,0.12)");
-  mw.addColorStop(1, "rgba(200,200,255,0)");
-  g.fillStyle = mw; g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.globalAlpha = 0.35;
+  for (let d = 0; d < 4; d++) {
+    const dy = HEIGHT * (0.15 + d * 0.22) + Math.sin(t / 6000 + d * 2) * 10;
+    g.fillStyle = "rgba(2,2,12,0.9)";
+    g.beginPath();
+    g.moveTo(0, dy);
+    for (let x = 0; x <= WIDTH; x += 40) {
+      g.lineTo(x, dy + Math.sin(x / 150 + d * 3 + t / 4000) * 25);
+    }
+    g.lineTo(WIDTH, dy + 60); g.lineTo(0, dy + 60);
+    g.closePath(); g.fill();
+  }
   g.restore();
-  // étoiles scintillantes (2 couches, la lointain défile lentement)
-  for (let i = 0; i < 120; i++) {
-    const sx = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH;
-    const sy = ((Math.sin(i * 23.7) * 0.5 + 0.5) * HEIGHT + t * (0.5 + (i % 5) * 0.3)) % HEIGHT;
-    const tw = 0.3 + 0.7 * Math.abs(Math.sin(t / 500 + i * 1.3));
-    g.fillStyle = "rgba(255,255,255," + (tw * (i % 3 === 0 ? 1 : 0.6)).toFixed(2) + ")";
-    const ss = i % 4 === 0 ? 3 : 2;
+
+  // --- VOIE LACTÉE (bande diagonale d'étoiles dense) ---
+  g.save();
+  g.translate(WIDTH / 2, HEIGHT / 2); g.rotate(-0.5); g.translate(-WIDTH / 2, -HEIGHT / 2);
+  const mw = g.createLinearGradient(0, HEIGHT * 0.25, 0, HEIGHT * 0.75);
+  mw.addColorStop(0, "rgba(180,190,255,0)");
+  mw.addColorStop(0.5, "rgba(200,210,255,0.10)");
+  mw.addColorStop(1, "rgba(180,190,255,0)");
+  g.fillStyle = mw; g.fillRect(-WIDTH, 0, WIDTH * 3, HEIGHT);
+  g.restore();
+
+  // --- ÉTOILES : 3 couches (lointain / moyen / proche HDR) ---
+  // couche lointaine (petites, nombreuses, scintillement lent)
+  for (let i = 0; i < 200; i++) {
+    const sx = (Math.sin(i * 57.3 + 1.7) * 0.5 + 0.5) * WIDTH;
+    const sy = ((Math.sin(i * 23.7 + 4.2) * 0.5 + 0.5) * HEIGHT + t * (0.3 + (i % 7) * 0.15)) % HEIGHT;
+    const tw = 0.2 + 0.5 * Math.abs(Math.sin(t / 800 + i * 1.3));
+    const warm = i % 5 === 0;
+    g.fillStyle = warm ? "rgba(255,230,200," + (tw * 0.7).toFixed(2) + ")" : "rgba(220,230,255," + (tw * 0.7).toFixed(2) + ")";
+    g.fillRect(sx, sy, 1.5, 1.5);
+  }
+  // couche moyenne (taille 2-3px, quelques colorées)
+  for (let i = 0; i < 60; i++) {
+    const sx = (Math.sin(i * 91.7 + 2.3) * 0.5 + 0.5) * WIDTH;
+    const sy = ((Math.sin(i * 37.3 + 7.1) * 0.5 + 0.5) * HEIGHT + t * (0.8 + (i % 5) * 0.3)) % HEIGHT;
+    const tw = 0.4 + 0.6 * Math.abs(Math.sin(t / 500 + i * 2.1));
+    const cols = ["255,255,255", "255,220,180", "180,200,255", "255,180,220"];
+    g.fillStyle = "rgba(" + cols[i % 4] + "," + (tw * 0.85).toFixed(2) + ")";
+    const ss = 2 + (i % 3);
     g.fillRect(sx, sy, ss, ss);
   }
-  // grosses étoiles avec croix de diffraction
-  for (let i = 0; i < 8; i++) {
-    const sx = (Math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH;
-    const sy = ((Math.sin(i * 37.3) * 0.5 + 0.5) * HEIGHT + t * 2) % HEIGHT;
-    const tw = 0.5 + 0.5 * Math.sin(t / 400 + i * 2);
-    g.strokeStyle = "rgba(255,255,255," + (0.4 * tw).toFixed(2) + ")";
-    g.lineWidth = 1;
+  // couche proche HDR (grosses étoiles avec halo + diffraction)
+  for (let i = 0; i < 12; i++) {
+    const sx = (Math.sin(i * 71.3 + 5.9) * 0.5 + 0.5) * WIDTH;
+    const sy = ((Math.sin(i * 43.1 + 9.7) * 0.5 + 0.5) * HEIGHT + t * (1.5 + i * 0.2)) % HEIGHT;
+    const tw = 0.6 + 0.4 * Math.sin(t / 350 + i * 3.7);
+    const sr = 4 + (i % 3) * 2;
+    // halo
+    const halo = g.createRadialGradient(sx, sy, 0, sx, sy, sr * 4);
+    halo.addColorStop(0, "rgba(255,255,255," + (0.5 * tw).toFixed(2) + ")");
+    halo.addColorStop(0.3, "rgba(200,210,255," + (0.2 * tw).toFixed(2) + ")");
+    halo.addColorStop(1, "rgba(150,170,255,0)");
+    g.fillStyle = halo;
+    g.beginPath(); g.arc(sx, sy, sr * 4, 0, Math.PI * 2); g.fill();
+    // noyau blanc
+    g.fillStyle = "rgba(255,255,255," + tw.toFixed(2) + ")";
+    g.beginPath(); g.arc(sx, sy, sr * 0.6, 0, Math.PI * 2); g.fill();
+    // croix de diffraction
+    g.strokeStyle = "rgba(255,255,255," + (0.5 * tw).toFixed(2) + ")";
+    g.lineWidth = 1.5;
     g.beginPath();
-    g.moveTo(sx - 8, sy); g.lineTo(sx + 8, sy);
-    g.moveTo(sx, sy - 8); g.lineTo(sx, sy + 8);
+    g.moveTo(sx - sr * 3, sy); g.lineTo(sx + sr * 3, sy);
+    g.moveTo(sx, sy - sr * 3); g.lineTo(sx, sy + sr * 3);
     g.stroke();
-    g.fillStyle = "rgba(255,255,255," + (0.8 * tw).toFixed(2) + ")";
-    g.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+    g.lineWidth = 1;
   }
+  // nébuleuse qui défile lentement par-dessus (profondeur)
+  const driftGrad = g.createRadialGradient(
+    ((t * 8) % (WIDTH + 600)) - 300, HEIGHT * 0.4, 0,
+    ((t * 8) % (WIDTH + 600)) - 300, HEIGHT * 0.4, 350);
+  driftGrad.addColorStop(0, "rgba(140,80,220,0.10)");
+  driftGrad.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = driftGrad;
+  g.beginPath(); g.arc(((t * 8) % (WIDTH + 600)) - 300, HEIGHT * 0.4, 350, 0, Math.PI * 2); g.fill();
+
   // briques-colis (normales, cadeaux, explosives etoilees)
   for (const br of ark.bricks) {
     g.fillStyle = br.kind === "g" ? "#d9b23a" : ARK_ROWS[br.cy % ARK_ROWS.length];
@@ -4414,7 +4521,7 @@ function drawArk(t) {
     }
   }
   // raquette-tra\u00eeneau + canon(s)
-  const pad = ark.pad, pyPad = MG_BOTTOM - 8;
+  const pad = ark.pad, pyPad = MG_BOTTOM - 90;
   g.fillStyle = "#b03028";
   g.fillRect(pad.x - pad.w / 2, pyPad, pad.w, 14);
   g.fillStyle = "#fad250";
