@@ -5792,7 +5792,7 @@ function loop() {
   } else if (game.state === "memwin") {
     mem.winT += 1 / 60;
   } else if (game.state === "snowintro") {
-    snow.introT += 1 / 60;
+    if (!snow) snow = { introT: 0 }; snow.introT += 1 / 60;
     if (snow.introT > 2.5) { initSnow(); game.state = "snow"; }
   } else if (game.state === "snow") {
     updateSnow(1 / 60, pressed);
