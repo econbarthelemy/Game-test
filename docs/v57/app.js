@@ -3240,6 +3240,22 @@ function interact() {
       return;
     }
   }
+  // mini-jeu Memory de Noël : salle de jeux (étage 2) — toute la pièce
+  if (game.floor === 2 && zoneNameAt(2, stx, sty) === "Salle de jeux") {
+    game.state = "memintro"; mem.introT = 0; game.banner = "Une partie de Memory de Noël ?"; return;
+  }
+  // mini-jeu Bataille de neige : cour ou jardin (RDC extérieur) — toute la zone
+  const zone = zoneNameAt(game.floor, stx, sty);
+  if (game.floor === 0 && (zone === "Cour" || zone === "Jardin")) {
+    game.state = "snowintro"; snow.introT = 0; game.banner = "Bataille de boules de neige !"; return;
+  }
+  // mini-jeu Cuisine de Noël : dans la cuisine, sauf près d'un spot de fouille
+  if (game.floor === 0 && zone === "Cuisine") {
+    const nearSpot = SEARCH_SPOTS.some((s) => s.floor === 0 && near(s.pos, 0));
+    if (!nearSpot) {
+      game.state = "cuisineintro"; cuisine.introT = 0; game.banner = "Préparez la bûche de Noël !"; return;
+    }
+  }
   for (const spot of SEARCH_SPOTS) {
     if (!near(spot.pos, spot.floor)) continue;
     const deja = game.searched.has(spot.key);
@@ -3260,19 +3276,6 @@ function interact() {
     // Moustache garde l'aquarium : mini-jeu pacman sous la table !
     startPacIntro();
     return;
-  }
-  // mini-jeu Memory de Noël : salle de jeux (étage 2) — toute la pièce
-  if (game.floor === 2 && zoneNameAt(2, stx, sty) === "Salle de jeux") {
-    game.state = "memintro"; mem.introT = 0; game.banner = "Une partie de Memory de Noël ?"; return;
-  }
-  // mini-jeu Bataille de neige : cour ou jardin (RDC extérieur) — toute la zone
-  const zone = zoneNameAt(game.floor, stx, sty);
-  if (game.floor === 0 && (zone === "Cour" || zone === "Jardin")) {
-    game.state = "snowintro"; snow.introT = 0; game.banner = "Bataille de boules de neige !"; return;
-  }
-  // mini-jeu Cuisine de Noël : toute la cuisine (RDC)
-  if (game.floor === 0 && zone === "Cuisine") {
-    game.state = "cuisineintro"; cuisine.introT = 0; game.banner = "Préparez la bûche de Noël !"; return;
   }
   fxPuff(sxp, syp, "180,180,190", 4);
   game.banner = "Rien à fouiller ici.";
@@ -4881,7 +4884,7 @@ const SNOW_SPAWN = [[8, 2], [14, 2], [20, 3], [10, 3], [17, 1], [24, 2], [12, 4]
 
 // ---- Niveau bonus « Cuisine de Noël » (v57) --------------------------------
 const CUISINE_STEPS = 12;
-const CUISINE_SPEED = 1.6;
+const CUISINE_SPEED = 1.1;
 
 const PACM = [
   "###################",
@@ -5712,8 +5715,8 @@ function updateCuisine(dt) {
 function cuisineHit() {
   if (cuisine.step >= CUISINE_STEPS) return;
   const d = Math.abs(cuisine.pos - 0.5);
-  if (d < 0.08) { cuisine.score += 3; cuisine.flash = 0.3; sfxSparkle(); }
-  else if (d < 0.18) { cuisine.score += 1; cuisine.flash = 0.2; sfxBlip(); }
+  if (d < 0.12) { cuisine.score += 3; cuisine.flash = 0.3; sfxSparkle(); }
+  else if (d < 0.25) { cuisine.score += 1; cuisine.flash = 0.2; sfxBlip(); }
   else { sfxHurt(); }
   cuisine.step++; cuisine.pos = 0;
   if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); }
@@ -5722,13 +5725,25 @@ function drawCuisine(t) {
   const g = ctx;
   g.fillStyle = "#322318"; g.fillRect(0, 0, WIDTH, HEIGHT);
   g.fillStyle = "#fad250"; g.font = "26px serif"; g.textAlign = "center";
-  g.fillText("Cuisine de Noël — appuyez sur E au bon moment !", WIDTH / 2, 40);
+  g.fillText("Cuisine de Noël — touchez quand la boule est dans la zone verte !", WIDTH / 2, 40);
   const barX = 100, barW = WIDTH - 200, barY = Math.floor(HEIGHT / 2) - 20;
   g.fillStyle = "#503c32"; rr(g, barX, barY, barW, 40, 8); g.fill();
-  g.fillStyle = cuisine.flash > 0 ? "#8de08d" : "#64b464";
-  g.fillRect(barX + Math.floor(barW * 0.42), barY, Math.floor(barW * 0.16), 40);
+  // zone cible bien visible avec bords lumineux
+  const zx = barX + Math.floor(barW * 0.35), zw = Math.floor(barW * 0.30);
+  g.fillStyle = cuisine.flash > 0 ? "#a0f0a0" : "#64b464";
+  g.fillRect(zx, barY, zw, 40);
+  g.strokeStyle = "#a0f0a0"; g.lineWidth = 3;
+  g.strokeRect(zx, barY, zw, 40);
+  g.lineWidth = 1;
+  // ligne centrale de visée
+  g.strokeStyle = "rgba(255,255,255,0.7)"; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(barX + Math.floor(barW * 0.5), barY - 6); g.lineTo(barX + Math.floor(barW * 0.5), barY + 46); g.stroke();
+  g.lineWidth = 1;
   const ballX = barX + Math.floor(barW * cuisine.pos);
   g.fillStyle = "#faf0dc"; g.beginPath(); g.arc(ballX, barY + 20, 14, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#c83c3c"; g.lineWidth = 3;
+  g.beginPath(); g.arc(ballX, barY + 20, 10, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 1;
   g.fillStyle = "#c83c3c"; g.beginPath(); g.arc(ballX, barY + 20, 6, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#f0e8d8"; g.font = "18px serif";
   g.fillText("Étape " + Math.min(cuisine.step + 1, CUISINE_STEPS) + "/" + CUISINE_STEPS + "   Score : " + cuisine.score, WIDTH / 2, barY + 80);
