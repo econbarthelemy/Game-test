@@ -78,32 +78,32 @@ const OUTSIDE = { "Jardin": 1, "Cour": 1, "Terrasse": 1 };
 // ------------------------------------------------------------- personnages
 const SUSPECTS = {
   pauline: {
-    name: "Pauline (40 ans)", floor: 0, pos: [14, 13],
+    name: "Pauline", floor: 0, pos: [14, 13],
     look: { body: "#8a3a5a", hair: "#5a3a1e", skin: "#e8b98a" },
     testimony: "Pauline : « Je jouais du piano, juste à côté de la cuisine, quand Louis est passé en coup de vent avec le grand seau... Il disait qu'il allait \"sauver une créature\". »",
   },
   jean: {
-    name: "Jean (40 ans)", floor: 0, pos: [10, 14],
+    name: "Jean", floor: 0, pos: [10, 14],
     look: { body: "#2e4a72", hair: "#5a3a1e", skin: "#d8a878" },
     testimony: "Jean : « Je réchauffais mes pieds devant la cheminée. Par la fenêtre, j'ai vu des petites traces de pas dans la neige... elles allaient vers l'étang gelé du jardin. »",
   },
   martin: {
-    name: "Martin (18 ans)", floor: 1, pos: [10, 13], patrol: true,
+    name: "Martin", floor: 1, pos: [10, 13], patrol: true,
     look: { body: "#6a7a4a", hair: "#2a2018", skin: "#dfa878", hat: "#55642f", gun: true },
     testimony: "Martin : « De faction devant ma chambre, j'ai entendu un bruit de seau et des gouttes sur les marches. Un militaire ne se trompe pas : il y a eu un passage ! »",
   },
   agathe: {
-    name: "Agathe (15 ans)", floor: 1, pos: [17, 13], sing: true, dance: true,
+    name: "Agathe", floor: 1, pos: [17, 13], sing: true, dance: true,
     look: { body: "#c22a6a", hair: "#e8c96a", skin: "#e8b98a" },
     testimony: "Agathe : « La la la~ Je chantais des cantiques dans ma chambre ! Entre deux couplets, j'ai entendu un glou-glou et une petite voix : \"ils auront plus chaud là-haut\"... »",
   },
   edouard: {
-    name: "Édouard (13 ans)", floor: 1, pos: [17, 8], lunge: true,
+    name: "Édouard", floor: 1, pos: [17, 8], lunge: true,
     look: { body: "#e8e8f0", hair: "#2a2a30", skin: "#e8b98a", fleuret: true },
     testimony: "Édouard : « Riposte ! Je m'entraînais à l'escrime dans ma chambre. L'autre jour, dans la salle de jeux, j'ai failli tomber sur la boîte de l'aquarium, VIDE, avec une traînée d'eau qui filait vers le grenier ! »",
   },
   louis: {
-    name: "Louis (9 ans)", floor: 1, pos: [10, 7],
+    name: "Louis", floor: 1, pos: [10, 7],
     look: { body: "#2a2a3a", hair: "#1a1a20", skin: "#e8b98a", scarf: "#8a1a1a", glasses: true, wand: true },
     testimony: "Louis : « Vous avez trouvé... C'est moi ! Avec mon sortilège de Repelimoissons, j'ai mis les six poissons dans le vieil aquarium, caché SOUS la grande table du grenier. Ils seront au chaud pour Noël ! »",
   },
@@ -4882,7 +4882,7 @@ function drawLabels() {
   if (!game.view) return;
   const { s, ox, oy } = game.view;
   const tsec = Date.now() / 1000;
-  ctx.font = "bold 28px Georgia, serif";
+  ctx.font = "bold 38px Georgia, serif";
   ctx.textAlign = "center";
   for (const data of Object.values(SUSPECTS)) {
     if (data.floor !== game.floor) continue;
@@ -4894,9 +4894,9 @@ function drawLabels() {
     // fond sombre pour lisibilité
     const w = ctx.measureText(label).width;
     ctx.fillStyle = "rgba(10,8,16,0.75)";
-    rr(ctx, cx - w / 2 - 8, cy - 22, w + 16, 30, 8); ctx.fill();
+    rr(ctx, cx - w / 2 - 12, cy - 30, w + 24, 42, 10); ctx.fill();
     ctx.fillStyle = "#ffd700";
-    ctx.fillText(label, cx, cy);
+    ctx.fillText(label, cx, cy + 4);
   }
   ctx.textAlign = "left";
 }
@@ -5776,67 +5776,58 @@ function drawSnowWin(t) {
 }
 
 // ---- Cuisine de Noël ----
-const cuisine = { step: 0, pos: 0, speed: 0.35, score: 0, misses: 0, t: 0, flash: 0, lastResult: "", resultT: 0, introT: 0, winT: 0 };
-const CUISINE_SPEED = 0.35;
-const CUISINE_STEPS = 10;
+const CUISINE_STEPS = 14;
+const cuisine = {
+  line1: { pos: 0 },   // étoiles
+  line2: { pos: 0.15 }, // bonshommes (décalé)
+  speed: 0.25, step: 0, score: 0, misses: 0, t: 0,
+  flash: 0, lastResult: "", resultT: 0, perfectT: 0, introT: 0, winT: 0,
+  stars: [], snowmen: [],
+};
 function initCuisine() {
-  cuisine.step = 0; cuisine.pos = 0; cuisine.speed = 0.35; cuisine.score = 0; cuisine.misses = 0;
+  cuisine.line1.pos = 0; cuisine.line2.pos = 0.15;
+  cuisine.speed = 0.25; cuisine.step = 0; cuisine.score = 0; cuisine.misses = 0;
   cuisine.t = 0; cuisine.flash = 0; cuisine.lastResult = ""; cuisine.resultT = 0;
+  cuisine.perfectT = 0; cuisine.stars = []; cuisine.snowmen = [];
   setMusic("plat");
 }
 function updateCuisine(dt) {
   cuisine.t += dt;
-  // la pâte avance de gauche (0) vers le four à droite (1), de plus en plus vite
-  cuisine.speed = 0.35 + cuisine.step * 0.06;
-  cuisine.pos += cuisine.speed * dt;
+  cuisine.speed = 0.25 + cuisine.step * 0.04; // accélère
+  cuisine.line1.pos += cuisine.speed * dt;
+  cuisine.line2.pos += cuisine.speed * dt * 0.9;
   if (cuisine.flash > 0) cuisine.flash -= dt;
   if (cuisine.resultT > 0) cuisine.resultT -= dt;
-  if (cuisine.pos >= 1) {
-    // la pâte est rentrée dans le four sans être découpée = RATÉ
-    cuisine.pos = 0; cuisine.step++; cuisine.misses++;
-    cuisine.lastResult = "RATÉ !"; cuisine.resultT = 1.2; sfxHurt();
-    if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); }
-  }
+  if (cuisine.perfectT > 0) cuisine.perfectT -= dt;
+  if (cuisine.line1.pos >= 1) { cuisine.line1.pos = 0; cuisine.step++; cuisine.misses++; cuisine.lastResult = "RATÉ !"; cuisine.resultT = 1.2; sfxHurt();
+    if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); } }
+  if (cuisine.line2.pos >= 1) { cuisine.line2.pos = 0; cuisine.step++; cuisine.misses++; cuisine.lastResult = "RATÉ !"; cuisine.resultT = 1.2; sfxHurt();
+    if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); } }
 }
 function cuisineHit() {
   if (cuisine.step >= CUISINE_STEPS) return;
-  // zone de l'emporte-pièce : 40%-60% de la piste
-  const inZone = cuisine.pos >= 0.40 && cuisine.pos <= 0.60;
-  if (inZone) {
-    const d = Math.abs(cuisine.pos - 0.5);
-    if (d < 0.06) { cuisine.score += 3; cuisine.lastResult = "⭐ PARFAIT !"; cuisine.flash = 0.4; sfxSparkle(); }
-    else { cuisine.score += 1; cuisine.lastResult = "⭐ Étoile !"; cuisine.flash = 0.3; sfxBlip(); }
+  // ligne du haut (étoiles) : zone 45%-55%
+  const p1 = cuisine.line1.pos, p2 = cuisine.line2.pos;
+  let hit = false, perfect = false;
+  if (p1 >= 0.45 && p1 <= 0.55) { hit = true; perfect = Math.abs(p1 - 0.5) < 0.04; }
+  else if (p2 >= 0.45 && p2 <= 0.55) { hit = true; perfect = Math.abs(p2 - 0.5) < 0.04; }
+  if (hit) {
+    if (perfect) {
+      cuisine.score += 3; cuisine.lastResult = "⭐ PARFAIT ! ⭐"; cuisine.flash = 0.5; cuisine.perfectT = 1.5;
+      cuisine.stars.push({ t: 0, x: 0, y: 0, vy: -100 });
+      sfxSparkle(); setTimeout(() => sfxSparkle(), 100);
+    } else {
+      cuisine.score += 1; cuisine.lastResult = "Bonne étoile !"; cuisine.flash = 0.3; sfxBlip();
+      cuisine.stars.push({ t: 0, x: 0, y: 0, vy: -60 });
+    }
+    if (p1 >= 0.45 && p1 <= 0.55) cuisine.line1.pos = -0.1; else cuisine.line2.pos = -0.1;
   } else {
-    cuisine.lastResult = "Trop tôt/tard !"; sfxHurt();
+    cuisine.lastResult = "Trop tôt / tard !"; sfxHurt();
   }
-  cuisine.resultT = 0.8;
-  cuisine.step++; cuisine.pos = 0;
+  cuisine.resultT = 0.9;
+  cuisine.step++;
   if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); }
 }
-// ---- bouton Exit visuel en haut à droite pour tous les mini-jeux ----
-function drawExitButton() {
-  const g = ctx;
-  const bs = 72, bx = WIDTH - bs - 16, by = 16;
-  g.fillStyle = "rgba(200,40,40,0.9)";
-  rr(g, bx, by, bs, bs, 16); g.fill();
-  g.strokeStyle = "#ff8080"; g.lineWidth = 4;
-  rr(g, bx, by, bs, bs, 16); g.stroke();
-  g.lineWidth = 1;
-  g.strokeStyle = "#fff"; g.lineWidth = 7;
-  g.beginPath();
-  g.moveTo(bx + 20, by + 20); g.lineTo(bx + bs - 20, by + bs - 20);
-  g.moveTo(bx + bs - 20, by + 20); g.lineTo(bx + 20, by + bs - 20);
-  g.stroke();
-  g.lineWidth = 1;
-  g.fillStyle = "#fff"; g.font = "bold 16px sans-serif"; g.textAlign = "center";
-  g.fillText("QUITTER", bx + bs / 2, by + bs + 18);
-  return { x: bx, y: by, w: bs, h: bs };
-}
-function exitButtonHit(mx, my) {
-  const bs = 72, b = { x: WIDTH - bs - 16, y: 16, w: bs, h: bs };
-  return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h;
-}
-
 function drawStar(g, cx, cy, r, color) {
   g.fillStyle = color || "#ffd700";
   g.beginPath();
@@ -5847,120 +5838,130 @@ function drawStar(g, cx, cy, r, color) {
   }
   g.closePath(); g.fill();
 }
+function drawSnowmanShape(g, cx, cy, s, color) {
+  g.fillStyle = color || "#f8f8ff";
+  g.beginPath(); g.arc(cx, cy - s * 0.5, s * 0.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(cx, cy + s * 0.3, s * 0.7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#f08c28";
+  g.beginPath(); g.moveTo(cx, cy - s * 0.5); g.lineTo(cx + s * 0.4, cy - s * 0.6); g.lineTo(cx, cy - s * 0.7); g.fill();
+  g.fillStyle = "#222";
+  g.beginPath(); g.arc(cx - s * 0.15, cy - s * 0.6, s * 0.08, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(cx + s * 0.15, cy - s * 0.6, s * 0.08, 0, Math.PI * 2); g.fill();
+}
 
 function drawCuisine(t) {
   const g = ctx;
   const viewH = MG_BOTTOM;
-  // --- fond cuisine ---
+  // fond carrelé
   g.fillStyle = "#e8dcc8"; g.fillRect(0, 0, WIDTH, viewH);
-  g.strokeStyle = "rgba(180,160,130,0.35)"; g.lineWidth = 1;
-  for (let y = 0; y < viewH; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(WIDTH, y); g.stroke(); }
-  for (let x = 0; x < WIDTH; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, viewH); g.stroke(); }
-  // plan de travail bois en bas
-  g.fillStyle = "#8a6238"; g.fillRect(0, viewH - 140, WIDTH, 140);
-  g.fillStyle = "#a07848"; g.fillRect(0, viewH - 140, WIDTH, 10);
+  g.strokeStyle = "rgba(180,160,130,0.3)"; g.lineWidth = 1;
+  for (let y = 0; y < viewH; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(WIDTH, y); g.stroke(); }
+  for (let x = 0; x < WIDTH; x += 44) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, viewH); g.stroke(); }
 
-  // --- titre GROS en haut ---
-  g.fillStyle = "#5a3a1e"; g.font = "bold 40px Georgia, serif"; g.textAlign = "center";
-  g.fillText("⭐ Découpe les étoiles de Noël ! ⭐", WIDTH / 2, 56);
+  // titre
+  g.fillStyle = "#5a3a1e"; g.font = "bold 38px Georgia, serif"; g.textAlign = "center";
+  g.fillText("⭐👶 Deux lignes de production vers le FOUR !", WIDTH / 2, 52);
 
-  // --- FOUR à droite ---
-  const fx = WIDTH - 180, fy = 90, fw = 150, fh = 200;
+  // zone des 2 tapis (de gauche à droite, le four est au bout à droite)
+  const beltX = 30, beltW = WIDTH - 200;
+  const beltY1 = viewH * 0.28, beltY2 = viewH * 0.52, beltH = 60;
+
+  for (const [beltY, pos, shape] of [[beltY1, cuisine.line1.pos, "star"], [beltY2, cuisine.line2.pos, "snowman"]]) {
+    // tapis
+    g.fillStyle = "#555"; rr(g, beltX, beltY, beltW, beltH, 6); g.fill();
+    g.strokeStyle = "#333"; g.lineWidth = 2; rr(g, beltX, beltY, beltW, beltH, 6); g.stroke();
+    g.lineWidth = 1;
+    // rouleaux animés
+    g.strokeStyle = "#777"; g.lineWidth = 2;
+    for (let x = beltX + 15 - (t / 25) % 30; x < beltX + beltW; x += 30) {
+      g.beginPath(); g.moveTo(x, beltY + 4); g.lineTo(x, beltY + beltH - 4); g.stroke();
+    }
+    g.lineWidth = 1;
+    // zone de découpe (45-55%)
+    const zx = beltX + beltW * 0.45, zw = beltW * 0.10;
+    g.fillStyle = cuisine.flash > 0 ? "rgba(140,240,140,0.8)" : "rgba(100,200,100,0.35)";
+    g.fillRect(zx, beltY - 8, zw, beltH + 16);
+    g.strokeStyle = "#4a9a4a"; g.lineWidth = 3; g.strokeRect(zx, beltY - 8, zw, beltH + 16); g.lineWidth = 1;
+    // emporte-pièce au centre
+    const cutX = beltX + beltW * 0.5;
+    if (shape === "star") drawStar(g, cutX, beltY + beltH / 2, 26, cuisine.flash > 0 ? "#ffff80" : "#c0c8d8");
+    else drawSnowmanShape(g, cutX, beltY + beltH / 2, 22, cuisine.flash > 0 ? "#ffff80" : "#c0c8d8");
+    // label de la ligne
+    g.fillStyle = "#5a3a1e"; g.font = "bold 18px sans-serif"; g.textAlign = "left";
+    g.fillText(shape === "star" ? "⭐ Étoiles" : "👶 Bonshommes", beltX + 6, beltY - 12);
+    // la pâte qui avance
+    const dx = beltX + pos * beltW;
+    if (pos >= 0 && pos <= 1) {
+      g.fillStyle = "#f0dca8";
+      rr(g, dx - 40, beltY + 6, 80, beltH - 12, 10); g.fill();
+      g.fillStyle = "#e0c890"; rr(g, dx - 40, beltY + 6, 80, 12, 8); g.fill();
+      // décoផ្ស selon la forme
+      g.fillStyle = "#4a2a10";
+      if (shape === "star") drawStar(g, dx, beltY + beltH / 2, 12, "#c8a040");
+      else { g.beginPath(); g.arc(dx - 10, beltY + 25, 3, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(dx + 12, beltY + 38, 3, 0, Math.PI * 2); g.fill(); }
+    }
+  }
+
+  // --- FOUR au bout du chemin (à droite, centré verticalement) ---
+  const fx = beltX + beltW + 15, fy = viewH * 0.28, fw = 130, fh = beltY2 + beltH - fy;
   g.fillStyle = "#444"; rr(g, fx, fy, fw, fh, 10); g.fill();
-  g.fillStyle = "#222"; rr(g, fx + 10, fy + 10, fw - 20, 40, 4); g.fill();
-  g.fillStyle = "#f0e8d8"; g.font = "bold 18px sans-serif"; g.textAlign = "center";
-  g.fillText("🔥 FOUR", fx + fw / 2, fy + 38);
+  g.fillStyle = "#222"; rr(g, fx + 8, fy + 8, fw - 16, 34, 4); g.fill();
+  g.fillStyle = "#f0e8d8"; g.font = "bold 17px sans-serif"; g.textAlign = "center";
+  g.fillText("🔥 FOUR", fx + fw / 2, fy + 32);
   const glow = 0.5 + 0.3 * Math.sin(t / 250);
   g.fillStyle = `rgba(255,${130 + Math.floor(70 * glow)},30,1)`;
-  rr(g, fx + 14, fy + 64, fw - 28, 110, 6); g.fill();
-  // flammes
-  for (let i = 0; i < 4; i++) {
-    const flX = fx + 30 + i * 30 + Math.sin(t / 70 + i * 1.5) * 5;
-    const flH = 14 + 10 * Math.sin(t / 50 + i * 2.3);
+  rr(g, fx + 10, fy + 52, fw - 20, fh - 70, 6); g.fill();
+  for (let i = 0; i < 5; i++) {
+    const flX = fx + 20 + i * 22 + Math.sin(t / 70 + i * 1.5) * 4;
+    const flH = 12 + 9 * Math.sin(t / 50 + i * 2.3);
     g.fillStyle = i % 2 ? "#ff7010" : "#ffc030";
-    g.beginPath();
-    g.moveTo(flX - 7, fy + 168); g.lineTo(flX + 7, fy + 168); g.lineTo(flX, fy + 168 - flH);
-    g.fill();
+    g.beginPath(); g.moveTo(flX - 6, fy + fh - 14); g.lineTo(flX + 6, fy + fh - 14); g.lineTo(flX, fy + fh - 14 - flH); g.fill();
   }
 
-  // --- TAPIS ROULANT : la pâte avance de gauche vers le four ---
-  const beltY = viewH / 2 - 20, beltH = 70;
-  const beltX = 40, beltW = fx - 60 - beltX;
-  // tapis roulant gris
-  g.fillStyle = "#666"; rr(g, beltX, beltY, beltW, beltH, 8); g.fill();
-  g.strokeStyle = "#444"; g.lineWidth = 2; rr(g, beltX, beltY, beltW, beltH, 8); g.stroke();
-  g.lineWidth = 1;
-  // rouleaux du tapis (animés)
-  g.strokeStyle = "#888"; g.lineWidth = 3;
-  for (let x = beltX + 20 - (t / 30) % 40; x < beltX + beltW; x += 40) {
-    g.beginPath(); g.moveTo(x, beltY + 6); g.lineTo(x, beltY + beltH - 6); g.stroke();
+  // --- animation PARFAIT : étoiles dorées qui explosent ---
+  if (cuisine.perfectT > 0) {
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6 + t;
+      const r = (1.5 - cuisine.perfectT) * 200;
+      drawStar(g, WIDTH / 2 + Math.cos(a) * r, viewH * 0.4 + Math.sin(a) * r * 0.6, 10 + 6 * Math.sin(t * 10 + i), "#ffd700");
+    }
+    g.fillStyle = "rgba(255,215,0,0.15)";
+    g.beginPath(); g.arc(WIDTH / 2, viewH * 0.4, (1.5 - cuisine.perfectT) * 300, 0, Math.PI * 2); g.fill();
   }
-  g.lineWidth = 1;
-  // pâte beige sur le tapis
-  const doughX = beltX + cuisine.pos * beltW;
-  g.fillStyle = "#f0dca8";
-  rr(g, doughX - 45, beltY + 8, 90, beltH - 16, 12); g.fill();
-  g.fillStyle = "#e0c890";
-  rr(g, doughX - 45, beltY + 8, 90, 14, 8); g.fill();
-  // pépites de chocolat sur la pâte
-  g.fillStyle = "#4a2a10";
-  g.beginPath(); g.arc(doughX - 20, beltY + 30, 4, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(doughX + 15, beltY + 45, 4, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(doughX + 5, beltY + 25, 3, 0, Math.PI * 2); g.fill();
-
-  // --- EMPORTE-PIÈCE ÉTOILE au milieu de la piste ---
-  const cutX = beltX + beltW * 0.5;
-  // zone de découpe (40%-60%)
-  const zoneX = beltX + beltW * 0.40, zoneW = beltW * 0.20;
-  g.fillStyle = cuisine.flash > 0 ? "rgba(140,240,140,0.7)" : "rgba(100,200,100,0.4)";
-  g.fillRect(zoneX, beltY - 10, zoneW, beltH + 20);
-  g.strokeStyle = "#4a9a4a"; g.lineWidth = 3;
-  g.strokeRect(zoneX, beltY - 10, zoneW, beltH + 20);
-  g.lineWidth = 1;
-  // l'emporte-pièce étoile métallique
-  drawStar(g, cutX, beltY + beltH / 2, 34, cuisine.flash > 0 ? "#ffff80" : "#c0c8d8");
-  g.strokeStyle = "#666"; g.lineWidth = 3;
-  g.beginPath();
-  for (let k = 0; k < 10; k++) {
-    const rr2 = k % 2 === 0 ? 34 : 15;
-    const a = -Math.PI / 2 + k * Math.PI / 5;
-    g[k ? "lineTo" : "moveTo"](cutX + Math.cos(a) * rr2, beltY + beltH / 2 + Math.sin(a) * rr2);
+  // étoiles/bonshommes découpés qui volent
+  for (const s of cuisine.stars) {
+    s.t += 1 / 60; s.y += s.vy * (1 / 60); s.vy += 300 * (1 / 60);
+    drawStar(g, WIDTH / 2 + (s.t * 80) % 200 - 100, viewH * 0.4 + s.y, 12, "#ffd700");
   }
-  g.closePath(); g.stroke();
-  g.lineWidth = 1;
+  cuisine.stars = cuisine.stars.filter(s => s.t < 1.5);
 
-  // --- étoiles déjà découpées (empilées à gauche) ---
-  for (let i = 0; i < Math.floor(cuisine.score / 1); i++) {
-    if (i >= 10) break;
-    drawStar(g, 60 + (i % 5) * 30, viewH - 60 - Math.floor(i / 5) * 30, 12, "#ffd700");
-  }
-
-  // --- résultat du dernier coup (gros texte) ---
+  // --- résultat du dernier coup ---
   if (cuisine.resultT > 0) {
-    g.font = "bold 48px Georgia, serif";
+    g.font = "bold 52px Georgia, serif"; g.textAlign = "center";
     if (cuisine.lastResult.includes("RATÉ")) g.fillStyle = "#d02020";
     else if (cuisine.lastResult.includes("PARFAIT")) g.fillStyle = "#c8a000";
-    else if (cuisine.lastResult.includes("Étoile")) g.fillStyle = "#2a8a2a";
-    else g.fillStyle = "#c06020";
-    g.fillText(cuisine.lastResult, WIDTH / 2, 130);
+    else g.fillStyle = "#2a8a2a";
+    g.fillText(cuisine.lastResult, WIDTH / 2, 120);
   }
 
-  // --- TEXTES GROS EN BAS ---
-  g.fillStyle = "#3a2010"; g.font = "bold 30px sans-serif"; g.textAlign = "center";
-  g.fillText("Étoile " + Math.min(cuisine.step + 1, CUISINE_STEPS) + " / " + CUISINE_STEPS + "    ⭐ " + cuisine.score + "    ❌ " + cuisine.misses, WIDTH / 2, viewH - 105);
-  g.fillStyle = "#5a3a1e"; g.font = "bold 26px sans-serif";
-  g.fillText("👆 TOUCHE quand la pâte passe sous l'étoile !", WIDTH / 2, viewH - 65);
+  // --- compteurs en bas, GROS ---
+  const by = viewH - 100;
+  g.fillStyle = "#8a6238"; g.fillRect(0, by - 30, WIDTH, 130);
+  g.fillStyle = "#f0e8d8"; g.font = "bold 32px sans-serif"; g.textAlign = "center";
+  g.fillText("Progression " + Math.min(cuisine.step, CUISINE_STEPS) + " / " + CUISINE_STEPS + "    ⭐ " + cuisine.score + "    ❌ " + cuisine.misses, WIDTH / 2, by + 10);
+  g.fillStyle = "#ffd700"; g.font = "bold 26px sans-serif";
+  g.fillText("👆 TOUCHE quand une pâte passe sous l'emporte-pièce !", WIDTH / 2, by + 50);
 
   drawExitButton();
 }
 function drawCuisineWin(t) {
   drawCuisine(t);
-  ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
-  ctx.fillStyle = "#ffd700"; ctx.font = "bold 52px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("🎉 CUISSON TERMINÉE ! 🎉", WIDTH / 2, MG_BOTTOM / 2 - 40);
-  ctx.fillStyle = "#fff"; ctx.font = "bold 34px sans-serif";
-  ctx.fillText("⭐ " + cuisine.score + " étoiles   ❌ " + cuisine.misses + " ratées", WIDTH / 2, MG_BOTTOM / 2 + 20);
-  ctx.fillStyle = "#8de08d"; ctx.font = "bold 26px sans-serif";
+  ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
+  ctx.fillStyle = "#ffd700"; ctx.font = "bold 56px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("🎉 FOURNÉE TERMINÉE ! 🎉", WIDTH / 2, MG_BOTTOM / 2 - 40);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 36px sans-serif";
+  ctx.fillText("⭐ " + cuisine.score + " points   ❌ " + cuisine.misses + " ratés", WIDTH / 2, MG_BOTTOM / 2 + 20);
+  ctx.fillStyle = "#8de08d"; ctx.font = "bold 28px sans-serif";
   ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 80);
 }
 
