@@ -5849,6 +5849,31 @@ function drawSnowWin(t) {
 
 // ---- Cuisine de Noël ----
 const CUISINE_STEPS = 14;
+
+// ---- bouton Exit visuel en haut à droite pour tous les mini-jeux ----
+function drawExitButton() {
+  const g = ctx;
+  const bs = 72, bx = WIDTH - bs - 16, by = 16;
+  g.fillStyle = "rgba(200,40,40,0.9)";
+  rr(g, bx, by, bs, bs, 16); g.fill();
+  g.strokeStyle = "#ff8080"; g.lineWidth = 4;
+  rr(g, bx, by, bs, bs, 16); g.stroke();
+  g.lineWidth = 1;
+  g.strokeStyle = "#fff"; g.lineWidth = 7;
+  g.beginPath();
+  g.moveTo(bx + 20, by + 20); g.lineTo(bx + bs - 20, by + bs - 20);
+  g.moveTo(bx + bs - 20, by + 20); g.lineTo(bx + 20, by + bs - 20);
+  g.stroke();
+  g.lineWidth = 1;
+  g.fillStyle = "#fff"; g.font = "bold 16px sans-serif"; g.textAlign = "center";
+  g.fillText("QUITTER", bx + bs / 2, by + bs + 18);
+  return { x: bx, y: by, w: bs, h: bs };
+}
+function exitButtonHit(mx, my) {
+  const bs = 72, b = { x: WIDTH - bs - 16, y: 16, w: bs, h: bs };
+  return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h;
+}
+
 const cuisine = {
   line1: { pos: 0 },   // étoiles
   line2: { pos: 0.15 }, // bonshommes (décalé)
