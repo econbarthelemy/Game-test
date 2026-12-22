@@ -5764,90 +5764,257 @@ function drawMemWin(t) {
 }
 
 // ---- Bataille de boules de neige ----
-const snow = { targets: [], balls: [], score: 0, time: SNOW_TIME, t: 0, px: WIDTH / 2, py: 0, cd: 0, introT: 0, winT: 0 };
+// ---- Bataille de boules de neige : duel haut/bas style combat ----
+const SNOW_HP = 5;
+const snow = {
+  me: { x: 0, y: 0, w: 70, h: 90, hp: SNOW_HP, cd: 0, aim: -Math.PI / 2, face: 1 },
+  foe: { x: 0, y: 0, w: 70, h: 90, hp: SNOW_HP, dir: 1, moveT: 0, cd: 0, face: -1 },
+  balls: [], particles: [],
+  t: 0, shake: 0, hitFlash: 0, introT: 0, winT: 0, over: false, winner: "",
+};
 function initSnow() {
-  snow.targets = [];
-  for (let i = 0; i < SNOW_TARGETS; i++) {
-    const [tx, ty] = SNOW_SPAWN[i % SNOW_SPAWN.length];
-    snow.targets.push({ x: tx * TILE + 16, y: ty * TILE + 16,
-      vx: (Math.random() < 0.5 ? -1 : 1) * (30 + i * 5),
-      vy: (Math.random() < 0.5 ? -1 : 1) * (20 + i * 3), r: 14, hit: false, t: Math.random() * 10 });
-  }
-  snow.balls = []; snow.score = 0; snow.time = SNOW_TIME; snow.t = 0;
-  snow.px = WIDTH / 2; snow.py = MG_BOTTOM - 40; snow.cd = 0;
-  setMusic("rdc");
+  const groundY = MG_BOTTOM - 80;
+  snow.me.x = WIDTH / 2; snow.me.y = groundY;
+  snow.foe.x = WIDTH / 2 + 200; snow.foe.y = 120;
+  snow.me.hp = SNOW_HP; snow.foe.hp = SNOW_HP;
+  snow.me.cd = 0; snow.foe.cd = 0; snow.me.aim = -Math.PI / 2;
+  snow.balls = []; snow.particles = []; snow.t = 0;
+  snow.shake = 0; snow.hitFlash = 0; snow.over = false; snow.winner = "";
+  setMusic("inv"); // musique style arcade/combat (sawtooth rapide)
 }
 function updateSnow(dt, keys) {
-  snow.t += dt; snow.time -= dt; snow.cd -= dt;
-  if (keys["ArrowLeft"] || keys["KeyQ"] || touchHeld.has("ArrowLeft")) snow.px -= 220 * dt;
-  if (keys["ArrowRight"] || keys["KeyD"] || touchHeld.has("ArrowRight")) snow.px += 220 * dt;
-  snow.px = Math.max(20, Math.min(WIDTH - 20, snow.px));
-  for (const tgt of snow.targets) {
-    if (tgt.hit) continue;
-    tgt.t += dt; tgt.x += tgt.vx * dt; tgt.y += tgt.vy * dt;
-    if (tgt.x < 30 || tgt.x > WIDTH - 30) { tgt.vx *= -1; tgt.x = Math.max(30, Math.min(WIDTH - 30, tgt.x)); }
-    if (tgt.y < 80 || tgt.y > MG_BOTTOM - 8) { tgt.vy *= -1; tgt.y = Math.max(80, Math.min(MG_BOTTOM - 8, tgt.y)); }
+  if (snow.over) return;
+  snow.t += dt;
+  snow.me.cd -= dt; snow.foe.cd -= dt;
+  if (snow.shake > 0) snow.shake -= dt * 3;
+  if (snow.hitFlash > 0) snow.hitFlash -= dt;
+  // nous on bouge gauche/droite
+  const spd = 260;
+  if (keys["ArrowLeft"] || keys["KeyQ"] || touchHeld.has("ArrowLeft")) snow.me.x -= spd * dt;
+  if (keys["ArrowRight"] || keys["KeyD"] || touchHeld.has("ArrowRight")) snow.me.x += spd * dt;
+  snow.me.x = Math.max(50, Math.min(WIDTH - 50, snow.me.x));
+  // visée avec haut/bas
+  if (keys["ArrowUp"] || keys["KeyW"] || touchHeld.has("ArrowUp")) snow.me.aim -= 1.8 * dt;
+  if (keys["ArrowDown"] || keys["KeyS"] || touchHeld.has("ArrowDown")) snow.me.aim += 1.8 * dt;
+  snow.me.aim = Math.max(-Math.PI + 0.15, Math.min(-0.15, snow.me.aim));
+  // l'adversaire bouge de gauche à droite en haut
+  snow.foe.moveT -= dt;
+  if (snow.foe.moveT <= 0) { snow.foe.dir *= -1; snow.foe.moveT = 0.6 + Math.random() * 1.2; }
+  snow.foe.x += snow.foe.dir * (120 + snow.t * 3) * dt;
+  if (snow.foe.x < 80 || snow.foe.x > WIDTH - 80) { snow.foe.dir *= -1; snow.foe.x = Math.max(80, Math.min(WIDTH - 80, snow.foe.x)); }
+  // l'adversaire tire de temps en temps
+  if (snow.foe.cd <= 0) {
+    snow.foe.cd = 1.4 + Math.random() * 1.0;
+    const a = Math.PI / 2 + (snow.me.x - snow.foe.x) / 500 + (Math.random() - 0.5) * 0.3;
+    snow.balls.push({ x: snow.foe.x, y: snow.foe.y + 60, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, from: "foe", r: 16 });
+    sfxSnow();
   }
+  // les boules avancent
   for (let i = snow.balls.length - 1; i >= 0; i--) {
     const b = snow.balls[i];
-    b.y -= 320 * dt;
-    for (const tgt of snow.targets) {
-      if (!tgt.hit && Math.hypot(b.x - tgt.x, b.y - tgt.y) < tgt.r + 6) {
-        tgt.hit = true; snow.score++; sfxBoom(); break;
-      }
+    b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 500 * dt; // gravité
+    // touche le joueur ?
+    if (b.from === "foe" && Math.abs(b.x - snow.me.x) < 45 && Math.abs(b.y - (snow.me.y + 45)) < 60) {
+      snow.me.hp--; snow.hitFlash = 0.3; snow.shake = 1;
+      burst(b.x, b.y, "#fff");
+      sfxBoom();
+      snow.balls.splice(i, 1);
+      if (snow.me.hp <= 0) { snow.over = true; snow.winner = "L'adversaire gagne !"; sfxHurt(); game.state = "snowwin"; snow.winT = 0; }
+      continue;
     }
-    if (b.y < -10) snow.balls.splice(i, 1);
+    // touche l'adversaire ?
+    if (b.from === "me" && Math.abs(b.x - snow.foe.x) < 45 && Math.abs(b.y - (snow.foe.y + 45)) < 60) {
+      snow.foe.hp--; snow.hitFlash = 0.3; snow.shake = 1;
+      burst(b.x, b.y, "#fff");
+      sfxBoom();
+      snow.balls.splice(i, 1);
+      if (snow.foe.hp <= 0) { snow.over = true; snow.winner = "TU AS GAGNÉ ! 🎉"; sfxFanfare(); game.state = "snowwin"; snow.winT = 0; }
+      continue;
+    }
+    if (b.y > MG_BOTTOM + 30 || b.x < -30 || b.x > WIDTH + 30) {
+      if (b.y > MG_BOTTOM - 10) burst(b.x, MG_BOTTOM - 10, "#fff");
+      snow.balls.splice(i, 1);
+    }
   }
-  if (snow.score >= SNOW_TARGETS || snow.time <= 0) {
-    game.state = "snowwin"; snow.winT = 0;
-    if (snow.score >= SNOW_TARGETS) sfxFanfare();
+  // particules
+  for (let i = snow.particles.length - 1; i >= 0; i--) {
+    const p = snow.particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; p.life -= dt;
+    if (p.life <= 0) snow.particles.splice(i, 1);
+  }
+}
+function burst(x, y, color) {
+  for (let i = 0; i < 14; i++) {
+    const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 180;
+    snow.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, life: 0.5 + Math.random() * 0.4, r: 3 + Math.random() * 5, color });
   }
 }
 function snowShoot() {
-  if (snow.cd > 0) return;
-  snow.cd = 0.35;
-  snow.balls.push({ x: snow.px, y: snow.py - 14 });
+  if (snow.over || snow.me.cd > 0) return;
+  snow.me.cd = 0.45;
+  const a = snow.me.aim;
+  snow.balls.push({
+    x: snow.me.x + Math.cos(a) * 50, y: snow.me.y + 30 + Math.sin(a) * 50,
+    vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, from: "me", r: 18,
+  });
   sfxSnow();
+}
+function drawSnowmanFighter(g, x, y, face, color, aim) {
+  // grand personnage
+  const bw = 70, bh = 90;
+  // ombre
+  g.fillStyle = "rgba(0,0,0,0.25)";
+  g.beginPath(); g.ellipse(x, y + bh, 40, 10, 0, 0, Math.PI * 2); g.fill();
+  // jambes
+  g.fillStyle = "#2a3a6a";
+  g.fillRect(x - 22, y + bh - 26, 18, 26);
+  g.fillRect(x + 4, y + bh - 26, 18, 26);
+  // corps (manteau)
+  g.fillStyle = color;
+  rr(g, x - bw / 2, y + 18, bw, bh - 40, 14); g.fill();
+  g.fillStyle = "rgba(255,255,255,0.2)";
+  rr(g, x - bw / 2, y + 18, bw, 14, 14); g.fill();
+  // tête
+  g.fillStyle = "#e8b98a";
+  g.beginPath(); g.arc(x, y, 24, 0, Math.PI * 2); g.fill();
+  // bonnet
+  g.fillStyle = face > 0 ? "#c83232" : "#2860c8";
+  g.beginPath(); g.arc(x, y - 6, 24, Math.PI, 0); g.fill();
+  g.beginPath(); g.arc(x, y - 28, 8, 0, Math.PI * 2); g.fill();
+  // yeux
+  g.fillStyle = "#222";
+  g.beginPath(); g.arc(x - 8 * face, y - 2, 3, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(x + 8 * face, y - 2, 3, 0, Math.PI * 2); g.fill();
+  // bras + boule de neige en main (si on vise)
+  if (aim !== undefined) {
+    const hx = x + Math.cos(aim) * 46, hy = y + 30 + Math.sin(aim) * 46;
+    g.strokeStyle = color; g.lineWidth = 12;
+    g.beginPath(); g.moveTo(x + 10 * face, y + 34); g.lineTo(hx, hy); g.stroke();
+    g.lineWidth = 1;
+    g.fillStyle = "#fff";
+    g.beginPath(); g.arc(hx, hy, 14, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#c8d2e6"; g.lineWidth = 2;
+    g.beginPath(); g.arc(hx, hy, 14, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 1;
+    // ligne de visée pointillée
+    g.strokeStyle = "rgba(255,255,255,0.5)"; g.lineWidth = 2; g.setLineDash([6, 8]);
+    g.beginPath(); g.moveTo(hx, hy);
+    g.lineTo(hx + Math.cos(aim) * 120, hy + Math.sin(aim) * 120);
+    g.stroke(); g.setLineDash([]); g.lineWidth = 1;
+  }
 }
 function drawSnowGame(t) {
   const g = ctx;
-  g.fillStyle = "#c8dcf5"; g.fillRect(0, 0, WIDTH, HEIGHT);
-  g.fillStyle = "#ffffff";
-  for (let i = 0; i < 60; i++) { g.fillRect((i * 37) % WIDTH, (i * 53) % MG_BOTTOM, 2, 2); }
-  g.fillStyle = "#283c78"; g.font = "28px serif"; g.textAlign = "center";
-  g.fillText("Bataille de boules de neige !", WIDTH / 2, 32);
-  g.font = "18px serif";
-  g.fillText("Cibles : " + snow.score + "/" + SNOW_TARGETS + "   Temps : " + Math.max(0, Math.floor(snow.time)) + "s   Toucher l'écran = lancer · D-pad = bouger", WIDTH / 2, 60);
-  for (const tgt of snow.targets) {
-    if (tgt.hit) continue;
-    const wob = Math.sin(tgt.t * 6) * 3;
-    g.fillStyle = "#fafafa"; g.beginPath(); g.arc(tgt.x, tgt.y + wob, tgt.r, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "#c8d2e6"; g.lineWidth = 2; g.stroke();
-    g.fillStyle = "#f08c28"; g.beginPath(); g.arc(tgt.x, tgt.y + wob - 4, 3, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#1e1e1e";
-    g.beginPath(); g.arc(tgt.x - 4, tgt.y + wob - 2, 2, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(tgt.x + 4, tgt.y + wob - 2, 2, 0, Math.PI * 2); g.fill();
+  const viewH = MG_BOTTOM;
+  const shkX = snow.shake > 0 ? Math.sin(t * 60) * 8 * snow.shake : 0;
+  const shkY = snow.shake > 0 ? Math.cos(t * 55) * 6 * snow.shake : 0;
+  g.save(); g.translate(shkX, shkY);
+  // ciel hiver
+  const sky = g.createLinearGradient(0, 0, 0, viewH);
+  sky.addColorStop(0, "#1a2a4a"); sky.addColorStop(0.6, "#4a6a9a"); sky.addColorStop(1, "#a8c8e8");
+  g.fillStyle = sky; g.fillRect(-20, -20, WIDTH + 40, viewH + 40);
+  // lune
+  g.fillStyle = "#f8f4e0"; g.beginPath(); g.arc(WIDTH - 100, 70, 34, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(200,200,180,0.5)";
+  g.beginPath(); g.arc(WIDTH - 112, 62, 8, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(WIDTH - 90, 80, 5, 0, Math.PI * 2); g.fill();
+  // étoiles
+  for (let i = 0; i < 40; i++) {
+    const sx = (Math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH;
+    const sy = (Math.sin(i * 37.3) * 0.5 + 0.5) * viewH * 0.4;
+    g.fillStyle = "rgba(255,255,255," + (0.3 + 0.7 * Math.abs(Math.sin(t / 600 + i))).toFixed(2) + ")";
+    g.fillRect(sx, sy, 2, 2);
   }
-  g.fillStyle = "#ffffff";
-  for (const b of snow.balls) { g.beginPath(); g.arc(b.x, b.y, 6, 0, Math.PI * 2); g.fill(); }
-  const px = snow.px, py = snow.py;
-  g.fillStyle = "#8a3030"; rr(g, px - 8, py - 6, 16, 18, 4); g.fill();
-  g.fillStyle = "#e8b98a"; g.beginPath(); g.arc(px, py - 12, 7, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "#2e5a34"; g.beginPath(); g.ellipse(px, py - 20, 9, 4, 0, 0, Math.PI * 2); g.fill();
+  // montagnes lointaines
+  g.fillStyle = "#d8e4f0";
+  g.beginPath(); g.moveTo(0, viewH * 0.45);
+  for (let x = 0; x <= WIDTH; x += 80) g.lineTo(x, viewH * 0.45 - 60 - Math.sin(x / 120) * 50);
+  g.lineTo(WIDTH, viewH * 0.55); g.lineTo(0, viewH * 0.55); g.fill();
+  // sol neige
+  g.fillStyle = "#f0f4fa"; g.fillRect(-20, viewH - 80, WIDTH + 40, 100);
+  g.fillStyle = "#fff"; g.beginPath(); g.ellipse(WIDTH / 2, viewH - 80, WIDTH, 24, 0, Math.PI, 0); g.fill();
+  // sapins enneigés
+  for (const tx of [60, 180, WIDTH - 140, WIDTH - 260, 320]) {
+    const th = 90 + (tx % 50);
+    g.fillStyle = "#4a2f18"; g.fillRect(tx - 5, viewH - 80 - 20, 10, 20);
+    for (let l = 0; l < 3; l++) {
+      const ly = viewH - 80 - 20 - l * (th / 3);
+      const lw = th * (0.7 - l * 0.18);
+      g.fillStyle = "#1e5a2e";
+      g.beginPath(); g.moveTo(tx, ly - th / 3); g.lineTo(tx - lw, ly); g.lineTo(tx + lw, ly); g.fill();
+      // neige sur les branches
+      g.fillStyle = "#fff";
+      g.beginPath(); g.moveTo(tx, ly - th / 3); g.lineTo(tx - lw * 0.5, ly - th / 6); g.lineTo(tx + lw * 0.5, ly - th / 6); g.fill();
+    }
+  }
+  // neige qui tombe
+  for (let i = 0; i < 80; i++) {
+    const fx = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH + Math.sin(t / 900 + i) * 30;
+    const fy = ((Math.sin(i * 23.7) * 0.5 + 0.5) * viewH + t * (0.8 + (i % 4) * 0.4)) % viewH;
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.beginPath(); g.arc(fx, fy, 1.5 + (i % 3) * 0.8, 0, Math.PI * 2); g.fill();
+  }
+  // plateforme de l'adversaire (en haut)
+  g.fillStyle = "#8a6238"; rr(g, 40, snow.foe.y + 92, WIDTH - 80, 14, 4); g.fill();
+  g.fillStyle = "#fff"; rr(g, 40, snow.foe.y + 92, WIDTH - 80, 6, 4); g.fill();
+
+  // personnages
+  drawSnowmanFighter(g, snow.me.x, snow.me.y, 1, "#c83232", snow.me.aim);
+  drawSnowmanFighter(g, snow.foe.x, snow.foe.y, -1, "#2860c8", undefined);
+
+  // boules de neige
+  for (const b of snow.balls) {
+    g.fillStyle = "#fff";
+    g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#c8d2e6"; g.lineWidth = 2;
+    g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 1;
+    // traînée
+    g.fillStyle = "rgba(255,255,255,0.3)";
+    g.beginPath(); g.arc(b.x - b.vx * 0.03, b.y - b.vy * 0.03, b.r * 0.7, 0, Math.PI * 2); g.fill();
+  }
+  // particules
+  for (const p of snow.particles) {
+    g.globalAlpha = Math.max(0, p.life * 2);
+    g.fillStyle = p.color;
+    g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+
+  // flash de touche
+  if (snow.hitFlash > 0) {
+    g.fillStyle = "rgba(255,60,60," + (snow.hitFlash * 0.8).toFixed(2) + ")";
+    g.fillRect(-20, -20, WIDTH + 40, viewH + 40);
+  }
+  g.restore();
+
+  // --- HUD ---
+  g.fillStyle = "rgba(10,10,30,0.7)"; g.fillRect(0, 0, WIDTH, 56);
+  g.font = "bold 30px Georgia, serif"; g.textAlign = "center";
+  g.fillStyle = "#ff6060";
+  g.fillText("❤".repeat(Math.max(0, snow.foe.hp)) + "  ADVERSAIRE", WIDTH / 2, 24);
+  g.fillStyle = "#60a0ff";
+  g.fillText("VOUS  " + "❤".repeat(Math.max(0, snow.me.hp)), WIDTH / 2, 50);
+  // titre
+  g.fillStyle = "#fff"; g.font = "bold 26px sans-serif"; g.textAlign = "left";
+  g.fillText("☃️ BATAILLE DE BOULES DE NEIGE ☃️", 12, 84);
+  // aide
+  g.fillStyle = "rgba(10,10,30,0.6)"; g.fillRect(0, viewH - 60, WIDTH, 60);
+  g.fillStyle = "#fff"; g.font = "bold 22px sans-serif"; g.textAlign = "center";
+  g.fillText("◀ ▶ bouger   ▲ ▼ viser   TOUCHER = lancer une boule !", WIDTH / 2, viewH - 22);
+
   drawExitButton();
 }
 function drawSnowWin(t) {
   drawSnowGame(t);
-  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.font = "30px serif"; ctx.textAlign = "center";
-  ctx.fillStyle = snow.score >= SNOW_TARGETS ? "#8de08d" : "#fad250";
-  ctx.fillText(snow.score >= SNOW_TARGETS ? "BRAVO ! Toutes les cibles touchées !" :
-    "Temps écoulé — " + snow.score + "/" + SNOW_TARGETS + " cibles.", WIDTH / 2, HEIGHT / 2 - 10);
-  ctx.fillStyle = "#f0e8d8"; ctx.font = "20px serif";
-  ctx.fillText("ESC pour continuer", WIDTH / 2, HEIGHT / 2 + 30);
+  ctx.fillStyle = "rgba(0,0,20,0.7)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
+  ctx.fillStyle = snow.winner.includes("GAGNÉ") ? "#ffd700" : "#ff6060";
+  ctx.font = "bold 56px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText(snow.winner, WIDTH / 2, MG_BOTTOM / 2 - 20);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif";
+  ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 40);
 }
 
-// ---- Cuisine de Noël ----
 const CUISINE_STEPS = 14;
 
 // ---- bouton Exit visuel en haut à droite pour tous les mini-jeux ----
