@@ -4121,7 +4121,7 @@ function initArk() {
   setMusic("ark");
 }
 function stickArkBall() {
-  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 30 - 10, vx: 0, vy: 0, stuck: 90 }];
+  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 8 - 10, vx: 0, vy: 0, stuck: 90 }];
 }
 function shootArk() {
   const st = ark.balls.find(b => b.stuck > 0);
@@ -4132,7 +4132,7 @@ function shootArk() {
   }
   if (ark.pad.gun > 0 && ark.pad.cool <= 0) {
     ark.pad.cool = 16;
-    const py = MG_BOTTOM - 30 - 16;
+    const py = MG_BOTTOM - 8 - 16;
     if (ark.pad.gun === 1) ark.bullets.push({ x: ark.pad.x, y: py });
     else {
       ark.bullets.push({ x: ark.pad.x - 14, y: py });
@@ -4182,7 +4182,7 @@ function explode(cx, cy, multiball) {
 }
 function updateArk() {
   if (game.state !== "ark") return;
-  const pad = ark.pad, R = 9;
+  const pad = ark.pad, R = 13;
   // raquette-tra\u00eeneau (double si bonus actif)
   if (ark.pad2T > 0) { ark.pad2T--; pad.w = 200; } else pad.w = 120;
   if (pad.cool > 0) pad.cool--;
@@ -4191,7 +4191,7 @@ function updateArk() {
   // balles
   for (const b of ark.balls.slice()) {
     if (b.stuck > 0) {
-      b.x = pad.x; b.y = MG_BOTTOM - 30 - 10;
+      b.x = pad.x; b.y = MG_BOTTOM - 8 - 10;
       b.stuck--;
       if (b.stuck === 0) { b.vx = 3.2; b.vy = -7.2; }
       continue;
@@ -4201,11 +4201,11 @@ function updateArk() {
     if (b.x > WIDTH - 8 - R) { b.x = WIDTH - 8 - R; b.vx = -Math.abs(b.vx); }
     if (b.y < 70 + R) { b.y = 70 + R; b.vy = Math.abs(b.vy); }
     // rebond raquette : l'angle depend du point d'impact
-    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 30 && b.y + R <= MG_BOTTOM - 30 + 16 &&
+    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 8 && b.y + R <= MG_BOTTOM - 8 + 16 &&
         Math.abs(b.x - pad.x) <= pad.w / 2 + R) {
       const a = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w / 2))) * Math.PI / 3;
       b.vx = 7.5 * Math.sin(a); b.vy = -7.5 * Math.cos(a);
-      b.y = MG_BOTTOM - 30 - R;
+      b.y = MG_BOTTOM - 8 - R;
     }
     // briques : penetration minimale (AABB)
     for (const br of ark.bricks) {
@@ -4235,7 +4235,7 @@ function updateArk() {
   for (const d of ark.drops.slice()) {
     d.y += 2.4;
     if (d.y > MG_BOTTOM + 20) { ark.drops.splice(ark.drops.indexOf(d), 1); continue; }
-    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 30)) < 18) {
+    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 8)) < 18) {
       if (d.bonus === "canon") pad.gun = Math.max(pad.gun, 1);
       else if (d.bonus === "canon2") pad.gun = 2;
       else if (d.bonus === "pad2") ark.pad2T = 1500;
@@ -4360,7 +4360,7 @@ function drawArk(t) {
     }
   }
   // raquette-tra\u00eeneau + canon(s)
-  const pad = ark.pad, pyPad = MG_BOTTOM - 30;
+  const pad = ark.pad, pyPad = MG_BOTTOM - 8;
   g.fillStyle = "#b03028";
   g.fillRect(pad.x - pad.w / 2, pyPad, pad.w, 14);
   g.fillStyle = "#fad250";
@@ -4375,10 +4375,10 @@ function drawArk(t) {
   }
   // boules de No\u00ebl (la bille)
   for (const b of ark.balls) {
-    const gr = g.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 9);
+    const gr = g.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 13);
     gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#b9c4d6");
     g.fillStyle = gr;
-    g.beginPath(); g.arc(b.x, b.y, 9, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(b.x, b.y, 13, 0, Math.PI * 2); g.fill();
     g.strokeStyle = "#c0392b"; g.lineWidth = 2;
     g.beginPath(); g.moveTo(b.x - 8, b.y + 1); g.lineTo(b.x + 8, b.y + 1); g.stroke();
     g.lineWidth = 1;
@@ -4825,7 +4825,55 @@ function drawInv(t) {
 function drawSuspects() {
   for (const data of Object.values(SUSPECTS)) {
     if (data.floor !== game.floor) continue;
-    drawCharacter(ctx, data.pos[0] * TILE + 16, data.pos[1] * TILE + 16, data.look, 0);
+    const cx = data.pos[0] * TILE + 16, cy = data.pos[1] * TILE + 16;
+    drawCharacter(ctx, cx, cy, data.look, 0);
+    // Pauline : assise au piano avec notes qui volent
+    if (data === SUSPECTS.pauline) {
+      const t = Date.now() / 1000;
+      // piano à droite de Pauline
+      const px = cx + 50, py = cy - 10;
+      ctx.fillStyle = "#2a1a10"; rr(ctx, px, py - 30, 70, 50, 4); ctx.fill();
+      ctx.fillStyle = "#fff";
+      for (let i = 0; i < 7; i++) ctx.fillRect(px + 6 + i * 9, py - 28, 6, 30);
+      ctx.fillStyle = "#111";
+      for (let i = 0; i < 6; i++) { if (i % 5 !== 2 && i % 5 !== 3) ctx.fillRect(px + 11 + i * 9, py - 28, 5, 18); }
+      // notes de musique qui sortent de partout
+      for (let n = 0; n < 8; n++) {
+        const ph = (t * 0.8 + n * 0.37) % 1;
+        const nx = px + 20 + Math.sin(n * 2.3 + t) * 30 + ph * 60;
+        const ny = py - 40 - ph * 80 + Math.cos(n * 1.7) * 15;
+        ctx.globalAlpha = 1 - ph * 0.7;
+        ctx.fillStyle = n % 2 ? "#e65a5a" : "#fad250";
+        ctx.font = "bold " + (18 + (n % 3) * 6) + "px serif";
+        ctx.fillText(n % 3 === 0 ? "♪" : n % 3 === 1 ? "♫" : "♩", nx, ny);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // Jean : assis sur chaise face à un échiquier détaillé
+    if (data === SUSPECTS.jean) {
+      const t = Date.now() / 1000;
+      const bx = cx + 55, by = cy + 5;
+      // chaise
+      ctx.fillStyle = "#6a4a28"; rr(ctx, cx - 22, cy + 5, 18, 22, 3); ctx.fill();
+      ctx.fillRect(cx - 22, cy - 12, 18, 18);
+      // échiquier 8x8
+      const cs = 9, bx0 = bx - cs * 4, by0 = by - cs * 4;
+      ctx.fillStyle = "#5a3a1e"; ctx.fillRect(bx0 - 3, by0 - 3, cs * 8 + 6, cs * 8 + 6);
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          ctx.fillStyle = (r + c) % 2 ? "#f0d9b5" : "#b58863";
+          ctx.fillRect(bx0 + c * cs, by0 + r * cs, cs, cs);
+        }
+      }
+      // pièces d'échecs (quelques unes)
+      const pieces = [[0,0,"♜"],[7,0,"♜"],[0,7,"♞"],[4,4,"♛"],[3,3,"♟"],[5,5,"♝"]];
+      ctx.font = "bold 10px serif"; ctx.textAlign = "center";
+      for (const [c, r, p] of pieces) {
+        ctx.fillStyle = (c + r) % 2 ? "#222" : "#eee";
+        ctx.fillText(p, bx0 + c * cs + cs / 2, by0 + r * cs + cs - 1);
+      }
+      ctx.textAlign = "left";
+    }
   }
 }
 
@@ -4834,18 +4882,20 @@ function drawLabels() {
   if (!game.view) return;
   const { s, ox, oy } = game.view;
   const tsec = Date.now() / 1000;
-  ctx.font = "bold 16px ui-monospace, Menlo, monospace";
+  ctx.font = "bold 28px Georgia, serif";
   ctx.textAlign = "center";
   for (const data of Object.values(SUSPECTS)) {
     if (data.floor !== game.floor) continue;
     const p = suspectPos(data, tsec);
     if (!game.explored[game.floor].has(Math.floor(p[0]) + "," + Math.floor(p[1]))) continue;
     const cx = ox + (p[0] * TILE + 16) * s;
-    const cy = oy + (p[1] * TILE + 34) * s;
-    const label = data.name.split(" ")[0];
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.fillText(label, cx + 1, cy + 1);
-    ctx.fillStyle = "#f0e8d8";
+    const cy = oy + (p[1] * TILE + 40) * s;
+    const label = data.name;
+    // fond sombre pour lisibilité
+    const w = ctx.measureText(label).width;
+    ctx.fillStyle = "rgba(10,8,16,0.75)";
+    rr(ctx, cx - w / 2 - 8, cy - 22, w + 16, 30, 8); ctx.fill();
+    ctx.fillStyle = "#ffd700";
     ctx.fillText(label, cx, cy);
   }
   ctx.textAlign = "left";
@@ -5665,7 +5715,7 @@ function updateSnow(dt, keys) {
     if (tgt.hit) continue;
     tgt.t += dt; tgt.x += tgt.vx * dt; tgt.y += tgt.vy * dt;
     if (tgt.x < 30 || tgt.x > WIDTH - 30) { tgt.vx *= -1; tgt.x = Math.max(30, Math.min(WIDTH - 30, tgt.x)); }
-    if (tgt.y < 80 || tgt.y > MG_BOTTOM - 30) { tgt.vy *= -1; tgt.y = Math.max(80, Math.min(MG_BOTTOM - 30, tgt.y)); }
+    if (tgt.y < 80 || tgt.y > MG_BOTTOM - 8) { tgt.vy *= -1; tgt.y = Math.max(80, Math.min(MG_BOTTOM - 8, tgt.y)); }
   }
   for (let i = snow.balls.length - 1; i >= 0; i--) {
     const b = snow.balls[i];
@@ -5728,179 +5778,191 @@ function drawSnowWin(t) {
 
 // ---- Cuisine de Noël ----
 const cuisine = { step: 0, pos: 0, speed: CUISINE_SPEED, score: 0, t: 0, flash: 0, introT: 0, winT: 0 };
+const CUISINE_STEPS = 10;
+const cuisine = { step: 0, pos: 0, speed: 0.35, score: 0, misses: 0, t: 0, flash: 0, lastResult: "", resultT: 0, introT: 0, winT: 0 };
 function initCuisine() {
-  cuisine.step = 0; cuisine.pos = 0; cuisine.speed = CUISINE_SPEED; cuisine.score = 0; cuisine.t = 0; cuisine.flash = 0;
+  cuisine.step = 0; cuisine.pos = 0; cuisine.speed = 0.35; cuisine.score = 0; cuisine.misses = 0;
+  cuisine.t = 0; cuisine.flash = 0; cuisine.lastResult = ""; cuisine.resultT = 0;
   setMusic("plat");
 }
 function updateCuisine(dt) {
-  cuisine.t += dt; cuisine.pos += cuisine.speed * dt;
+  cuisine.t += dt;
+  // la pâte avance de gauche (0) vers le four à droite (1), de plus en plus vite
+  cuisine.speed = 0.35 + cuisine.step * 0.06;
+  cuisine.pos += cuisine.speed * dt;
   if (cuisine.flash > 0) cuisine.flash -= dt;
-  if (cuisine.pos >= 1) { cuisine.pos = 0; cuisine.step++; if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); } }
+  if (cuisine.resultT > 0) cuisine.resultT -= dt;
+  if (cuisine.pos >= 1) {
+    // la pâte est rentrée dans le four sans être découpée = RATÉ
+    cuisine.pos = 0; cuisine.step++; cuisine.misses++;
+    cuisine.lastResult = "RATÉ !"; cuisine.resultT = 1.2; sfxHurt();
+    if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); }
+  }
 }
 function cuisineHit() {
   if (cuisine.step >= CUISINE_STEPS) return;
-  const d = Math.abs(cuisine.pos - 0.5);
-  if (d < 0.12) { cuisine.score += 3; cuisine.flash = 0.3; sfxSparkle(); }
-  else if (d < 0.25) { cuisine.score += 1; cuisine.flash = 0.2; sfxBlip(); }
-  else { sfxHurt(); }
+  // zone de l'emporte-pièce : 40%-60% de la piste
+  const inZone = cuisine.pos >= 0.40 && cuisine.pos <= 0.60;
+  if (inZone) {
+    const d = Math.abs(cuisine.pos - 0.5);
+    if (d < 0.06) { cuisine.score += 3; cuisine.lastResult = "⭐ PARFAIT !"; cuisine.flash = 0.4; sfxSparkle(); }
+    else { cuisine.score += 1; cuisine.lastResult = "⭐ Étoile !"; cuisine.flash = 0.3; sfxBlip(); }
+  } else {
+    cuisine.lastResult = "Trop tôt/tard !"; sfxHurt();
+  }
+  cuisine.resultT = 0.8;
   cuisine.step++; cuisine.pos = 0;
   if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); }
 }
 // ---- bouton Exit visuel en haut à droite pour tous les mini-jeux ----
 function drawExitButton() {
   const g = ctx;
-  const bx = WIDTH - 56, by = 12, bs = 40;
-  g.fillStyle = "rgba(200,60,60,0.85)";
-  rr(g, bx, by, bs, bs, 10); g.fill();
-  g.strokeStyle = "#ff9090"; g.lineWidth = 2;
-  rr(g, bx, by, bs, bs, 10); g.stroke();
+  const bs = 72, bx = WIDTH - bs - 16, by = 16;
+  g.fillStyle = "rgba(200,40,40,0.9)";
+  rr(g, bx, by, bs, bs, 16); g.fill();
+  g.strokeStyle = "#ff8080"; g.lineWidth = 4;
+  rr(g, bx, by, bs, bs, 16); g.stroke();
   g.lineWidth = 1;
-  g.strokeStyle = "#fff"; g.lineWidth = 4;
+  g.strokeStyle = "#fff"; g.lineWidth = 7;
   g.beginPath();
-  g.moveTo(bx + 12, by + 12); g.lineTo(bx + bs - 12, by + bs - 12);
-  g.moveTo(bx + bs - 12, by + 12); g.lineTo(bx + 12, by + bs - 12);
+  g.moveTo(bx + 20, by + 20); g.lineTo(bx + bs - 20, by + bs - 20);
+  g.moveTo(bx + bs - 20, by + 20); g.lineTo(bx + 20, by + bs - 20);
   g.stroke();
   g.lineWidth = 1;
-  g.fillStyle = "rgba(255,255,255,0.8)"; g.font = "11px sans-serif"; g.textAlign = "center";
-  g.fillText("QUITTER", bx + bs / 2, by + bs + 12);
+  g.fillStyle = "#fff"; g.font = "bold 16px sans-serif"; g.textAlign = "center";
+  g.fillText("QUITTER", bx + bs / 2, by + bs + 18);
   return { x: bx, y: by, w: bs, h: bs };
 }
 function exitButtonHit(mx, my) {
-  const b = { x: WIDTH - 56, y: 12, w: 40, h: 40 };
+  const bs = 72, b = { x: WIDTH - bs - 16, y: 16, w: bs, h: bs };
   return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h;
+}
+
+function drawStar(g, cx, cy, r, color) {
+  g.fillStyle = color || "#ffd700";
+  g.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const rr = k % 2 === 0 ? r : r * 0.45;
+    const a = -Math.PI / 2 + k * Math.PI / 5;
+    g[k ? "lineTo" : "moveTo"](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  g.closePath(); g.fill();
 }
 
 function drawCuisine(t) {
   const g = ctx;
-  const midY = Math.floor(MG_BOTTOM / 2);
-  // --- fond : mur carrelé cuisine ---
-  g.fillStyle = "#d4c4a8"; g.fillRect(0, 0, WIDTH, MG_BOTTOM);
-  g.strokeStyle = "rgba(160,140,110,0.4)"; g.lineWidth = 1;
-  for (let y = 0; y < MG_BOTTOM; y += 40) {
-    g.beginPath(); g.moveTo(0, y); g.lineTo(WIDTH, y); g.stroke();
-  }
-  for (let x = 0; x < WIDTH; x += 40) {
-    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, MG_BOTTOM); g.stroke();
-  }
-  // --- plan de travail en bois en bas ---
-  g.fillStyle = "#8a6238"; g.fillRect(0, MG_BOTTOM - 120, WIDTH, 120);
-  g.fillStyle = "#a07848"; g.fillRect(0, MG_BOTTOM - 120, WIDTH, 8);
-  g.strokeStyle = "rgba(60,40,20,0.3)";
-  for (let x = 0; x < WIDTH; x += 60) {
-    g.beginPath(); g.moveTo(x, MG_BOTTOM - 112); g.lineTo(x, MG_BOTTOM); g.stroke();
-  }
-  // --- four à gauche avec bûche qui cuit ---
-  const fx = 40, fy = 60, fw = 200, fh = 260;
-  g.fillStyle = "#555"; rr(g, fx, fy, fw, fh, 8); g.fill();
-  g.fillStyle = "#333"; rr(g, fx + 12, fy + 12, fw - 24, 50, 4); g.fill();
-  g.fillStyle = "#f0e8d8"; g.font = "bold 16px sans-serif"; g.textAlign = "center";
-  g.fillText("FOUR", fx + fw / 2, fy + 40);
-  // fenêtre du four avec bûche
-  const winY = fy + 80, winH = 140;
-  const glow = 0.5 + 0.3 * Math.sin(t / 300);
-  g.fillStyle = `rgba(255,${140 + Math.floor(60 * glow)},40,1)`;
-  rr(g, fx + 16, winY, fw - 32, winH, 6); g.fill();
-  // la bûche dans le four (grossit selon la progression)
-  const progress = cuisine.step / CUISINE_STEPS;
-  const logW = 60 + progress * 80, logH = 30 + progress * 14;
-  g.fillStyle = "#6a4020";
-  rr(g, fx + fw / 2 - logW / 2, winY + winH / 2 - logH / 2, logW, logH, logH / 2); g.fill();
-  g.fillStyle = "#3a2010";
-  rr(g, fx + fw / 2 - logW / 2, winY + winH / 2 - logH / 2, logW, logH / 3, logH / 6); g.fill();
-  // flammes sous la bûche
-  for (let i = 0; i < 3; i++) {
-    const flX = fx + fw / 2 - 30 + i * 30 + Math.sin(t / 80 + i) * 4;
-    const flH = 12 + 8 * Math.sin(t / 60 + i * 2);
-    g.fillStyle = i % 2 ? "#ff8020" : "#ffc040";
+  const viewH = MG_BOTTOM;
+  // --- fond cuisine ---
+  g.fillStyle = "#e8dcc8"; g.fillRect(0, 0, WIDTH, viewH);
+  g.strokeStyle = "rgba(180,160,130,0.35)"; g.lineWidth = 1;
+  for (let y = 0; y < viewH; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(WIDTH, y); g.stroke(); }
+  for (let x = 0; x < WIDTH; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, viewH); g.stroke(); }
+  // plan de travail bois en bas
+  g.fillStyle = "#8a6238"; g.fillRect(0, viewH - 140, WIDTH, 140);
+  g.fillStyle = "#a07848"; g.fillRect(0, viewH - 140, WIDTH, 10);
+
+  // --- titre GROS en haut ---
+  g.fillStyle = "#5a3a1e"; g.font = "bold 40px Georgia, serif"; g.textAlign = "center";
+  g.fillText("⭐ Découpe les étoiles de Noël ! ⭐", WIDTH / 2, 56);
+
+  // --- FOUR à droite ---
+  const fx = WIDTH - 180, fy = 90, fw = 150, fh = 200;
+  g.fillStyle = "#444"; rr(g, fx, fy, fw, fh, 10); g.fill();
+  g.fillStyle = "#222"; rr(g, fx + 10, fy + 10, fw - 20, 40, 4); g.fill();
+  g.fillStyle = "#f0e8d8"; g.font = "bold 18px sans-serif"; g.textAlign = "center";
+  g.fillText("🔥 FOUR", fx + fw / 2, fy + 38);
+  const glow = 0.5 + 0.3 * Math.sin(t / 250);
+  g.fillStyle = `rgba(255,${130 + Math.floor(70 * glow)},30,1)`;
+  rr(g, fx + 14, fy + 64, fw - 28, 110, 6); g.fill();
+  // flammes
+  for (let i = 0; i < 4; i++) {
+    const flX = fx + 30 + i * 30 + Math.sin(t / 70 + i * 1.5) * 5;
+    const flH = 14 + 10 * Math.sin(t / 50 + i * 2.3);
+    g.fillStyle = i % 2 ? "#ff7010" : "#ffc030";
     g.beginPath();
-    g.moveTo(flX - 6, winY + winH - 10);
-    g.lineTo(flX + 6, winY + winH - 10);
-    g.lineTo(flX, winY + winH - 10 - flH);
+    g.moveTo(flX - 7, fy + 168); g.lineTo(flX + 7, fy + 168); g.lineTo(flX, fy + 168 - flH);
     g.fill();
   }
-  // boutons du four
-  for (let i = 0; i < 3; i++) {
-    g.fillStyle = "#888"; g.beginPath(); g.arc(fx + 40 + i * 30, fy + fh - 20, 8, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#ddd"; g.beginPath(); g.arc(fx + 40 + i * 30, fy + fh - 20, 3, 0, Math.PI * 2); g.fill();
-  }
-  // --- Pauline à droite qui encourage ---
-  const px = WIDTH - 120, py = 100;
-  g.fillStyle = "#8a3a5a"; rr(g, px - 18, py, 36, 50, 10); g.fill();
-  g.fillStyle = "#e8b98a"; g.beginPath(); g.arc(px, py - 10, 16, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "#5a3a1e"; g.beginPath(); g.arc(px, py - 16, 14, Math.PI, 0); g.fill();
-  g.fillStyle = "#222";
-  g.beginPath(); g.arc(px - 6, py - 10, 2, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(px + 6, py - 10, 2, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = "#a06050"; g.lineWidth = 2;
-  g.beginPath(); g.arc(px, py - 4, 6, 0.2, Math.PI - 0.2); g.stroke();
+
+  // --- TAPIS ROULANT : la pâte avance de gauche vers le four ---
+  const beltY = viewH / 2 - 20, beltH = 70;
+  const beltX = 40, beltW = fx - 60 - beltX;
+  // tapis roulant gris
+  g.fillStyle = "#666"; rr(g, beltX, beltY, beltW, beltH, 8); g.fill();
+  g.strokeStyle = "#444"; g.lineWidth = 2; rr(g, beltX, beltY, beltW, beltH, 8); g.stroke();
   g.lineWidth = 1;
-  // bulle de dialogue
-  const sayings = ["Allez, encore un peu !", "Bien joué !", "La pâte monte !", "Plus fort !", "Comme une vraie chef !"];
-  const say = sayings[Math.min(cuisine.step, sayings.length - 1)];
-  g.fillStyle = "#fff"; rr(g, px - 130, py - 70, 170, 36, 10); g.fill();
-  g.fillStyle = "#333"; g.font = "bold 15px sans-serif";
-  g.fillText(say, px - 45, py - 47);
-  // --- titre ---
-  g.fillStyle = "#5a3a1e"; g.font = "bold 32px Georgia, serif"; g.textAlign = "center";
-  g.fillText("🎂 Cuisine de Noël — la bûche !", WIDTH / 2, 36);
-  // --- zone centrale : le pétrin / barre de timing ---
-  const barX = 280, barW = WIDTH - 380, barY = midY - 30;
-  // pétrin (bol)
-  g.fillStyle = "#c0c8d0"; rr(g, barX - 20, barY - 60, barW + 40, 120, 20); g.fill();
-  g.fillStyle = "#a0a8b8"; g.beginPath(); g.ellipse(barX - 20 + (barW + 40) / 2, barY - 60, (barW + 40) / 2, 18, 0, 0, Math.PI * 2); g.fill();
-  // pâte dans le bol
-  const doughH = 10 + progress * 30;
-  g.fillStyle = "#f0e0b8";
-  g.beginPath(); g.ellipse(barX + barW / 2, barY - 62, (barW / 2) * 0.85, doughH, 0, 0, Math.PI * 2); g.fill();
-  // barre de timing par-dessus le bol
-  g.fillStyle = "#3a2a18"; rr(g, barX, barY + 10, barW, 36, 8); g.fill();
-  const zx = barX + Math.floor(barW * 0.35), zw = Math.floor(barW * 0.30);
-  g.fillStyle = cuisine.flash > 0 ? "#a0f0a0" : "#4a9a4a";
-  g.fillRect(zx, barY + 10, zw, 36);
-  g.strokeStyle = "#80e080"; g.lineWidth = 3;
-  g.strokeRect(zx, barY + 10, zw, 36);
-  g.lineWidth = 1;
-  // ligne centrale
-  g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(barX + barW / 2, barY + 4); g.lineTo(barX + barW / 2, barY + 52); g.stroke();
-  g.lineWidth = 1;
-  // la "boule" = louche qui se déplace
-  const ballX = barX + Math.floor(barW * cuisine.pos);
-  g.fillStyle = "#e8e8f0"; g.beginPath(); g.arc(ballX, barY + 28, 16, 0, Math.PI * 2); g.fill();
+  // rouleaux du tapis (animés)
   g.strokeStyle = "#888"; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(ballX + 10, barY + 20); g.lineTo(ballX + 26, barY + 4); g.stroke();
-  g.lineWidth = 1;
-  // --- infos en gros ---
-  g.fillStyle = "#3a2010"; g.font = "bold 24px sans-serif";
-  g.fillText("Étape " + Math.min(cuisine.step + 1, CUISINE_STEPS) + " / " + CUISINE_STEPS + "    Score : " + cuisine.score, WIDTH / 2, barY + 90);
-  g.fillStyle = "#6a5040"; g.font = "bold 20px sans-serif";
-  g.fillText("👆 Touchez l'écran quand la louche est dans la zone verte !", WIDTH / 2, barY + 125);
-  // ingrédients décoratifs qui tombent
-  for (let i = 0; i < 5; i++) {
-    const ip = (t / 2000 + i * 0.23) % 1;
-    const ix = 60 + i * 50 + Math.sin(i * 3) * 20;
-    const iy = ip * (MG_BOTTOM - 140);
-    g.globalAlpha = 0.3 + 0.4 * (1 - ip);
-    if (i % 3 === 0) { // farine
-      g.fillStyle = "#fff"; g.beginPath(); g.arc(ix, iy, 6, 0, Math.PI * 2); g.fill();
-    } else if (i % 3 === 1) { // oeuf
-      g.fillStyle = "#f8f0e0"; g.beginPath(); g.ellipse(ix, iy, 7, 9, 0, 0, Math.PI * 2); g.fill();
-    } else { // chocolat
-      g.fillStyle = "#4a2a10"; g.fillRect(ix - 5, iy - 5, 10, 10);
-    }
-    g.globalAlpha = 1;
+  for (let x = beltX + 20 - (t / 30) % 40; x < beltX + beltW; x += 40) {
+    g.beginPath(); g.moveTo(x, beltY + 6); g.lineTo(x, beltY + beltH - 6); g.stroke();
   }
+  g.lineWidth = 1;
+  // pâte beige sur le tapis
+  const doughX = beltX + cuisine.pos * beltW;
+  g.fillStyle = "#f0dca8";
+  rr(g, doughX - 45, beltY + 8, 90, beltH - 16, 12); g.fill();
+  g.fillStyle = "#e0c890";
+  rr(g, doughX - 45, beltY + 8, 90, 14, 8); g.fill();
+  // pépites de chocolat sur la pâte
+  g.fillStyle = "#4a2a10";
+  g.beginPath(); g.arc(doughX - 20, beltY + 30, 4, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(doughX + 15, beltY + 45, 4, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(doughX + 5, beltY + 25, 3, 0, Math.PI * 2); g.fill();
+
+  // --- EMPORTE-PIÈCE ÉTOILE au milieu de la piste ---
+  const cutX = beltX + beltW * 0.5;
+  // zone de découpe (40%-60%)
+  const zoneX = beltX + beltW * 0.40, zoneW = beltW * 0.20;
+  g.fillStyle = cuisine.flash > 0 ? "rgba(140,240,140,0.7)" : "rgba(100,200,100,0.4)";
+  g.fillRect(zoneX, beltY - 10, zoneW, beltH + 20);
+  g.strokeStyle = "#4a9a4a"; g.lineWidth = 3;
+  g.strokeRect(zoneX, beltY - 10, zoneW, beltH + 20);
+  g.lineWidth = 1;
+  // l'emporte-pièce étoile métallique
+  drawStar(g, cutX, beltY + beltH / 2, 34, cuisine.flash > 0 ? "#ffff80" : "#c0c8d8");
+  g.strokeStyle = "#666"; g.lineWidth = 3;
+  g.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const rr2 = k % 2 === 0 ? 34 : 15;
+    const a = -Math.PI / 2 + k * Math.PI / 5;
+    g[k ? "lineTo" : "moveTo"](cutX + Math.cos(a) * rr2, beltY + beltH / 2 + Math.sin(a) * rr2);
+  }
+  g.closePath(); g.stroke();
+  g.lineWidth = 1;
+
+  // --- étoiles déjà découpées (empilées à gauche) ---
+  for (let i = 0; i < Math.floor(cuisine.score / 1); i++) {
+    if (i >= 10) break;
+    drawStar(g, 60 + (i % 5) * 30, viewH - 60 - Math.floor(i / 5) * 30, 12, "#ffd700");
+  }
+
+  // --- résultat du dernier coup (gros texte) ---
+  if (cuisine.resultT > 0) {
+    g.font = "bold 48px Georgia, serif";
+    if (cuisine.lastResult.includes("RATÉ")) g.fillStyle = "#d02020";
+    else if (cuisine.lastResult.includes("PARFAIT")) g.fillStyle = "#c8a000";
+    else if (cuisine.lastResult.includes("Étoile")) g.fillStyle = "#2a8a2a";
+    else g.fillStyle = "#c06020";
+    g.fillText(cuisine.lastResult, WIDTH / 2, 130);
+  }
+
+  // --- TEXTES GROS EN BAS ---
+  g.fillStyle = "#3a2010"; g.font = "bold 30px sans-serif"; g.textAlign = "center";
+  g.fillText("Étoile " + Math.min(cuisine.step + 1, CUISINE_STEPS) + " / " + CUISINE_STEPS + "    ⭐ " + cuisine.score + "    ❌ " + cuisine.misses, WIDTH / 2, viewH - 105);
+  g.fillStyle = "#5a3a1e"; g.font = "bold 26px sans-serif";
+  g.fillText("👆 TOUCHE quand la pâte passe sous l'étoile !", WIDTH / 2, viewH - 65);
+
   drawExitButton();
 }
 function drawCuisineWin(t) {
   drawCuisine(t);
-  ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
-  ctx.fillStyle = "#ffd700"; ctx.font = "bold 42px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText("🎉 Bûche terminée ! 🎉", WIDTH / 2, MG_BOTTOM / 2 - 30);
-  ctx.fillStyle = "#fff"; ctx.font = "bold 28px sans-serif";
-  ctx.fillText("Score : " + cuisine.score + " / " + (CUISINE_STEPS * 3), WIDTH / 2, MG_BOTTOM / 2 + 20);
-  ctx.fillStyle = "#8de08d"; ctx.font = "bold 22px sans-serif";
-  ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 70);
+  ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
+  ctx.fillStyle = "#ffd700"; ctx.font = "bold 52px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("🎉 CUISSON TERMINÉE ! 🎉", WIDTH / 2, MG_BOTTOM / 2 - 40);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 34px sans-serif";
+  ctx.fillText("⭐ " + cuisine.score + " étoiles   ❌ " + cuisine.misses + " ratées", WIDTH / 2, MG_BOTTOM / 2 + 20);
+  ctx.fillStyle = "#8de08d"; ctx.font = "bold 26px sans-serif";
+  ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 80);
 }
 
 let updateCheckedAt = 0;
