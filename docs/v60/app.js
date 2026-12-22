@@ -2810,20 +2810,11 @@ function drawTitle(t) {
   g.font = "bold 40px Georgia, serif";
   g.fillStyle = "#f0e8d8";
   g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 30);
-  // bouton JOUER
-  const glow = 0.75 + 0.25 * Math.sin(t / 300);
-  g.fillStyle = "#2e5a34";
-  g.fillRect(WIDTH / 2 - 150, HEIGHT / 2 + 6, 300, 78);
-  g.strokeStyle = "rgba(250,210,80," + glow + ")";
-  g.lineWidth = 5;
-  g.strokeRect(WIDTH / 2 - 150, HEIGHT / 2 + 6, 300, 78);
-  g.font = "bold 42px Georgia, serif";
-  g.fillStyle = "#ffffff";
-  g.fillText("JOUER", WIDTH / 2, HEIGHT / 2 + 60);
+  // (le bouton JOUER est un vrai bouton HTML en bas de l'écran, voir index.html)
   g.font = "italic 32px Georgia, serif";
   g.fillStyle = "#7ac8f0";
-  g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 146);
-  g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 196);
+  g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 40);
+  g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 90);
   titleCritters(g, t);
   g.font = "bold 22px ui-monospace, Menlo, monospace";
   g.fillStyle = "#8a84a0";
