@@ -4893,58 +4893,75 @@ function drawSuspects() {
     // Pauline : assise au piano avec notes qui volent
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      // piano à DROITE (est) de Pauline, elle est donc derrière = à l'OUEST (gauche)
-      const px = cx + 60, py = cy - 10;
-      // banc de piano
-      ctx.fillStyle = "#4a3018"; rr(ctx, cx - 14, cy + 8, 28, 8, 3); ctx.fill();
-      ctx.fillRect(cx - 12, cy + 16, 4, 10); ctx.fillRect(cx + 8, cy + 16, 4, 10);
-      // piano à queue
-      ctx.fillStyle = "#1a0f08"; rr(ctx, px, py - 34, 90, 54, 6); ctx.fill();
-      ctx.fillStyle = "#2a1a10"; rr(ctx, px + 4, py - 30, 82, 20, 3); ctx.fill();
-      // clavier
+      // Pauline au SUD (sous) le piano, piano au NORD (au-dessus d'elle)
+      const px = cx, py = cy - 70;
+      // banc sous Pauline
+      ctx.fillStyle = "#5a3a1e";
+      ctx.fillRect(cx - 20, cy + 6, 40, 8);
+      ctx.fillRect(cx - 18, cy + 14, 5, 12); ctx.fillRect(cx + 13, cy + 14, 5, 12);
+      // piano à queue au-dessus (nord)
+      ctx.fillStyle = "#1a0f08";
+      rr(ctx, px - 55, py - 20, 110, 44, 6); ctx.fill();
+      // couvercle ouvert vers le haut
+      ctx.fillStyle = "#2a1a10";
+      ctx.beginPath(); ctx.moveTo(px - 55, py - 20); ctx.lineTo(px - 40, py - 44); ctx.lineTo(px + 55, py - 44); ctx.lineTo(px + 55, py - 20); ctx.fill();
+      // clavier visible en façade
       ctx.fillStyle = "#fff";
-      for (let i = 0; i < 10; i++) ctx.fillRect(px + 6 + i * 8, py - 28, 6, 24);
+      for (let i = 0; i < 12; i++) ctx.fillRect(px - 48 + i * 8, py + 14, 6, 10);
       ctx.fillStyle = "#111";
-      for (let i = 0; i < 9; i++) { if (i % 7 !== 2 && i % 7 !== 5) ctx.fillRect(px + 10 + i * 8, py - 28, 4, 14); }
-      // couvercle ouvert du piano
-      ctx.fillStyle = "#241408";
-      ctx.beginPath(); ctx.moveTo(px, py - 34); ctx.lineTo(px + 90, py - 50); ctx.lineTo(px + 90, py - 40); ctx.lineTo(px, py - 28); ctx.fill();
-      // notes de musique qui sortent du piano (vers le haut/droite)
-      for (let n = 0; n < 12; n++) {
-        const ph = (t * 0.6 + n * 0.27) % 1;
-        const nx = px + 30 + ph * 100 + Math.sin(n * 2.3 + t * 2) * 20;
-        const ny = py - 40 - ph * 120 + Math.cos(n * 1.7 + t) * 20;
-        ctx.globalAlpha = Math.max(0, 1 - ph);
-        ctx.fillStyle = ["#e65a5a", "#fad250", "#6ea0fa", "#78dc78"][n % 4];
-        ctx.font = "bold " + (20 + (n % 3) * 8) + "px serif";
-        ctx.fillText(["♪", "♫", "♩", "♬"][n % 4], nx, ny);
+      for (let i = 0; i < 11; i++) { if (i % 7 !== 2 && i % 7 !== 5) ctx.fillRect(px - 44 + i * 8, py + 14, 4, 6); }
+      // bras de Pauline vers le clavier
+      ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(cx - 10, cy - 6); ctx.lineTo(px - 20, py + 16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 10, cy - 6); ctx.lineTo(px + 20, py + 16); ctx.stroke();
+      ctx.lineWidth = 1;
+      // NOTES DE MUSIQUE bien visibles qui sortent du piano vers le haut
+      for (let n = 0; n < 10; n++) {
+        const ph = (t * 0.5 + n * 0.31) % 1;
+        const nx = px - 40 + n * 10 + ph * 40 + Math.sin(n * 2.1 + t * 3) * 15;
+        const ny = py - 50 - ph * 90;
+        ctx.globalAlpha = Math.max(0, 1 - ph * 0.8);
+        ctx.fillStyle = ["#ff4040", "#ffd700", "#4080ff", "#40c040", "#ff80ff"][n % 5];
+        ctx.font = "bold " + (26 + (n % 3) * 8) + "px serif";
+        ctx.fillText(["♪", "♫", "♩", "♬", "♭"][n % 5], nx, ny);
         ctx.globalAlpha = 1;
       }
     }
-    // Jean : assis sur chaise face à un échiquier détaillé
+    // Jean : VRAIMENT assis sur une chaise, échiquier propre devant lui
     if (data === SUSPECTS.jean) {
-      const t = Date.now() / 1000;
-      const bx = cx + 55, by = cy + 5;
-      // chaise
-      ctx.fillStyle = "#6a4a28"; rr(ctx, cx - 22, cy + 5, 18, 22, 3); ctx.fill();
-      ctx.fillRect(cx - 22, cy - 12, 18, 18);
-      // échiquier 8x8
-      const cs = 9, bx0 = bx - cs * 4, by0 = by - cs * 4;
-      ctx.fillStyle = "#5a3a1e"; ctx.fillRect(bx0 - 3, by0 - 3, cs * 8 + 6, cs * 8 + 6);
+      // chaise bien dessinée (dossier + assise + pieds)
+      const chX = cx - 30, chY = cy - 20;
+      ctx.fillStyle = "#6a4a28";
+      ctx.fillRect(chX, chY, 8, 50);           // dossier
+      ctx.fillRect(chX, chY, 34, 8);           // haut du dossier
+      ctx.fillRect(chX + 26, chY + 8, 8, 42);  // montant droit
+      rr(ctx, chX - 4, cy + 10, 42, 10, 3); ctx.fill();  // assise
+      ctx.fillRect(chX + 2, cy + 20, 5, 14); ctx.fillRect(chX + 28, cy + 20, 5, 14); // pieds
+      // échiquier 8x8 PROPRE sur une petite table devant
+      const cs = 11, bx0 = cx + 15, by0 = cy - 15;
+      // table
+      ctx.fillStyle = "#5a3a1e"; ctx.fillRect(bx0 - 8, by0 + cs * 8 + 2, cs * 8 + 16, 6);
+      ctx.fillRect(bx0 - 4, by0 + cs * 8 + 8, 5, 16); ctx.fillRect(bx0 + cs * 8 - 1, by0 + cs * 8 + 8, 5, 16);
+      // bordure échiquier
+      ctx.fillStyle = "#3a2410"; ctx.fillRect(bx0 - 3, by0 - 3, cs * 8 + 6, cs * 8 + 6);
+      // cases 8x8 nettes
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
-          ctx.fillStyle = (r + c) % 2 ? "#f0d9b5" : "#b58863";
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#f0d9b5" : "#8a5a30";
           ctx.fillRect(bx0 + c * cs, by0 + r * cs, cs, cs);
         }
       }
-      // pièces d'échecs (quelques unes)
-      const pieces = [[0,0,"♜"],[7,0,"♜"],[0,7,"♞"],[4,4,"♛"],[3,3,"♟"],[5,5,"♝"]];
-      ctx.font = "bold 10px serif"; ctx.textAlign = "center";
+      // pièces unicode bien centrées
+      const pieces = [[0,0,"♜"],[7,0,"♜"],[3,0,"♞"],[4,0,"♚"],[0,7,"♖"],[7,7,"♖"],[3,7,"♙"],[4,4,"♕"],[2,2,"♟"],[5,5,"♟"]];
+      ctx.font = "bold 13px serif"; ctx.textAlign = "center";
       for (const [c, r, p] of pieces) {
-        ctx.fillStyle = (c + r) % 2 ? "#222" : "#eee";
-        ctx.fillText(p, bx0 + c * cs + cs / 2, by0 + r * cs + cs - 1);
+        const isWhite = "♖♘♗♕♔♙".includes(p);
+        ctx.fillStyle = isWhite ? "#f8f8f8" : "#1a1a1a";
+        ctx.strokeStyle = isWhite ? "#888" : "#000"; ctx.lineWidth = 1;
+        ctx.fillText(p, bx0 + c * cs + cs / 2, by0 + r * cs + cs - 2);
+        ctx.strokeText(p, bx0 + c * cs + cs / 2, by0 + r * cs + cs - 2);
       }
-      ctx.textAlign = "left";
+      ctx.textAlign = "left"; ctx.lineWidth = 1;
     }
   }
 }
