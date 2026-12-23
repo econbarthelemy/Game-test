@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v67";
+const VERSION = "v68";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1308,22 +1308,18 @@ const bgFaces = [0, 1, 2].map(mkLayer);    // couche FACES : murs HAUTS (par-des
 // Ouverture beante (etage des chambres) : chambranle bois clair, seuil et
 // battant ouvert - le passage est evident, meme en petit sur l'ecran.
 function openDoorTile(g, x, y) {
-  g.fillStyle = "#6b4a2f";
+  // Ouverture intérieure cohérente avec les murs fins clairs : bois chaud
+  // clair, seuil discret. Les montants orientés sont ajoutés en post-traitement.
+  g.fillStyle = "#c9a876";
   g.fillRect(x, y, TILE, TILE);
-  g.fillStyle = "rgba(0,0,0,0.14)";
-  g.fillRect(x, y + 2, TILE, 3);
-  g.fillStyle = "#8a6d3b";
-  g.fillRect(x + 2, y + TILE - 9, TILE - 4, 5);
-  g.fillStyle = "#5d4326";
-  g.fillRect(x, y, 6, TILE);
-  g.fillRect(x + TILE - 6, y, 6, TILE);
-  g.fillStyle = "#4a3826";
-  g.fillRect(x + 6, y, 2, TILE);
-  g.fillRect(x + TILE - 8, y, 2, TILE);
-  g.fillStyle = "#7a5c38";
-  g.fillRect(x + 7, y + 4, 5, TILE - 10);
-  g.fillStyle = "#c8a86a";
-  g.fillRect(x + 8, y + 14, 3, 3);
+  g.fillStyle = "rgba(255,250,240,0.22)";
+  g.fillRect(x + 3, y + 3, TILE - 6, TILE - 6);
+  g.fillStyle = "rgba(120,85,45,0.28)";
+  g.fillRect(x, y, TILE, 3);
+  g.fillStyle = "#a8834e";
+  g.fillRect(x + 2, y + TILE - 6, TILE - 4, 4);
+  g.fillStyle = "rgba(255,255,255,0.25)";
+  g.fillRect(x + 2, y + TILE - 6, TILE - 4, 1);
 }
 
 // murs : haies, faces sud avec extrusion 3D, dalles vues de plongee.
@@ -1904,27 +1900,23 @@ function buildBackground(f) {
     drawDesk(g, 16.3 * TILE, 16.5 * TILE, 46, 22);
   }
 
-  // encadrements de portes bien visibles : poteaux sombres, seuil lumineux
+  // encadrements de portes cohérents avec les murs fins clairs : montants bois
+  // chauds et fins, sans halo lumineux (orientation selon le mur)
   for (const key of FLOOR_DOORS[f]) {
     const dtx = +key.split(",")[0], dty = +key.split(",")[1];
     const x = dtx * TILE, y = dty * TILE;
     const vert = isWallTileF(f, dtx, dty - 1) && isWallTileF(f, dtx, dty + 1);
-    g.fillStyle = "#241708";
+    g.fillStyle = "#9a7548";
     if (vert) {
-      g.fillRect(x, y, TILE, 4);
-      g.fillRect(x, y + TILE - 4, TILE, 4);
-      g.fillStyle = "rgba(255,208,130,0.30)";
-      g.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+      g.fillRect(x + 6, y, TILE - 12, 3);
+      g.fillRect(x + 6, y + TILE - 3, TILE - 12, 3);
     } else {
-      g.fillRect(x, y, 4, TILE);
-      g.fillRect(x + TILE - 4, y, 4, TILE);
-      g.fillRect(x, y, TILE, 5);
-      g.fillStyle = "rgba(255,208,130,0.30)";
-      g.fillRect(x + 4, y + 5, TILE - 8, TILE - 10);
+      g.fillRect(x, y + 6, 3, TILE - 12);
+      g.fillRect(x + TILE - 3, y + 6, 3, TILE - 12);
     }
-    g.strokeStyle = "rgba(255,232,190,0.55)"; g.lineWidth = 2;
-    g.strokeRect(x + 4, y + 4, TILE - 8, TILE - 8);
-    g.lineWidth = 1;
+    g.fillStyle = "rgba(255,244,220,0.40)";
+    if (vert) { g.fillRect(x + 6, y, TILE - 12, 1); }
+    else { g.fillRect(x, y + 6, 1, TILE - 12); }
   }
 }
 
@@ -5159,13 +5151,6 @@ function drawSuspectExtra(data, cx, cy) {
       rr(ctx, pianoX + 2, pianoY + 2, pW - 4, pH - 4, 3); ctx.stroke(); ctx.lineWidth = 1;
       ctx.fillStyle = "rgba(255,255,255,0.08)";
       ctx.fillRect(pianoX + 4, pianoY + 4, pW - 8, 10);
-      // Partition posée sur le piano
-      ctx.fillStyle = "#f5efe0";
-      ctx.fillRect(pianoX + 6, pianoY + 16, pW - 12, 16);
-      ctx.strokeStyle = "#b8a888"; ctx.lineWidth = 1;
-      for (let l = 0; l < 3; l++) {
-        ctx.beginPath(); ctx.moveTo(pianoX + 8, pianoY + 20 + l * 4); ctx.lineTo(pianoX + pW - 8, pianoY + 20 + l * 4); ctx.stroke();
-      }
       // pieds
       ctx.fillStyle = "#0a0503";
       ctx.fillRect(pianoX + 3, pianoY + pH, 5, 10);
@@ -5210,7 +5195,6 @@ function drawSuspectExtra(data, cx, cy) {
       ctx.textAlign = "left";
     }
     if (data === SUSPECTS.jean) {
-      const t = Date.now() / 1000;
       // Jean joue aux échecs : table basse devant lui + échiquier clair et lisible.
       const ts = 6;                         // cases de 6 px -> plateau de 48 px
       const bx = cx - ts * 4, by = cy + 18; // plateau centré devant Jean
@@ -5238,13 +5222,6 @@ function drawSuspectExtra(data, cx, cy) {
         ctx.fillStyle = "#f8f8f8"; ctx.fillText(wBack[c], bx + c * ts + ts / 2, by + 8 * ts - 1);
       }
       ctx.textAlign = "left";
-      // bras de Jean qui déplace une pièce (main animée au-dessus du plateau)
-      const hx = bx + (3.5 + Math.sin(t * 2) * 1.5) * ts;
-      const hy = by + 4.5 * ts;
-      ctx.strokeStyle = "#2e4a72"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(cx + 2, cy + 4); ctx.lineTo(hx, hy); ctx.stroke(); ctx.lineWidth = 1;
-      ctx.fillStyle = "#d8a878";
-      ctx.beginPath(); ctx.arc(hx, hy, 3, 0, Math.PI * 2); ctx.fill();
     }
   }
 }
@@ -5802,7 +5779,7 @@ function draw() {
   // Brouillard de guerre : rond fondu centre sur l'enqueteur (plus de tuiles).
   // Un degradé radial doux dessine un halo de lanterne autour du perso.
   const fpx = game.player.x + 10, fpy = game.player.y + 10;
-  const fogR = 380;
+  const fogR = 270;
   const fog = ctx.createRadialGradient(fpx, fpy, fogR * 0.2, fpx, fpy, fogR);
   fog.addColorStop(0, "rgba(5,6,14,0)");
   fog.addColorStop(0.45, "rgba(5,6,14,0.12)");
@@ -6122,15 +6099,20 @@ function terrainYAt(hm, x) {
   return SNOW_GROUND() - hm[xi] * (SNOW_GROUND() * 0.7);
 }
 function digCrater(hm, cx, cy, r) {
+  // Destruction = on RETIRE l'intersection entre le cercle (centre = point
+  // d'impact, rayon r) et le décor plein. Concrètement, pour chaque colonne,
+  // là où le cercle mord dans le sol, la surface descend jusqu'au bord
+  // inférieur du cercle : on obtient un vrai trou en arc de cercle.
+  const G = SNOW_GROUND();
   for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
     if (x < 0 || x >= TERRAIN_W) continue;
     const dx = x - cx;
-    const dyMax = Math.sqrt(Math.max(0, r * r - dx * dx));
-    const curY = terrainYAt(hm, x);
-    if (cy + dyMax >= curY - 3) {
-      // creusement plus profond au centre pour un vrai trou bien marqué
-      const prof = Math.pow(1 - Math.abs(dx) / r, 0.7);
-      hm[x] = Math.max(0.04, hm[x] - (r / (SNOW_GROUND() * 0.7)) * 1.35 * prof);
+    const dy = Math.sqrt(Math.max(0, r * r - dx * dx));
+    const circleBottom = cy + dy;       // bord inférieur du cercle sur cette colonne
+    const curY = terrainYAt(hm, x);     // surface actuelle du décor
+    if (circleBottom > curY) {          // le cercle intersecte bien le décor
+      const newH = (G - circleBottom) / (G * 0.7); // hauteur correspondant à ce bord
+      hm[x] = Math.max(0.04, Math.min(hm[x], newH)); // on creuse, jamais on ne remonte
     }
   }
 }

@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v68/index.html
 ```
 
 Lien canonical :
@@ -316,10 +316,20 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v67/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v68/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v68 : retouches (brouillard, portes, piano, Jean, Worms)
+
+- **Brouillard de guerre** : rayon reduit (380 -> 270) pour un halo plus resserre.
+- **Portes interieures** : design harmonise avec les murs fins clairs (bois
+  chaud, montants fins, sans halo lumineux).
+- **Piano de Pauline** : partition retiree, piano droit simple et correct.
+- **Jean** : main animee retiree (rendu plus propre).
+- **Worms** : destruction = intersection cercle (centre = impact) ∩ decor,
+  ce qui creuse un vrai trou en arc de cercle.
 
 ## v67 : nouveau titre et bouton JOUER temporise
 
@@ -501,7 +511,7 @@ sur la structure nettoyée de la v62 :
   (16 px), avec le sol des pieces voisines qui continue visuellement de part
   et d'autre. Collisions strictement inchangees.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v68/index.html
 
 ## v49 : bruitages et effets sonores plus lisibles
 
@@ -513,7 +523,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/ind
   cadeau, fanfare, escalier, porte, neige, balai, bulles, mini-jeux (saut,
   boules, lasers, aliens...) — meme caractere, plus de presence.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v68/index.html
 
 ## v48 : jardin carre, enqueteur plus vif, bonus et sons d'action
 
@@ -532,7 +542,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/ind
 - Mini-carte ajustee (30 x 34) ; livraison dossier versionne `docs/v48/`,
   `v45/`/`v46/`/`v47/` redirigent vers `v48/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v68/index.html
 
 ## v47 : redirection avant-seulement (correctif « ca saute »)
 
@@ -547,7 +557,7 @@ page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
 coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
 dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v68/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -572,7 +582,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/ind
   puis `/docs/v55/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v68/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 
