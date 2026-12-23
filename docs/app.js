@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v63";
+const VERSION = "v64";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -2798,6 +2798,14 @@ function drawTitle(t) {
   const g = ctx;
   titleSky(g, t);
   g.textAlign = "center";
+  // Version bien visible en haut de l'ecran-titre (verification des mises a jour)
+  g.save();
+  g.font = "bold 56px ui-monospace, Menlo, monospace";
+  g.shadowColor = "rgba(250,210,80,0.9)";
+  g.shadowBlur = 22;
+  g.fillStyle = "#fad250";
+  g.fillText(VERSION, WIDTH / 2, 84);
+  g.restore();
   // titre sur deux lignes pour ne jamais depasser l'ecran
   g.save();
   g.shadowColor = "rgba(250,210,80,0.65)";
@@ -3005,6 +3013,15 @@ function drawIntro(t) {
   titleSky(ctx, t);
   const page = Math.min(2, Math.floor(game.introT / 2.4));
   introPanel(ctx, page, t);
+  // Version visible aussi sur l'intro
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "bold 40px ui-monospace, Menlo, monospace";
+  ctx.shadowColor = "rgba(250,210,80,0.9)";
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = "#fad250";
+  ctx.fillText(VERSION, WIDTH / 2, 64);
+  ctx.restore();
 }
 
 function reset() {
