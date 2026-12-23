@@ -3115,7 +3115,7 @@ class Game:
         # Version bien visible en haut de l'ecran-titre
         if self._font_ver_big is None:
             self._font_ver_big = pygame.font.SysFont("monospace", 56, bold=True)
-        ctxt("v69", self._font_ver_big, (250, 210, 80), 30)
+        ctxt("v70", self._font_ver_big, (250, 210, 80), 30)
 
         # Titre qui tombe du ciel, mot par mot, avec gravite, rebond et impact
         if self._title_big is None:
@@ -3182,7 +3182,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v69", True, (138, 132, 160))
+        vs = self._font_ver.render("v70", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -3309,7 +3309,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v69", True, (106, 100, 128))
+        vs = self.font_small.render("v70", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
