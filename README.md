@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v73/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v74/index.html
 ```
 
 Lien canonical :
@@ -316,10 +316,49 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v73/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v74/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v74 : Memory, nage et plateforme améliorés + quatre seconds niveaux
+
+Les nouveautés de cette version concernent la **PWA web / iPhone**.
+
+### Améliorations des mini-jeux 3, 5 et 7
+
+- **3 — Memory de Noël** : aperçu de toutes les cartes pendant **3 secondes**,
+  chronomètre, compteur de paires, évaluation de **1 à 3 étoiles** selon le
+  nombre de coups et rejeu immédiat par toucher ou **R**.
+- **5 — La grande nage** : **3 super-bulles bleues** dans le labyrinthe. Pendant
+  **6 secondes**, Moustache devient bleu et fuit le joueur ; le capturer rapporte
+  **300 points** et l'assomme temporairement sans faire perdre de cœur. Les
+  poissons et les super-bulles alimentent aussi un score final.
+- **7 — La plateforme de Moustache** : **drapeau-checkpoint**, petite tolérance
+  de saut en quittant le sol (*coyote time*) et **un cœur offert tous les 4
+  cadeaux** si la jauge n'est pas pleine.
+
+### Seconds niveaux débloqués après la victoire du niveau 1
+
+- **1 — Bataille de boules de neige : « La tempête »** : relief différent avec
+  une colline centrale, vent **45 % plus fort** et changeant plus vite,
+  adversaire plus précis qui réfléchit plus vite, et **4 cœurs** au lieu de 5.
+  Une défaite relance le même niveau ; le bouton Quitter reste disponible.
+- **4 — L'invasion d'araignées : « Le retour de la reine »** : **40 araignées**,
+  reine blindée qui encaisse **2 tirs**, descente **25 % plus rapide**, chutes
+  plus marquées et gouttes de soie plus fréquentes et plus rapides.
+- **6 — Arkanoïd de Noël : « Les cadeaux blindés »** : nouvelle forme de
+  **48 briques**, dont **12 briques bleues à deux impacts**, balle plus rapide
+  et raquette de base raccourcie de 120 à 100 pixels. Les cadeaux et les
+  multiballes restent présents pour garder le niveau ludique.
+- **7 — La plateforme : « Les toits de Moustache »** : parcours plus long,
+  fosses de 3 tuiles au lieu de 2, **10 chats plus rapides**, **10 cadeaux**,
+  plateformes réorganisées et nouveau checkpoint. Un robot de test parcourt
+  réellement tout le niveau jusqu'à l'étoile dans la suite de tests.
+
+Sur les jeux 1, 4, 6 et 7, **E / Espace / Entrée ou un toucher** lance le niveau
+2 après la victoire du niveau 1. La victoire du niveau 2 donne l'indice bonus
+final et ramène à l'enquête. **Échap** ou le bouton **Quitter** permet de sortir.
 
 ## v73 : jeu de l'araignée agrandi et amélioré
 
@@ -835,7 +874,7 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 117 assertions (titre/intro, logique, escalier, animaux, bonus, table du grenier, BFS)
+node test_web.js           # 227 assertions (dont levels 2, super-bulles, checkpoints et parcours complet)
 node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py

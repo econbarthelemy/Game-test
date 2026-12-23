@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v73";
+const VERSION = "v74";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -3193,9 +3193,9 @@ function reset() {
   game.stepT = 0;
   setMusicFloor(game.floor);
   resetCritters();
-  plat.introT = 0; plat.winT = 0;
-  ark.introT = 0; ark.winT = 0;
-  inv.introT = 0; inv.winT = 0;
+  plat.introT = 0; plat.winT = 0; plat.level = 1; plat.checkpoint = false;
+  ark.introT = 0; ark.winT = 0; ark.level = 1;
+  inv.introT = 0; inv.winT = 0; inv.level = 1; INV_ACTIVE = INV; INV_BONUS_ACTIVE = INV_BONUS;
   game.journal = [];
   game.heard = new Set();
   game.state = "play";
@@ -3221,8 +3221,8 @@ function reset() {
   joy.on = false;
   joyClear();
   FX.length = 0;
-  pac.introT = 0; pac.winT = 0;
-  mem.cards = []; mem.sel = []; mem.moves = 0; mem.lock = 0; mem.introT = 0; mem.winT = 0;
+  pac.introT = 0; pac.winT = 0; pac.power = 0; pac.powerUps = []; pac.catFreeze = 0; pac.score = 0;
+  mem.cards = []; mem.sel = []; mem.moves = 0; mem.lock = 0; mem.introT = 0; mem.winT = 0; mem.preview = 0; mem.elapsed = 0;
   snow = null;
   cuisine.line1.pos = 0; cuisine.line2.pos = 0.15; cuisine.step = 0;
   cuisine.score = 0; cuisine.misses = 0; cuisine.stars = []; cuisine.snowmen = [];
@@ -3730,17 +3730,20 @@ function handleKey(code) {
   }
   if (game.state === "platwin") {
     if (code === "KeyR") reset();
-    else if (["Space", "KeyE", "Enter"].includes(code)) finishPlat();
+    else if (code === "Escape") finishPlat();
+    else if (["Space", "KeyE", "Enter"].includes(code)) continuePlat();
     return;
   }
   if (game.state === "arkwin") {
     if (code === "KeyR") reset();
-    else if (["Space", "KeyE", "Enter"].includes(code)) finishArk();
+    else if (code === "Escape") finishArk();
+    else if (["Space", "KeyE", "Enter"].includes(code)) continueArk();
     return;
   }
   if (game.state === "invwin") {
     if (code === "KeyR") reset();
-    else if (["Space", "KeyE", "Enter"].includes(code)) finishInv();
+    else if (code === "Escape") finishInv();
+    else if (["Space", "KeyE", "Enter"].includes(code)) continueInv();
     return;
   }
   if (game.state === "pacwin") {
@@ -3749,11 +3752,14 @@ function handleKey(code) {
     return;
   }
   if (game.state === "memwin") {
-    if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
+    if (code === "KeyR") { initMem(); game.state = "mem"; }
+    else if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
     return;
   }
   if (game.state === "snowwin") {
-    if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
+    if (code === "KeyR") reset();
+    else if (code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
+    else if (["Space", "KeyE", "Enter"].includes(code)) continueSnow();
     return;
   }
   if (game.state === "cuisinewin") {
@@ -3889,11 +3895,13 @@ if (typeof canvas.addEventListener === "function") {
       return;
     }
     if (game.state === "arrival") { skipArrival(); return; }
-    if (game.state === "platwin") { finishPlat(); return; }
-    if (game.state === "arkwin") { finishArk(); return; }
-    if (game.state === "invwin") { finishInv(); return; }
+    if (game.state === "platwin") { continuePlat(); return; }
+    if (game.state === "arkwin") { continueArk(); return; }
+    if (game.state === "invwin") { continueInv(); return; }
     if (game.state === "pacwin") { finishPac(); return; }
-    if (game.state === "memwin" || game.state === "snowwin" || game.state === "cuisinewin") {
+    if (game.state === "memwin") { initMem(); game.state = "mem"; return; }
+    if (game.state === "snowwin") { continueSnow(); return; }
+    if (game.state === "cuisinewin") {
       game.state = "play"; setMusicFloor(game.floor); return;
     }
     if (game.state === "mem") { memClick(mx, my); return; }
@@ -4220,37 +4228,51 @@ const SEARCH_SPOTS = [
 // l'etoile du bout donne un indice bonus pour l'enquete.
 
 const PLAT = {
-  TILE: 32, W: 96, H: 15,
+  TILE: 32, W: 96, H: 15, name: "Le jardin des cadeaux", catSpeed: 0.9, checkpoint: [42, 13],
   grounds: [[0, 18], [20, 39], [41, 64], [66, 96]],
   platforms: [[8, 11, 5], [24, 9, 5], [34, 7, 5], [46, 11, 5], [56, 8, 5], [70, 10, 5], [80, 8, 5], [88, 10, 3]],
   cats: [[13, 13, 3], [26, 8, 1], [30, 13, 3], [49, 13, 2], [58, 7, 1], [72, 13, 3], [81, 7, 1], [86, 13, 3]],
   gifts: [[10, 10], [26, 8], [36, 6], [48, 10], [58, 7], [72, 9], [82, 7], [89, 9]],
   star: [93, 11],
 };
+const PLAT2 = {
+  TILE: 32, W: 104, H: 15, name: "Les toits de Moustache", catSpeed: 1.25, checkpoint: [55, 13],
+  grounds: [[0, 15], [18, 33], [36, 51], [54, 69], [72, 88], [90, 104]],
+  platforms: [[7, 11, 4], [20, 9, 4], [28, 11, 3], [39, 7, 4], [47, 10, 3], [58, 8, 4], [65, 11, 3], [76, 7, 4], [84, 9, 3], [94, 8, 4]],
+  cats: [[11, 13, 2], [23, 8, 1], [29, 13, 2], [42, 6, 1], [48, 13, 1], [60, 7, 1], [66, 13, 1], [79, 6, 1], [84, 13, 1], [96, 13, 3]],
+  gifts: [[8, 10], [21, 8], [29, 10], [40, 6], [48, 9], [59, 7], [66, 10], [77, 6], [85, 8], [95, 7]],
+  star: [101, 11],
+};
 const plat = {
-  p: null, cats: [], gifts: [], cam: 0, hearts: 3, got: 0,
+  p: null, cats: [], gifts: [], cam: 0, hearts: 3, got: 0, level: 1, checkpoint: false, coyote: 0,
   introT: 0, winT: 0, invulnT: 0, safeX: 0, safeY: 0, flakes: [],
 };
 for (let i = 0; i < 70; i++) {
   plat.flakes.push([Math.random() * WIDTH, Math.random() * HEIGHT,
                     0.35 + Math.random() * 0.9, Math.random() * Math.PI * 2]);
 }
+function platConfig() {
+  return plat.level === 2 ? PLAT2 : PLAT;
+}
 function platSolid(tx, ty) {
-  if (ty === PLAT.H - 1) return PLAT.grounds.some(g => tx >= g[0] && tx < g[1]);
-  return PLAT.platforms.some(p => ty === p[1] && tx >= p[0] && tx < p[0] + p[2]);
+  const L = platConfig();
+  if (ty === L.H - 1) return L.grounds.some(g => tx >= g[0] && tx < g[1]);
+  return L.platforms.some(p => ty === p[1] && tx >= p[0] && tx < p[0] + p[2]);
 }
 function startPlatIntro() {
   game.state = "platintro";
-  plat.introT = 0;
+  plat.introT = 0; plat.level = 1;
   game.banner = "";
 }
-function initPlat() {
-  plat.p = { x: 2 * 32, y: 13 * 32 - 28, w: 20, h: 28, vx: 0, vy: 0, onGround: false, face: 1 };
-  plat.cats = PLAT.cats.map(c => ({ hx: c[0], range: c[2], x: c[0] * 32 + 4, y: c[1] * 32 + 14, dir: -1, dead: false }));
-  plat.gifts = PLAT.gifts.map(g => ({ tx: g[0], ty: g[1], got: false }));
-  plat.cam = 0; plat.camY = Math.max(0, PLAT.H * 32 - MG_BOTTOM / MG_PS); plat.hearts = 3; plat.got = 0; plat.invulnT = 0;
-  plat.safeX = plat.p.x; plat.safeY = plat.p.y;
-  game.banner = "Ecrasez les petits chats, attrapez les cadeaux, atteignez l'etoile !";
+function initPlat(level) {
+  plat.level = level === 2 ? 2 : 1;
+  const L = platConfig();
+  plat.p = { x: 2 * 32, y: 13 * 32 - 28, w: 20, h: 28, vx: 0, vy: 0, onGround: false, face: 1, coyote: 0 };
+  plat.cats = L.cats.map(c => ({ hx: c[0], range: c[2], x: c[0] * 32 + 4, y: c[1] * 32 + 14, dir: -1, dead: false }));
+  plat.gifts = L.gifts.map(g => ({ tx: g[0], ty: g[1], got: false }));
+  plat.cam = 0; plat.camY = Math.max(0, L.H * 32 - MG_BOTTOM / MG_PS); plat.hearts = 3; plat.got = 0; plat.invulnT = 0;
+  plat.safeX = plat.p.x; plat.safeY = plat.p.y; plat.checkpoint = false; plat.coyote = 0;
+  game.banner = "Niveau " + plat.level + " · " + L.name + " !";
   setMusic("plat");
 }
 function platHurt() {
@@ -4261,25 +4283,25 @@ function platHurt() {
   plat.p.vy = -7;
   if (plat.hearts <= 0) {
     plat.hearts = 3;
-    plat.p.x = 2 * 32; plat.p.y = 13 * 32 - 28; plat.p.vx = 0; plat.p.vy = 0;
-    game.banner = "Moustache rit ! On recommence...";
+    plat.p.x = plat.safeX; plat.p.y = plat.safeY; plat.p.vx = 0; plat.p.vy = 0;
+    game.banner = plat.checkpoint ? "Checkpoint ! On repart du drapeau !" : "Moustache rit ! On recommence...";
   } else {
     game.banner = "Aie ! Encore " + plat.hearts + " coeur" + (plat.hearts > 1 ? "s" : "") + " !";
   }
 }
 function updatePlat() {
-  const p = plat.p;
+  const p = plat.p, L = platConfig();
   if (plat.invulnT > 0) plat.invulnT -= 1 / 60;
+  p.coyote = p.onGround ? 0.1 : Math.max(0, (p.coyote || 0) - 1 / 60);
   const [dx] = moveAxes();
   p.vx = dx * 3.2;
   if (dx !== 0) p.face = dx;
   const up = pressed.has("ArrowUp") || pressed.has("KeyW") || pressed.has("KeyZ") ||
              pressed.has("Space") || pressed.has("KeyE") || touchHeld.has("ArrowUp");
-  if (up && p.onGround) { p.vy = -12.2; p.onGround = false; sfxJump(); }
+  if (up && (p.onGround || p.coyote > 0)) { p.vy = -12.2; p.onGround = false; p.coyote = 0; sfxJump(); }
   p.vy = Math.min(p.vy + 0.55, 12);
-  // horizontal
   p.x += p.vx;
-  const hy = p.vy < 0 ? p.y + 6 : p.y; // en montee : pas d'accrochage du coin de la tete
+  const hy = p.vy < 0 ? p.y + 6 : p.y;
   for (const [cx, cy] of [[p.x, hy], [p.x + p.w - 1, hy], [p.x, p.y + p.h - 1], [p.x + p.w - 1, p.y + p.h - 1]]) {
     const tx = Math.floor(cx / 32), ty = Math.floor(cy / 32);
     if (platSolid(tx, ty)) {
@@ -4287,38 +4309,36 @@ function updatePlat() {
       break;
     }
   }
-  // vertical
   p.y += p.vy;
   p.onGround = false;
   for (const [cx, cy] of [[p.x + 2, p.y], [p.x + p.w - 3, p.y], [p.x + 2, p.y + p.h], [p.x + p.w - 3, p.y + p.h]]) {
     const tx = Math.floor(cx / 32), ty = Math.floor(cy / 32);
     if (platSolid(tx, ty)) {
-      if (p.vy > 0) {
-        p.y = ty * 32 - p.h; p.onGround = true;
-        if (ty === PLAT.H - 1) { plat.safeX = p.x; plat.safeY = p.y; }
-      } else p.y = (ty + 1) * 32;
+      if (p.vy > 0) { p.y = ty * 32 - p.h; p.onGround = true; }
+      else p.y = (ty + 1) * 32;
       p.vy = 0;
       break;
     }
   }
-  // tombé dans un trou
-  // rattrapage du bord : un saut diagonal qui frole le rebord n'echoue plus dans le trou
   if (!p.onGround && p.vy > 0) {
     const fy = p.y + p.h, fty = Math.floor(fy / 32);
     if (fy - fty * 32 <= 12) {
       const sL = platSolid(Math.floor((p.x - 4) / 32), fty);
       const sR = platSolid(Math.floor((p.x + p.w + 4) / 32), fty);
-      if (sR && !sL && p.vx > 0) { p.x += 8; p.y = fty * 32 - p.h; p.vy = 0; p.onGround = true;
-        if (fty === PLAT.H - 1) { plat.safeX = p.x; plat.safeY = p.y; } }
-      else if (sL && !sR && p.vx < 0) { p.x -= 8; p.y = fty * 32 - p.h; p.vy = 0; p.onGround = true;
-        if (fty === PLAT.H - 1) { plat.safeX = p.x; plat.safeY = p.y; } }
+      if (sR && !sL && p.vx > 0) { p.x += 8; p.y = fty * 32 - p.h; p.vy = 0; p.onGround = true; }
+      else if (sL && !sR && p.vx < 0) { p.x -= 8; p.y = fty * 32 - p.h; p.vy = 0; p.onGround = true; }
     }
   }
-  if (p.y > (PLAT.H + 2) * 32) { p.x = plat.safeX; p.y = plat.safeY - 40; p.vy = 0; platHurt(); }
-  // chats
+  if (!plat.checkpoint && p.onGround && p.x + p.w / 2 >= L.checkpoint[0] * 32) {
+    plat.checkpoint = true; plat.safeX = p.x; plat.safeY = p.y;
+    sfxSparkle(); game.banner = "Checkpoint atteint ! Les prochains essais repartiront du drapeau.";
+  }
+  if (p.y > (L.H + 2) * 32) {
+    p.x = plat.safeX; p.y = plat.safeY - 40; p.vx = 0; p.vy = 0; p.coyote = 0; platHurt();
+  }
   for (const c of plat.cats) {
     if (c.dead) continue;
-    c.x += c.dir * 0.9;
+    c.x += c.dir * L.catSpeed;
     const minX = (c.hx - c.range) * 32 + 4, maxX = (c.hx + c.range) * 32 + 4;
     if (c.x < minX) { c.x = minX; c.dir = 1; }
     if (c.x > maxX) { c.x = maxX; c.dir = -1; }
@@ -4327,22 +4347,27 @@ function updatePlat() {
       else platHurt();
     }
   }
-  // cadeaux
   for (const gf of plat.gifts) {
     if (gf.got) continue;
     if (Math.abs((p.x + 10) - (gf.tx * 32 + 16)) < 26 && Math.abs((p.y + 14) - (gf.ty * 32 + 16)) < 30) {
       gf.got = true; plat.got++; sfxSparkle();
+      if (plat.got % 4 === 0 && plat.hearts < 3) {
+        plat.hearts++; game.banner = "4 cadeaux : un coeur offert !";
+      }
     }
   }
-  // etoile -> victoire
-  const [sx, sy] = PLAT.star;
+  const [sx, sy] = L.star;
   if (Math.abs((p.x + 10) - (sx * 32 + 16)) < 34 && Math.abs((p.y + 14) - (sy * 32 + 16)) < 52) {
     game.state = "platwin"; plat.winT = 0; sfxFanfare();
   }
   const vw2 = VIEW_W / MG_PS, vh2 = MG_BOTTOM / MG_PS;
-  plat.cam = Math.max(0, Math.min(p.x + 10 - vw2 * 0.42, PLAT.W * 32 - vw2));
-  const tyCam = Math.max(0, Math.min(p.y + 14 - vh2 * 0.65, PLAT.H * 32 - vh2));
+  plat.cam = Math.max(0, Math.min(p.x + 10 - vw2 * 0.42, L.W * 32 - vw2));
+  const tyCam = Math.max(0, Math.min(p.y + 14 - vh2 * 0.65, L.H * 32 - vh2));
   plat.camY += (tyCam - plat.camY) * 0.12;
+}
+function continuePlat() {
+  if (plat.level === 1) { initPlat(2); game.state = "plat"; }
+  else finishPlat();
 }
 function finishPlat() {
   game.state = "play";
@@ -4368,8 +4393,8 @@ function platHeart(g, x, y, s, full) {
   g.closePath(); g.fill();
 }
 function drawPlat(t) {
-  const g = ctx;
-  const LVL_Y = MG_BOTTOM - PLAT.H * 32;
+  const g = ctx, L = platConfig();
+  const LVL_Y = MG_BOTTOM - L.H * 32;
   if (game.state === "platintro") {
     // transition surprise : boule de neige qui avale l'ecran
     g.fillStyle = "#0b0912"; g.fillRect(0, 0, WIDTH, HEIGHT);
@@ -4416,14 +4441,14 @@ function drawPlat(t) {
   g.beginPath(); g.arc(WIDTH - 124, 70, 30, 0, Math.PI * 2); g.fill();
 
   const PS = MG_PS, vw = VIEW_W / PS, vh = MG_BOTTOM / PS;
-  const cam = Math.max(0, Math.min(plat.cam, PLAT.W * 32 - vw));
-  const camY = Math.max(0, Math.min(plat.camY, PLAT.H * 32 - vh));
+  const cam = Math.max(0, Math.min(plat.cam, L.W * 32 - vw));
+  const camY = Math.max(0, Math.min(plat.camY, L.H * 32 - vh));
   g.save();
   g.scale(PS, PS);
   g.translate(-cam, -camY);
 
   // sapins lointains (decor)
-  for (let tx = 3; tx < PLAT.W; tx += 11) {
+  for (let tx = 3; tx < L.W; tx += 11) {
     const bx = tx * 32;
     g.fillStyle = "#1c2c48";
     for (let l = 0; l < 3; l++) {
@@ -4437,11 +4462,11 @@ function drawPlat(t) {
 
   // sol de neige + plates-formes cadeaux
   const t0 = Math.floor(cam / 32) - 1, t1 = t0 + vw / 32 + 3;
-  for (let ty = 0; ty < PLAT.H; ty++) {
-    for (let tx = Math.max(0, t0); tx < Math.min(PLAT.W, t1); tx++) {
+  for (let ty = 0; ty < L.H; ty++) {
+    for (let tx = Math.max(0, t0); tx < Math.min(L.W, t1); tx++) {
       if (!platSolid(tx, ty)) continue;
       const px = tx * 32, py = ty * 32;
-      if (ty === PLAT.H - 1) {
+      if (ty === L.H - 1) {
         g.fillStyle = "#dfe9fb"; g.fillRect(px, py, 32, 32);
         g.fillStyle = "#ffffff"; g.fillRect(px, py, 32, 7);
         g.fillStyle = "#b8c8e8"; g.fillRect(px, py + 28, 32, 4);
@@ -4456,6 +4481,12 @@ function drawPlat(t) {
     }
   }
 
+  const [cpx, cpy] = L.checkpoint, flagX = cpx * 32 + 16, flagY = cpy * 32 + 16;
+  g.strokeStyle = "#f0e8d8"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(flagX, flagY + 30); g.lineTo(flagX, flagY - 48); g.stroke();
+  g.fillStyle = plat.checkpoint ? "#78dc78" : "#fad250";
+  g.beginPath(); g.moveTo(flagX, flagY - 48); g.lineTo(flagX + 34, flagY - 36); g.lineTo(flagX, flagY - 24); g.closePath(); g.fill();
+  g.lineWidth = 1;
   // cadeaux
   for (const gf of plat.gifts) {
     if (gf.got) continue;
@@ -4466,7 +4497,7 @@ function drawPlat(t) {
 
   // etoile du but sur son sapin
   {
-    const [sx, sy] = PLAT.star;
+    const [sx, sy] = L.star;
     const bx = sx * 32 + 16, by = sy * 32 + 20;
     g.fillStyle = "#2e5a34"; g.fillRect(bx - 3, by, 6, 52);
     for (let l = 0; l < 3; l++) {
@@ -4521,11 +4552,11 @@ function drawPlat(t) {
     g.fillRect(fl[0], fl[1], 2.5, 2.5);
   }
 
-  // HUD du bonus : coeurs + cadeaux
   for (let i = 0; i < 3; i++) platHeart(g, 26 + i * 26, 62, 18, i < plat.hearts);
-  g.font = "14px ui-monospace, Menlo, monospace";
+  g.font = "bold 15px ui-monospace, Menlo, monospace";
   g.fillStyle = "#fad250";
-  g.fillText("Cadeaux : " + plat.got + "/" + PLAT.gifts.length, 14, 88);
+  g.fillText("N" + plat.level + " · " + L.name, 14, 34);
+  g.fillText("Cadeaux : " + plat.got + "/" + L.gifts.length + (plat.checkpoint ? " · ✓ drapeau" : ""), 14, 88);
   if (game.state === "platwin") {
     const k = Math.min(1, plat.winT / 0.5);
     g.fillStyle = "rgba(8,7,12," + 0.55 * k + ")";
@@ -4533,17 +4564,25 @@ function drawPlat(t) {
     g.textAlign = "center";
     g.font = "bold 42px Georgia, serif";
     g.fillStyle = "#fad250";
-    g.fillText("Bravo ! L'etoile du bonus brille...", WIDTH / 2, HEIGHT / 2 - 64 - (1 - k) * 30);
+    g.fillText(plat.level === 1 ? "Niveau 1 réussi !" : "Les deux étoiles sont à toi !", WIDTH / 2, HEIGHT / 2 - 64 - (1 - k) * 30);
     g.font = "bold 21px ui-monospace, Menlo, monospace";
     g.fillStyle = "#f0e8d8";
-    g.fillText("Moustache, dehors, a lache un INDICE pour l'enquete !", WIDTH / 2, HEIGHT / 2 - 6);
-    g.font = "bold 26px ui-monospace, Menlo, monospace";
-    g.fillStyle = "#fad250";
-    g.fillText("INDICE : Moustache file toujours vers le GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
-    g.fillText("droit sur le vieil aquarium !", WIDTH / 2, HEIGHT / 2 + 96);
-    g.font = "bold 17px ui-monospace, Menlo, monospace";
-    g.fillStyle = "#9a94a8";
-    g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
+    if (plat.level === 1) {
+      g.fillText(plat.got + "/" + L.gifts.length + " cadeaux · " + (plat.checkpoint ? "drapeau atteint" : "sans checkpoint"), WIDTH / 2, HEIGHT / 2 - 6);
+      g.fillStyle = "#fad250"; g.font = "bold 25px ui-monospace, Menlo, monospace";
+      g.fillText("Niveau 2 : Les toits de Moustache", WIDTH / 2, HEIGHT / 2 + 62);
+      g.fillStyle = "#9a94a8"; g.font = "bold 18px ui-monospace, Menlo, monospace";
+      g.fillText("Plus de fosses, des chats plus vifs · E ou toucher", WIDTH / 2, HEIGHT / 2 + 110);
+    } else {
+      g.fillText("Moustache, dehors, a lache un INDICE pour l'enquete !", WIDTH / 2, HEIGHT / 2 - 6);
+      g.font = "bold 26px ui-monospace, Menlo, monospace";
+      g.fillStyle = "#fad250";
+      g.fillText("INDICE : Moustache file toujours vers le GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
+      g.fillText("droit sur le vieil aquarium !", WIDTH / 2, HEIGHT / 2 + 96);
+      g.font = "bold 17px ui-monospace, Menlo, monospace";
+      g.fillStyle = "#9a94a8";
+      g.fillText("(J pour le journal · E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
+    }
     g.textAlign = "left";
   }
   drawExitButton();
@@ -4560,9 +4599,13 @@ const ARK = { COLS: 10, ROWS: 6, BW: 92, BH: 42, GAP: 2, TOP: 96, LEFT: 14 };
 const ARK_GIFTS = { "0,6": "pad2", "2,2": "canon", "2,9": "canon2", "4,1": "canon", "4,5": "pad2" };
 const ARK_EXPLO = new Set(["0,2", "1,4", "1,7", "3,3", "3,8", "5,0", "5,6", "5,9"]);
 const ARK_ROWS = ["#dfe9f2", "#c0392b", "#2e6e3c", "#c9a227", "#c0392b", "#2e6e3c"];
+const ARK2_MASK = ["..xxxxxx..", ".xxxxxxxx.", "xxxxxxxxxx", "xxxxxxxxxx", ".xxxxxxxx.", "..xxxxxx.."];
+const ARK2_GIFTS = { "0,2": "canon", "0,5": "pad2", "1,8": "canon2", "3,4": "pad2", "5,3": "canon" };
+const ARK2_EXPLO = new Set(["0,3", "1,4", "2,2", "2,7", "3,5", "4,1", "4,8", "5,4"]);
+const ARK2_ARMOR = new Set(["0,4", "1,2", "1,7", "2,0", "2,4", "2,5", "2,9", "3,3", "3,8", "4,4", "5,2", "5,5"]);
 const ark = {
-  pad: { x: WIDTH / 2, w: 120, gun: 0, cool: 0 },
-  pad2T: 0, balls: [], bullets: [], drops: [], bricks: [], left: 0, hearts: 3,
+  pad: { x: WIDTH / 2, w: 120, gun: 0, cool: 0 }, basePad: 120,
+  pad2T: 0, balls: [], bullets: [], drops: [], bricks: [], left: 0, total: 0, hearts: 3, level: 1,
   introT: 0, winT: 0, flakes: [],
 };
 for (let i = 0; i < 50; i++) {
@@ -4571,25 +4614,40 @@ for (let i = 0; i < 50; i++) {
 }
 function startArkIntro() {
   game.state = "arkintro";
-  ark.introT = 0;
+  ark.introT = 0; ark.level = 1;
   game.banner = "";
 }
-function initArk() {
+function arkCell(level, r, c) {
+  const key = r + "," + c;
+  if (level === 2) {
+    if (ARK2_MASK[r][c] !== "x") return null;
+    if (ARK2_GIFTS[key]) return { kind: "g", bonus: ARK2_GIFTS[key] };
+    if (ARK2_EXPLO.has(key)) return { kind: "x", bonus: null };
+    if (ARK2_ARMOR.has(key)) return { kind: "a", bonus: null };
+    return { kind: "n", bonus: null };
+  }
+  if (ARK_GIFTS[key]) return { kind: "g", bonus: ARK_GIFTS[key] };
+  if (ARK_EXPLO.has(key)) return { kind: "x", bonus: null };
+  return { kind: "n", bonus: null };
+}
+function initArk(level) {
+  ark.level = level === 2 ? 2 : 1;
   ark.bricks = [];
   for (let r = 0; r < ARK.ROWS; r++) {
     for (let c = 0; c < ARK.COLS; c++) {
-      let kind = "n", bonus = null;
-      if (ARK_GIFTS[r + "," + c]) { kind = "g"; bonus = ARK_GIFTS[r + "," + c]; }
-      else if (ARK_EXPLO.has(r + "," + c)) kind = "x";
+      const cell = arkCell(ark.level, r, c);
+      if (!cell) continue;
       ark.bricks.push({ x: ARK.LEFT + c * (ARK.BW + ARK.GAP), y: ARK.TOP + r * (ARK.BH + 4),
-                        w: ARK.BW, h: ARK.BH, cx: c, cy: r, kind, bonus });
+                        w: ARK.BW, h: ARK.BH, cx: c, cy: r, kind: cell.kind, bonus: cell.bonus,
+                        hp: cell.kind === "a" ? 2 : 1 });
     }
   }
-  ark.left = ark.bricks.length;
-  ark.pad = { x: WIDTH / 2, w: 120, gun: 0, cool: 0 };
+  ark.left = ark.bricks.length; ark.total = ark.bricks.length;
+  ark.basePad = ark.level === 2 ? 100 : 120;
+  ark.pad = { x: WIDTH / 2, w: ark.basePad, gun: 0, cool: 0 };
   ark.pad2T = 0; ark.balls = []; ark.bullets = []; ark.drops = []; ark.hearts = 3;
   stickArkBall();
-  game.banner = "Cassez les briques ! Cadeaux : rouge = canon, or = canon double, vert = raquette double.";
+  game.banner = ark.level === 2 ? "Niveau 2 · Les briques bleues résistent à deux chocs !" : "Cassez les briques et attrapez les cadeaux !";
   setMusic("ark");
 }
 function stickArkBall() {
@@ -4598,7 +4656,7 @@ function stickArkBall() {
 function shootArk() {
   const st = ark.balls.find(b => b.stuck > 0);
   if (st) {
-    st.stuck = 0; st.vx = 2.9; st.vy = -5.7;
+    st.stuck = 0; st.vx = ark.level === 2 ? 3.4 : 2.9; st.vy = ark.level === 2 ? -6.4 : -5.7;
     sfxLaser();
     return;
   }
@@ -4615,6 +4673,7 @@ function shootArk() {
 function hitBrick(br, src) {
   const i = ark.bricks.indexOf(br);
   if (i < 0) return;
+  if (br.kind === "a" && br.hp > 1) { br.hp--; sfxBlip(180); return; }
   ark.bricks.splice(i, 1);
   ark.left--;
   sfxBlip(520 + (br.cy % 6) * 90);
@@ -4644,6 +4703,7 @@ function explode(cx, cy, multiball) {
         seen.add(key);
         const br = ark.bricks.find(b => b.cx === c2 && b.cy === r2);
         if (!br) continue;
+        if (br.kind === "a" && br.hp > 1) { br.hp--; continue; }
         ark.bricks.splice(ark.bricks.indexOf(br), 1);
         ark.left--;
         if (br.kind === "g") ark.drops.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, bonus: br.bonus });
@@ -4656,7 +4716,7 @@ function updateArk() {
   if (game.state !== "ark") return;
   const pad = ark.pad, R = 16;
   // raquette-tra\u00eeneau (double si bonus actif)
-  if (ark.pad2T > 0) { ark.pad2T--; pad.w = 200; } else pad.w = 120;
+  if (ark.pad2T > 0) { ark.pad2T--; pad.w = ark.basePad + 80; } else pad.w = ark.basePad;
   if (pad.cool > 0) pad.cool--;
   const [dx] = moveAxes();
   pad.x = Math.max(pad.w / 2 + 8, Math.min(pad.x + dx * 6.5, WIDTH - pad.w / 2 - 8));
@@ -4665,7 +4725,7 @@ function updateArk() {
     if (b.stuck > 0) {
       b.x = pad.x; b.y = MG_BOTTOM - 165 - 10;
       b.stuck--;
-      if (b.stuck === 0) { b.vx = 3.7; b.vy = -7.9; }
+      if (b.stuck === 0) { b.vx = ark.level === 2 ? 4.2 : 3.7; b.vy = ark.level === 2 ? -8.7 : -7.9; }
       continue;
     }
     b.x += b.vx; b.y += b.vy;
@@ -4676,7 +4736,8 @@ function updateArk() {
     if (b.vy > 0 && b.y + R >= MG_BOTTOM - 165 && b.y + R <= MG_BOTTOM - 165 + 16 &&
         Math.abs(b.x - pad.x) <= pad.w / 2 + R) {
       const a = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w / 2))) * Math.PI / 3;
-      b.vx = 8.4 * Math.sin(a); b.vy = -8.4 * Math.cos(a);
+      const rebound = ark.level === 2 ? 9.2 : 8.4;
+      b.vx = rebound * Math.sin(a); b.vy = -rebound * Math.cos(a);
       b.y = MG_BOTTOM - 165 - R;
     }
     // briques : penetration minimale (AABB)
@@ -4722,8 +4783,8 @@ function updateArk() {
     ark.hearts--;
     sfxHurt();
     if (ark.hearts <= 0) {
-      initArk();
-      game.banner = "La souris rit ! On recommence...";
+      initArk(ark.level);
+      game.banner = "La souris rit ! On recommence le niveau " + ark.level + "...";
     } else {
       stickArkBall();
       game.banner = "Aie ! Encore " + ark.hearts + " coeur" + (ark.hearts > 1 ? "s" : "") + " !";
@@ -4731,6 +4792,10 @@ function updateArk() {
   }
   // victoire : toutes les briques cassees
   if (ark.left <= 0) { game.state = "arkwin"; ark.winT = 0; sfxFanfare(); }
+}
+function continueArk() {
+  if (ark.level === 1) { initArk(2); game.state = "ark"; }
+  else finishArk();
 }
 function finishArk() {
   game.state = "play";
@@ -4889,7 +4954,7 @@ function drawArk(t) {
 
   // briques-colis (normales, cadeaux, explosives etoilees)
   for (const br of ark.bricks) {
-    g.fillStyle = br.kind === "g" ? "#d9b23a" : ARK_ROWS[br.cy % ARK_ROWS.length];
+    g.fillStyle = br.kind === "g" ? "#d9b23a" : br.kind === "a" ? (br.hp > 1 ? "#607d9e" : "#91a4b8") : ARK_ROWS[br.cy % ARK_ROWS.length];
     g.fillRect(br.x, br.y, br.w, br.h);
     g.fillStyle = "rgba(255,255,255,0.18)";
     g.fillRect(br.x, br.y, br.w, 3);
@@ -4910,6 +4975,12 @@ function drawArk(t) {
       g.lineTo(br.x + br.w / 2, br.y + br.h - 5);
       g.lineTo(br.x + br.w / 2 - 4.5, br.y + br.h / 2);
       g.closePath(); g.fill();
+    } else if (br.kind === "a") {
+      g.strokeStyle = "#d9ecff"; g.lineWidth = 3;
+      g.strokeRect(br.x + 5, br.y + 5, br.w - 10, br.h - 10);
+      g.beginPath(); g.moveTo(br.x + br.w * 0.35, br.y + 4); g.lineTo(br.x + br.w * 0.55, br.y + br.h * 0.45);
+      g.lineTo(br.x + br.w * 0.42, br.y + br.h - 4); g.stroke();
+      g.lineWidth = 1;
     }
   }
   // raquette-tra\u00eeneau + canon(s)
@@ -4954,7 +5025,9 @@ function drawArk(t) {
   g.font = "bold 15px ui-monospace, Menlo, monospace";
   g.textAlign = "left";
   g.fillStyle = "#f0e8d8";
-  g.fillText("Briques : " + ark.left + "/" + (ARK.COLS * ARK.ROWS), 100, 36);
+  g.fillText("Briques : " + ark.left + "/" + ark.total, 100, 36);
+  g.fillStyle = "#fad250"; g.font = "bold 14px ui-monospace, Menlo, monospace";
+  g.fillText("NIVEAU " + ark.level + (ark.level === 2 ? " · briques blindées ×2" : ""), 100, 64);
   let bonusTxt = "";
   if (pad.gun === 1) bonusTxt = "Canon (E)";
   else if (pad.gun === 2) bonusTxt = "Canon double (E)";
@@ -4971,17 +5044,25 @@ function drawArk(t) {
     g.textAlign = "center";
     g.font = "bold 42px Georgia, serif";
     g.fillStyle = "#fad250";
-    g.fillText("Bravo ! La boule de No\u00ebl \u00e9clate...", WIDTH / 2, HEIGHT / 2 - 64 - (1 - k) * 30);
+    g.fillText(ark.level === 1 ? "Niveau 1 réussi !" : "Bravo ! La boule de Noël éclate...", WIDTH / 2, HEIGHT / 2 - 64 - (1 - k) * 30);
     g.font = "bold 21px ui-monospace, Menlo, monospace";
     g.fillStyle = "#f0e8d8";
-    g.fillText("La souris, dehors, a l\u00e2ch\u00e9 un INDICE pour l'enqu\u00eate !", WIDTH / 2, HEIGHT / 2 - 6);
-    g.font = "bold 26px ui-monospace, Menlo, monospace";
-    g.fillStyle = "#fad250";
-    g.fillText("INDICE : on entend des bulles au GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
-    g.fillText("c\u00f4t\u00e9 l'aquarium !", WIDTH / 2, HEIGHT / 2 + 96);
-    g.font = "bold 17px ui-monospace, Menlo, monospace";
-    g.fillStyle = "#9a94a8";
-    g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
+    if (ark.level === 1) {
+      g.fillText("Le mur de cadeaux est détruit !", WIDTH / 2, HEIGHT / 2 - 6);
+      g.fillStyle = "#fad250"; g.font = "bold 26px ui-monospace, Menlo, monospace";
+      g.fillText("Niveau 2 : les cadeaux blindés", WIDTH / 2, HEIGHT / 2 + 62);
+      g.fillStyle = "#9a94a8"; g.font = "bold 18px ui-monospace, Menlo, monospace";
+      g.fillText("Balle plus rapide, raquette plus courte · E ou toucher", WIDTH / 2, HEIGHT / 2 + 110);
+    } else {
+      g.fillText("La souris, dehors, a lâché un INDICE pour l'enquête !", WIDTH / 2, HEIGHT / 2 - 6);
+      g.font = "bold 26px ui-monospace, Menlo, monospace";
+      g.fillStyle = "#fad250";
+      g.fillText("INDICE : on entend des bulles au GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
+      g.fillText("côté de l'aquarium !", WIDTH / 2, HEIGHT / 2 + 96);
+      g.font = "bold 17px ui-monospace, Menlo, monospace";
+      g.fillStyle = "#9a94a8";
+      g.fillText("(J pour le journal · E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
+    }
     g.textAlign = "left";
   }
   drawExitButton();
@@ -5002,39 +5083,49 @@ const INV = {
   ROWS: 4, COLS: 8, CW: 64, CH: 40, GX: 10, GY: 16, TOP: 120, LEFT: 189,
   LINE: MG_BOTTOM - 170,
 };
+const INV2 = {
+  ROWS: 5, COLS: 8, CW: 64, CH: 40, GX: 10, GY: 12, TOP: 108, LEFT: 189,
+  LINE: MG_BOTTOM - 170,
+};
 const INV_BONUS = { "0,2": "double", "0,5": "triple", "1,4": "shield" };
+const INV2_BONUS = { "0,1": "double", "0,6": "triple", "2,3": "shield", "3,5": "double" };
+let INV_ACTIVE = INV, INV_BONUS_ACTIVE = INV_BONUS;
 const inv = {
   p: null, aliens: [], shots: [], bombs: [], drops: [], bunkers: [], bursts: [],
-  left: 0, fx: 0, fy: 0, dir: 1, hearts: 3,
+  left: 0, total: 0, fx: 0, fy: 0, dir: 1, hearts: 3, level: 1,
   gun: 0, gunT: 0, shield: false, shieldT: 0, cool: 0, hurtT: 0,
   introT: 0, winT: 0,
 };
 function startInvIntro() {
   game.state = "invintro";
-  inv.introT = 0;
+  inv.introT = 0; inv.level = 1; INV_ACTIVE = INV; INV_BONUS_ACTIVE = INV_BONUS;
   game.banner = "";
 }
-function initInv() {
+function initInv(level) {
+  inv.level = level === 2 ? 2 : 1;
+  INV_ACTIVE = inv.level === 2 ? INV2 : INV;
+  INV_BONUS_ACTIVE = inv.level === 2 ? INV2_BONUS : INV_BONUS;
   inv.aliens = [];
-  for (let r = 0; r < INV.ROWS; r++) {
-    for (let c = 0; c < INV.COLS; c++) {
+  for (let r = 0; r < INV_ACTIVE.ROWS; r++) {
+    for (let c = 0; c < INV_ACTIVE.COLS; c++) {
       const kind = r === 0 ? "reine" : (r < 3 ? "araignee" : "bebe");
-      inv.aliens.push({ cx: c, cy: r, kind, alive: true, bonus: INV_BONUS[r + "," + c] || null });
+      inv.aliens.push({ cx: c, cy: r, kind, alive: true, hp: inv.level === 2 && r === 0 ? 2 : 1,
+        bonus: INV_BONUS_ACTIVE[r + "," + c] || null });
     }
   }
-  inv.left = inv.aliens.length;
+  inv.left = inv.aliens.length; inv.total = inv.aliens.length;
   inv.p = { x: WIDTH / 2, w: 62 };
   inv.fx = 0; inv.fy = 0; inv.dir = 1;
   inv.shots = []; inv.bombs = []; inv.drops = []; inv.bursts = [];
   inv.bunkers = [{ x: 180, hp: 6 }, { x: WIDTH / 2, hp: 6 }, { x: WIDTH - 180, hp: 6 }];
   inv.hearts = 3; inv.gun = 0; inv.gunT = 0; inv.shield = false; inv.shieldT = 0;
   inv.cool = 0; inv.hurtT = 0;
-  game.banner = "Eclatez les toiles ! Rouge = tir double, or = tir triple, bleu = bouclier.";
+  game.banner = inv.level === 2 ? "Niveau 2 · La reine résiste à deux boules de neige !" : "Eclatez les toiles et attrapez les cadeaux !";
   setMusic("inv");
 }
 function alienXY(a) {
-  return [INV.LEFT + inv.fx + a.cx * (INV.CW + INV.GX),
-          INV.TOP + inv.fy + a.cy * (INV.CH + INV.GY)];
+  return [INV_ACTIVE.LEFT + inv.fx + a.cx * (INV_ACTIVE.CW + INV_ACTIVE.GX),
+          INV_ACTIVE.TOP + inv.fy + a.cy * (INV_ACTIVE.CH + INV_ACTIVE.GY)];
 }
 function shootInv() {
   if (inv.cool > 0) return;
@@ -5054,14 +5145,14 @@ function shootInv() {
 }
 function hitAlien(a, src) {
   if (!a.alive) return false;
+  const [ax, ay] = alienXY(a);
+  inv.bursts.push({ x: ax + INV_ACTIVE.CW / 2, y: ay + INV_ACTIVE.CH / 2, t: 0 });
+  if (a.hp > 1) { a.hp--; sfxBlip(180); return true; }
   a.alive = false;
   inv.left--;
   sfxAlien();
-  const [ax, ay] = alienXY(a);
-  // v73 : la toile ÉCLATE (fils qui se brisent + particules) — meilleur feeling
-  inv.bursts.push({ x: ax + INV.CW / 2, y: ay + INV.CH / 2, t: 0 });
   if (a.bonus) {
-    inv.drops.push({ x: ax + INV.CW / 2, y: ay + INV.CH / 2, kind: a.bonus });
+    inv.drops.push({ x: ax + INV_ACTIVE.CW / 2, y: ay + INV_ACTIVE.CH / 2, kind: a.bonus });
   }
   return true;
 }
@@ -5071,8 +5162,8 @@ function hitPlayer() {
   inv.hearts--;
   sfxHurt();
   if (inv.hearts <= 0) {
-    initInv();
-    game.banner = "L'araign\u00e9e rit ! On recommence...";
+    initInv(inv.level);
+    game.banner = "L'araignée rit ! On recommence le niveau " + inv.level + "...";
   } else {
     game.banner = "Aie ! Encore " + inv.hearts + " coeur" + (inv.hearts > 1 ? "s" : "") + " !";
   }
@@ -5087,23 +5178,23 @@ function updateInv() {
   if (inv.shieldT > 0) { inv.shieldT--; if (inv.shieldT === 0) inv.shield = false; }
   if (inv.hurtT > 0) inv.hurtT -= 1 / 60;
   // la toile avance et descend
-  const speed = 0.45 + (1 - inv.left / (INV.ROWS * INV.COLS)) * 2.6;
+  const speed = (0.45 + (1 - inv.left / inv.total) * 2.6) * (inv.level === 2 ? 1.25 : 1);
   inv.fx += inv.dir * speed;
-  const minX = INV.LEFT + inv.fx, maxX = minX + (INV.COLS - 1) * (INV.CW + INV.GX) + INV.CW;
-  if (minX < 24 || maxX > WIDTH - 24) { inv.dir *= -1; inv.fy += 16; }
+  const minX = INV_ACTIVE.LEFT + inv.fx, maxX = minX + (INV_ACTIVE.COLS - 1) * (INV_ACTIVE.CW + INV_ACTIVE.GX) + INV_ACTIVE.CW;
+  if (minX < 24 || maxX > WIDTH - 24) { inv.dir *= -1; inv.fy += inv.level === 2 ? 20 : 16; }
   // invasion : la toile touche le sol -> repoussee et un coeur en moins
   for (const a of inv.aliens) {
     if (!a.alive) continue;
     const [, ay] = alienXY(a);
-    if (ay + INV.CH > INV.LINE) { inv.fy = 0; hitPlayer(); break; }
+    if (ay + INV_ACTIVE.CH > INV_ACTIVE.LINE) { inv.fy = 0; hitPlayer(); break; }
   }
   // les araignees lachent des gouttes de soie
-  if (Math.random() < 0.012 + (1 - inv.left / (INV.ROWS * INV.COLS)) * 0.02) {
+  if (Math.random() < (0.012 + (1 - inv.left / inv.total) * 0.02) * (inv.level === 2 ? 1.35 : 1)) {
     const alive = inv.aliens.filter(a => a.alive);
     if (alive.length) {
       const a = alive[Math.floor(Math.random() * alive.length)];
       const [ax, ay] = alienXY(a);
-      inv.bombs.push({ x: ax + INV.CW / 2, y: ay + INV.CH });
+      inv.bombs.push({ x: ax + INV_ACTIVE.CW / 2, y: ay + INV_ACTIVE.CH });
     }
   }
   // boules de neige
@@ -5113,7 +5204,7 @@ function updateInv() {
     for (const a of inv.aliens) {
       if (!a.alive) continue;
       const [ax, ay] = alienXY(a);
-      if (s.x >= ax - 6 && s.x <= ax + INV.CW + 6 && s.y >= ay - 6 && s.y <= ay + INV.CH + 6) {
+      if (s.x >= ax - 6 && s.x <= ax + INV_ACTIVE.CW + 6 && s.y >= ay - 6 && s.y <= ay + INV_ACTIVE.CH + 6) {
         hitAlien(a, "shot");
         inv.shots.splice(inv.shots.indexOf(s), 1);
         break;
@@ -5123,7 +5214,7 @@ function updateInv() {
   // gouttes de soie -> bunkers de neige / bonhomme de neige
   const BY = MG_BOTTOM - 140;
   for (const b of inv.bombs.slice()) {
-    b.y += 3.2 + (1 - inv.left / (INV.ROWS * INV.COLS));
+    b.y += 3.2 + (1 - inv.left / inv.total) + (inv.level === 2 ? 0.5 : 0);
     if (b.y > MG_BOTTOM + 10) { inv.bombs.splice(inv.bombs.indexOf(b), 1); continue; }
     let blocked = false;
     for (const bk of inv.bunkers) {
@@ -5162,6 +5253,10 @@ function updateInv() {
   }
   // victoire : toile entierement deecharree
   if (inv.left <= 0) { game.state = "invwin"; inv.winT = 0; sfxFanfare(); }
+}
+function continueInv() {
+  if (inv.level === 1) { initInv(2); game.state = "inv"; }
+  else finishInv();
 }
 function finishInv() {
   game.state = "play";
@@ -5255,8 +5350,8 @@ function drawInv(t) {
     g.fillRect(px, py, 2, 2);
   }
   // grande toile de fond derrière les araignées (v73)
-  const webCx = INV.LEFT + inv.fx + ((INV.COLS - 1) * (INV.CW + INV.GX) + INV.CW) / 2;
-  const webCy = INV.TOP + inv.fy + ((INV.ROWS - 1) * (INV.CH + INV.GY) + INV.CH) / 2;
+  const webCx = INV_ACTIVE.LEFT + inv.fx + ((INV_ACTIVE.COLS - 1) * (INV_ACTIVE.CW + INV_ACTIVE.GX) + INV_ACTIVE.CW) / 2;
+  const webCy = INV_ACTIVE.TOP + inv.fy + ((INV_ACTIVE.ROWS - 1) * (INV_ACTIVE.CH + INV_ACTIVE.GY) + INV_ACTIVE.CH) / 2;
   g.strokeStyle = "rgba(230,230,245,0.10)"; g.lineWidth = 1;
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6;
@@ -5277,7 +5372,7 @@ function drawInv(t) {
     if (!a.alive) continue;
     const [ax, ay] = alienXY(a);
     const s = a.kind === "bebe" ? 0.95 : a.kind === "reine" ? 1.6 : 1.4;
-    const cx2 = ax + INV.CW / 2, cy2 = ay + INV.CH / 2 + Math.sin(t / 300 + a.cx) * 2;
+    const cx2 = ax + INV_ACTIVE.CW / 2, cy2 = ay + INV_ACTIVE.CH / 2 + Math.sin(t / 300 + a.cx) * 2;
     g.strokeStyle = "rgba(230,230,240,0.45)";
     g.beginPath(); g.moveTo(cx2, ay - 14); g.lineTo(cx2, cy2 - 12 * s); g.stroke();
     g.strokeStyle = a.kind === "reine" ? "#c99a2e" : "#4a4252";
@@ -5301,6 +5396,10 @@ function drawInv(t) {
       g.moveTo(cx2 - 8, cy3); g.lineTo(cx2 - 8, cy3 - 7); g.lineTo(cx2 - 4, cy3 - 3);
       g.lineTo(cx2, cy3 - 8); g.lineTo(cx2 + 4, cy3 - 3); g.lineTo(cx2 + 8, cy3 - 7);
       g.lineTo(cx2 + 8, cy3); g.closePath(); g.fill();
+    }
+    if (a.hp > 1) {
+      g.fillStyle = "#fff4b0";
+      for (let hp = 0; hp < a.hp; hp++) { g.beginPath(); g.arc(cx2 - 8 + hp * 16, cy2 - 44, 4, 0, Math.PI * 2); g.fill(); }
     }
     if (a.bonus) {
       g.strokeStyle = a.bonus === "double" ? "#e65a5a" : a.bonus === "triple" ? "#fad250" : "#5ab0e6";
@@ -5401,7 +5500,9 @@ function drawInv(t) {
   g.font = "bold 19px ui-monospace, Menlo, monospace";
   g.textAlign = "left";
   g.fillStyle = "#f0e8d8";
-  g.fillText("Toiles : " + inv.left + "/" + (INV.ROWS * INV.COLS), 122, 74);
+  g.fillText("Toiles : " + inv.left + "/" + inv.total, 122, 74);
+  g.fillStyle = "#fad250"; g.font = "bold 14px ui-monospace, Menlo, monospace";
+  g.fillText("NIVEAU " + inv.level + (inv.level === 2 ? " · reine blindée" : ""), 122, 98);
   let bonusTxt = "";
   if (inv.gun === 1) bonusTxt = "Tir double (E)";
   else if (inv.gun === 2) bonusTxt = "Tir triple (E)";
@@ -5418,17 +5519,25 @@ function drawInv(t) {
     g.textAlign = "center";
     g.font = "bold 42px Georgia, serif";
     g.fillStyle = "#fad250";
-    g.fillText("Bravo ! La toile est d\u00e9chir\u00e9e...", WIDTH / 2, HEIGHT / 2 - 64 - (1 - k) * 30);
+    g.fillText(inv.level === 1 ? "Niveau 1 réussi !" : "Bravo ! La toile est déchirée...", WIDTH / 2, HEIGHT / 2 - 64 - (1 - k) * 30);
     g.font = "bold 21px ui-monospace, Menlo, monospace";
     g.fillStyle = "#f0e8d8";
-    g.fillText("L'araign\u00e9e, dehors, a l\u00e2ch\u00e9 un INDICE pour l'enqu\u00eate !", WIDTH / 2, HEIGHT / 2 - 6);
-    g.font = "bold 26px ui-monospace, Menlo, monospace";
-    g.fillStyle = "#fad250";
-    g.fillText("INDICE : sa toile accroche des bulles... au GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
-    g.fillText("c\u00f4t\u00e9 l'AQUARIUM !", WIDTH / 2, HEIGHT / 2 + 96);
-    g.font = "bold 17px ui-monospace, Menlo, monospace";
-    g.fillStyle = "#9a94a8";
-    g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
+    if (inv.level === 1) {
+      g.fillText("La première toile est en morceaux !", WIDTH / 2, HEIGHT / 2 - 6);
+      g.fillStyle = "#fad250"; g.font = "bold 26px ui-monospace, Menlo, monospace";
+      g.fillText("Niveau 2 : le retour de la reine", WIDTH / 2, HEIGHT / 2 + 62);
+      g.fillStyle = "#9a94a8"; g.font = "bold 18px ui-monospace, Menlo, monospace";
+      g.fillText("40 araignées, reine ×2, descente plus rapide · E ou toucher", WIDTH / 2, HEIGHT / 2 + 110);
+    } else {
+      g.fillText("L'araignée, dehors, a lâché un INDICE pour l'enquête !", WIDTH / 2, HEIGHT / 2 - 6);
+      g.font = "bold 26px ui-monospace, Menlo, monospace";
+      g.fillStyle = "#fad250";
+      g.fillText("INDICE : sa toile accroche des bulles... au GRENIER,", WIDTH / 2, HEIGHT / 2 + 62);
+      g.fillText("côté de l'AQUARIUM !", WIDTH / 2, HEIGHT / 2 + 96);
+      g.font = "bold 17px ui-monospace, Menlo, monospace";
+      g.fillStyle = "#9a94a8";
+      g.fillText("(J pour le journal · E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
+    }
     g.textAlign = "left";
   }
   drawExitButton();
@@ -5862,6 +5971,7 @@ const PAC_CELL = Math.max(18, Math.min(
 const PAC_SP = PAC_CELL * 2.7 / 28;        // vitesse de l'enqueteur-pacman
 const PAC_CAT_SP = PAC_CELL * 1.8 / 28;    // vitesse de Moustache (ralenti v53)
 const PAC_CAT_ACC = 0.14 * PAC_CELL / 28;  // acceleration douce par poisson pris
+const PAC_POWER_SPOTS = [[7, 1], [2, 3], [15, 9]];
 const PAC_BW = PAC_COLS * PAC_CELL, PAC_BH = PAC_ROWS * PAC_CELL;
 const PAC_X0 = Math.floor((WIDTH - PAC_BW) / 2);
 const PAC_Y0 = Math.max(96, Math.min(Math.floor((MG_BOTTOM - PAC_BH) / 2) - 12,
@@ -5884,7 +5994,7 @@ function pacCenter(cx, cy) {
 function pacPlace(e, key) {
   const [cx, cy] = pacCellsOf(key)[0];
   const c = pacCenter(cx, cy);
-  e.x = c.x; e.y = c.y; e.dx = 0; e.dy = 0;
+  e.x = c.x; e.y = c.y; e.dx = 0; e.dy = 0; e.dcx = undefined; e.dcy = undefined;
 }
 function startPacIntro() {
   game.state = "pacintro";
@@ -5897,8 +6007,9 @@ function initPac() {
   pacPlace(pac.p, "P");
   pacPlace(pac.cat, "C");
   pac.fish = pacCellsOf("F").map(([cx, cy]) => ({ cx, cy, got: false, popT: 0 }));
-  pac.hearts = 3; pac.got = 0; pac.freeze = 0.8;
-  game.banner = "Récupérez les 6 poissons sans vous faire attraper par Moustache !";
+  pac.powerUps = PAC_POWER_SPOTS.map(([cx, cy]) => ({ cx, cy, got: false }));
+  pac.hearts = 3; pac.got = 0; pac.freeze = 0.8; pac.power = 0; pac.score = 0; pac.catFreeze = 0;
+  game.banner = "Poissons et super-bulles bleues : à toi de jouer !";
   setMusic("pac"); // musique dediee du mini-jeu pacman
 }
 function pacPickPac(cx, cy) {
@@ -5916,10 +6027,10 @@ function pacPickCat(cx, cy) {
   const p = pac.p;
   const pcx = Math.round((p.x - PAC_X0 - PAC_CELL / 2) / PAC_CELL);
   const pcy = Math.round((p.y - PAC_Y0 - PAC_CELL / 2) / PAC_CELL);
-  if (Math.random() < 0.2) return pool[Math.floor(Math.random() * pool.length)];
-  pool.sort((a, b) =>
-    (Math.abs(cx + a[0] - pcx) + Math.abs(cy + a[1] - pcy)) -
-    (Math.abs(cx + b[0] - pcx) + Math.abs(cy + b[1] - pcy)));
+  const fleeing = pac.power > 0;
+  if (Math.random() < (fleeing ? 0.05 : 0.2)) return pool[Math.floor(Math.random() * pool.length)];
+  const distance = d => Math.abs(cx + d[0] - pcx) + Math.abs(cy + d[1] - pcy);
+  pool.sort((a, b) => fleeing ? distance(b) - distance(a) : distance(a) - distance(b));
   return pool[0];
 }
 function pacStep(e, sp, choose) {
@@ -5945,18 +6056,28 @@ function pacStep(e, sp, choose) {
 }
 function updatePac() {
   if (pac.freeze > 0) { pac.freeze -= 1 / 60; return; }
+  if (pac.power > 0) pac.power = Math.max(0, pac.power - 1 / 60);
+  if (pac.catFreeze > 0) pac.catFreeze = Math.max(0, pac.catFreeze - 1 / 60);
   const [ax, ay] = moveAxes();
   const p = pac.p;
   if (ax || ay) { p.wx = ax; p.wy = ay; }
   // demi-tour immediat
   if ((p.wx && p.wx === -p.dx) || (p.wy && p.wy === -p.dy)) { p.dx = p.wx; p.dy = p.wy; }
   pacStep(p, PAC_SP, pacPickPac);
-  pacStep(pac.cat, PAC_CAT_SP + pac.got * PAC_CAT_ACC, pacPickCat);  // Moustache accelerera
+  if (pac.catFreeze <= 0) pacStep(pac.cat, PAC_CAT_SP + pac.got * PAC_CAT_ACC, pacPickCat);
+  for (const b of pac.powerUps) {
+    if (b.got) continue;
+    const c = pacCenter(b.cx, b.cy);
+    if (Math.hypot(p.x - c.x, p.y - c.y) < PAC_CELL * 0.45) {
+      b.got = true; pac.power = 360; pac.score += 50;
+      sfxSparkle(); game.banner = "Super-bulle ! Moustache fuit pendant 6 secondes !";
+    }
+  }
   for (const f of pac.fish) {
     if (f.got) { f.popT += 1 / 60; continue; }
     const c = pacCenter(f.cx, f.cy);
     if (Math.hypot(p.x - c.x, p.y - c.y) < PAC_CELL * 0.45) {
-      f.got = true; pac.got++;
+      f.got = true; pac.got++; pac.score += 100;
       sfxWaka();
       if (pac.got >= pac.fish.length) {
         game.state = "pacwin"; pac.winT = 0;
@@ -5966,7 +6087,13 @@ function updatePac() {
       }
     }
   }
-  if (Math.hypot(p.x - pac.cat.x, p.y - pac.cat.y) < PAC_CELL * 0.6) {
+  if (pac.catFreeze <= 0 && Math.hypot(p.x - pac.cat.x, p.y - pac.cat.y) < PAC_CELL * 0.6) {
+    if (pac.power > 0) {
+      pac.score += 300; pac.power = 0;
+      pacPlace(pac.cat, "C"); pac.catFreeze = 120;
+      sfxSparkle(); game.banner = "Moustache est assommé ! +300 points !";
+      return;
+    }
     pac.hearts--;
     sfxHurt();
     if (pac.hearts <= 0) {
@@ -5976,7 +6103,7 @@ function updatePac() {
     }
     game.banner = "Aïe ! Encore " + pac.hearts + " coeur" + (pac.hearts > 1 ? "s" : "") + " !";
     pacPlace(p, "P"); pacPlace(pac.cat, "C");
-    p.wx = 0; p.wy = 0;
+    p.wx = 0; p.wy = 0; pac.power = 0;
     pac.freeze = 1.0;
   }
 }
@@ -5987,15 +6114,16 @@ function finishPac() {
   game.journal.push("[TROUVÉ] Sous la grande table du grenier : le vieil AQUARIUM ! Les six petits poissons récupérés au nez de Moustache... Joyeux Noël !");
   setMusic("jingle"); // belle musique de Noel pour la fin
 }
-function pacDrawCat(g, x, y, t, k) {
+function pacDrawCat(g, x, y, t, k, fleeing) {
   const sc = k || 1;
+  const col = fleeing ? "#5ab0e6" : "#e89a3c";
   g.save(); g.translate(x, y); g.scale(sc, sc);
-  g.fillStyle = "#e89a3c";
+  g.fillStyle = col;
   g.beginPath(); g.ellipse(0, 4, 12, 9, 0, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.arc(0, -6, 8, 0, Math.PI * 2); g.fill();
   g.beginPath(); g.moveTo(-7, -10); g.lineTo(-4, -17); g.lineTo(-1, -10); g.closePath(); g.fill();
   g.beginPath(); g.moveTo(7, -10); g.lineTo(4, -17); g.lineTo(1, -10); g.closePath(); g.fill();
-  g.strokeStyle = "#e89a3c"; g.lineWidth = 3;
+  g.strokeStyle = col; g.lineWidth = 3;
   g.beginPath();
   g.moveTo(11, 4);
   g.quadraticCurveTo(20, 2 + Math.sin(t / 150) * 5, 18, -8 + Math.sin(t / 150) * 4);
@@ -6033,6 +6161,8 @@ function drawPac(t) {
     g.font = "bold 36px Georgia, 'Times New Roman', serif";
     g.fillText("Récupérez les 6 poissons", WIDTH / 2, HEIGHT / 2 + 120);
     g.fillText("sans vous faire attraper !", WIDTH / 2, HEIGHT / 2 + 180);
+    g.fillStyle = "#5ab0e6"; g.font = "bold 25px Georgia, serif";
+    g.fillText("Super-bulles bleues : Moustache fuit et devient attrapable !", WIDTH / 2, HEIGHT / 2 + 235);
     g.fillStyle = "#9a94a8";
     g.font = "26px Georgia, serif";
     g.fillText("Flèches ou croix directionnelle pour nager", WIDTH / 2, HEIGHT / 2 + 290);
@@ -6044,8 +6174,12 @@ function drawPac(t) {
   g.font = "bold 34px Georgia, 'Times New Roman', serif";
   g.fillText("Moustache garde l'aquarium !", WIDTH / 2, 56);
   g.fillStyle = "#f0e8d8";
-  g.font = "bold 28px Georgia, 'Times New Roman', serif";
-  g.fillText("Poissons " + pac.got + "/6   " + "♥".repeat(Math.max(0, pac.hearts)), WIDTH / 2, 96);
+  g.font = "bold 26px Georgia, 'Times New Roman', serif";
+  g.fillText("Poissons " + pac.got + "/6 · Score " + pac.score + "   " + "♥".repeat(Math.max(0, pac.hearts)), WIDTH / 2, 94);
+  if (pac.power > 0) {
+    g.fillStyle = "#5ab0e6"; g.font = "bold 22px ui-monospace, monospace";
+    g.fillText("SUPER-BULLE · Moustache fuit : " + Math.ceil(pac.power / 60) + " s", WIDTH / 2, 126);
+  }
   // cadre du plateau
   g.fillStyle = "rgba(8,7,20,0.85)";
   g.fillRect(PAC_X0 - 6, PAC_Y0 - 6, PAC_BW + 12, PAC_BH + 12);
@@ -6062,6 +6196,17 @@ function drawPac(t) {
   g.strokeStyle = "#8a6d3b"; g.lineWidth = 2;
   g.strokeRect(PAC_X0 - 6, PAC_Y0 - 6, PAC_BW + 12, PAC_BH + 12);
   g.lineWidth = 1;
+  for (const b of pac.powerUps) {
+    if (b.got) continue;
+    const c = pacCenter(b.cx, b.cy);
+    const pulse = 1 + Math.sin(t / 180 + b.cx) * 0.15;
+    g.fillStyle = "rgba(90,176,230,0.22)";
+    g.beginPath(); g.arc(c.x, c.y, PAC_CELL * 0.34 * pulse, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#8ad8ff";
+    g.beginPath(); g.arc(c.x, c.y, PAC_CELL * 0.18, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff";
+    g.beginPath(); g.arc(c.x - 3, c.y - 3, 3, 0, Math.PI * 2); g.fill();
+  }
   pac.fish.forEach((f, k) => {
     const c = pacCenter(f.cx, f.cy);
     pacDrawFish(g, c.x, c.y, t, k, f.got ? f.popT : 0);
@@ -6073,8 +6218,10 @@ function drawPac(t) {
     g.fillStyle = "#f0e8d8";
     g.font = "bold 32px Georgia, 'Times New Roman', serif";
     g.fillText("Ils retrouvent leur aquarium, bien au chaud.", WIDTH / 2, HEIGHT / 2 + 52);
+    g.fillStyle = "#fad250"; g.font = "bold 26px ui-monospace, monospace";
+    g.fillText("Score final : " + pac.score, WIDTH / 2, HEIGHT / 2 + 94);
     for (let k = 0; k < 6; k++)
-      pacDrawFish(g, WIDTH / 2 - 105 + k * 42, HEIGHT / 2 + 96 + Math.sin(t / 220 + k) * 6, t, k, 0);
+      pacDrawFish(g, WIDTH / 2 - 105 + k * 42, HEIGHT / 2 + 140 + Math.sin(t / 220 + k) * 6, t, k, 0);
   } else {
     if (pac.freeze <= 0 || Math.sin(t / 60) > 0) {
       const p = pac.p;
@@ -6092,7 +6239,7 @@ function drawPac(t) {
       g.restore();
     }
     if (pac.freeze <= 0 || Math.sin(t / 50) > 0) {
-      pacDrawCat(g, pac.cat.x, pac.cat.y, t, PAC_CELL / 28);
+      pacDrawCat(g, pac.cat.x, pac.cat.y, t, PAC_CELL / 28, pac.power > 0);
     }
   }
   g.textAlign = "left";
@@ -6400,7 +6547,7 @@ function loop() {
     updatePlat();
   } else if (game.state === "platwin") {
     plat.winT += 1 / 60;
-    if (plat.winT > 9.0) finishPlat();
+    if (plat.winT > 9.0) continuePlat();
   } else if (game.state === "arkintro") {
     ark.introT += 1 / 60;
     if (ark.introT > 3.2) { initArk(); game.state = "ark"; }
@@ -6408,7 +6555,7 @@ function loop() {
     updateArk();
   } else if (game.state === "arkwin") {
     ark.winT += 1 / 60;
-    if (ark.winT > 9.0) finishArk();
+    if (ark.winT > 9.0) continueArk();
   } else if (game.state === "invintro") {
     inv.introT += 1 / 60;
     if (inv.introT > 3.2) { initInv(); game.state = "inv"; }
@@ -6416,7 +6563,7 @@ function loop() {
     updateInv();
   } else if (game.state === "invwin") {
     inv.winT += 1 / 60;
-    if (inv.winT > 9.0) finishInv();
+    if (inv.winT > 9.0) continueInv();
   } else if (game.state === "pacintro") {
     pac.introT += 1 / 60;
     if (pac.introT > 3.4) { initPac(); game.state = "pac"; }
@@ -6490,7 +6637,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 
 // ============================================================ mini-jeux v61
 // ---- Memory de Noël ----
-const mem = { cards: [], sel: [], moves: 0, t: 0, lock: 0, introT: 0, winT: 0 };
+const mem = { cards: [], sel: [], moves: 0, t: 0, lock: 0, introT: 0, winT: 0, preview: 0, elapsed: 0 };
 function initMem() {
   const cards = MEM_CARDS.concat(MEM_CARDS);
   for (let i = cards.length - 1; i > 0; i--) {
@@ -6498,7 +6645,7 @@ function initMem() {
     [cards[i], cards[j]] = [cards[j], cards[i]];
   }
   mem.cards = cards.map((c) => ({ type: c, face: false, done: false }));
-  mem.sel = []; mem.moves = 0; mem.t = 0; mem.lock = 0;
+  mem.sel = []; mem.moves = 0; mem.t = 0; mem.lock = 0; mem.preview = 3; mem.elapsed = 0;
   setMusic("jingle");
 }
 function memCardRect(i) {
@@ -6510,7 +6657,7 @@ function memCardRect(i) {
   return { x: x0 + col * (MEM_CARD_W + 12), y: y0 + row * (MEM_CARD_H + 12), w: MEM_CARD_W, h: MEM_CARD_H };
 }
 function memClick(mx, my) {
-  if (!mem.cards.length || mem.lock > 0) return;
+  if (game.state !== "mem" || !mem.cards.length || mem.lock > 0 || mem.preview > 0) return;
   for (let i = 0; i < mem.cards.length; i++) {
     const c = mem.cards[i];
     if (c.done || c.face) continue;
@@ -6529,7 +6676,13 @@ function memClick(mx, my) {
   }
 }
 function updateMem(dt) {
+  if (game.state !== "mem") return;
   mem.t += dt;
+  if (mem.preview > 0) {
+    mem.preview = Math.max(0, mem.preview - dt);
+    return;
+  }
+  mem.elapsed += dt;
   if (mem.lock > 0) {
     mem.lock -= dt;
     if (mem.lock <= 0 && mem.sel.length === 2) {
@@ -6540,6 +6693,9 @@ function updateMem(dt) {
   if (mem.cards.length && mem.cards.every((c) => c.done)) {
     game.state = "memwin"; mem.winT = 0; sfxFanfare();
   }
+}
+function memRating() {
+  return mem.moves <= 8 ? 3 : mem.moves <= 12 ? 2 : 1;
 }
 function drawMiniGameIntro(title, instruction) {
   const g = ctx;
@@ -6587,17 +6743,22 @@ function drawMemIcon(g, typ, cx, cy, s) {
 }
 function drawMem(t) {
   const g = ctx;
-  if (game.state === "memintro") { drawMiniGameIntro("Memory de Noël", "Retrouve les 6 paires de cartes"); return; }
+  if (game.state === "memintro") { drawMiniGameIntro("Memory de Noël", "Retrouve les 6 paires après un aperçu de 3 secondes"); return; }
+  const preview = mem.preview > 0;
+  const pairs = mem.cards.filter(c => c.done).length / 2;
   g.fillStyle = "#121828"; g.fillRect(0, 0, WIDTH, HEIGHT);
-  g.fillStyle = "#fad250"; g.font = "28px serif"; g.textAlign = "center";
-  g.fillText("Memory de Noël — retrouvez les 6 paires !", WIDTH / 2, 40);
-  g.fillStyle = "#c8c8dc"; g.font = "18px serif";
-  g.fillText("Coups : " + mem.moves, WIDTH / 2, 68);
+  g.fillStyle = "#fad250"; g.font = "bold 30px Georgia, serif"; g.textAlign = "center";
+  g.fillText(preview ? "Memorise bien les cartes !" : "Memory de Noël", WIDTH / 2, 42);
+  g.fillStyle = preview ? "#8de08d" : "#c8c8dc"; g.font = "bold 20px ui-monospace, monospace";
+  const info = preview ? "Début dans " + Math.ceil(mem.preview) + "…"
+    : "Paires " + pairs + "/6 · Coups " + mem.moves + " · " + Math.floor(mem.elapsed) + " s";
+  g.fillText(info, WIDTH / 2, 74);
   for (let i = 0; i < mem.cards.length; i++) {
     const c = mem.cards[i], r = memCardRect(i);
-    if (c.face || c.done) {
+    if (c.face || c.done || preview) {
       g.fillStyle = "#f0ebdc"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
-      g.strokeStyle = c.done ? "#b43c3c" : "#5a6ea0"; g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
+      g.strokeStyle = c.done ? "#b43c3c" : preview ? "#d9b23a" : "#5a6ea0";
+      g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
       drawMemIcon(g, c.type, r.x + r.w / 2, r.y + r.h / 2, c.done ? 1 : 0.85);
     } else {
       g.fillStyle = "#3c508c"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
@@ -6606,17 +6767,25 @@ function drawMem(t) {
       g.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 12);
     }
   }
-  g.fillStyle = "#9696aa"; g.font = "14px serif";
-  g.fillText("Touchez les cartes · ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
+  g.fillStyle = "#9696aa"; g.font = "16px ui-monospace, monospace";
+  g.fillText(preview ? "Les cartes se cachent automatiquement" : "Touchez les cartes · ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
+  g.textAlign = "left";
   drawExitButton();
 }
 function drawMemWin(t) {
   drawMem(t);
-  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  ctx.fillStyle = "#8de08d"; ctx.font = "30px serif"; ctx.textAlign = "center";
-  ctx.fillText("BRAVO ! Toutes les paires trouvées !", WIDTH / 2, HEIGHT / 2 - 20);
-  ctx.fillStyle = "#f0e8d8"; ctx.font = "20px serif";
-  ctx.fillText("En " + mem.moves + " coups — ESC pour continuer", WIDTH / 2, HEIGHT / 2 + 20);
+  const stars = memRating();
+  ctx.fillStyle = "rgba(0,0,20,0.78)"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fad250"; ctx.font = "bold 54px Georgia, serif";
+  ctx.fillText("★".repeat(stars) + "☆".repeat(3 - stars), WIDTH / 2, HEIGHT / 2 - 100);
+  ctx.fillStyle = "#8de08d"; ctx.font = "bold 36px Georgia, serif";
+  ctx.fillText("BRAVO ! Les 6 paires sont trouvées !", WIDTH / 2, HEIGHT / 2 - 40);
+  ctx.fillStyle = "#f0e8d8"; ctx.font = "bold 24px ui-monospace, monospace";
+  ctx.fillText(mem.moves + " coups · " + Math.floor(mem.elapsed) + " secondes", WIDTH / 2, HEIGHT / 2 + 10);
+  ctx.fillStyle = "#fad250"; ctx.font = "bold 22px ui-monospace, monospace";
+  ctx.fillText("Touchez pour rejouer · E pour continuer", WIDTH / 2, HEIGHT / 2 + 70);
+  ctx.textAlign = "left";
 }
 
 // ---- Bataille de boules de neige ----
@@ -6631,16 +6800,21 @@ let snow = null;
 const SNOW_GROUND = () => MG_BOTTOM - 230;
 const SNOW_SC = 0.85; // dézoom : persos un peu plus petits, espace de jeu plus grand
 
-function makeTerrain() {
-  const h = new Float32Array(TERRAIN_W);
+function makeTerrain(level) {
+  const h = new Float32Array(TERRAIN_W), lvl = level === 2 ? 2 : 1;
   for (let x = 0; x < TERRAIN_W; x++) {
     const nx = x / TERRAIN_W;
-    // 2 collines distinctes pour les 2 persos + relief ondulé
     let y = 0.55
-      + 0.28 * Math.exp(-Math.pow((nx - 0.10) / 0.09, 2))   // colline gauche (joueur)
-      + 0.30 * Math.exp(-Math.pow((nx - 0.90) / 0.09, 2))   // colline droite (adversaire)
+      + 0.28 * Math.exp(-Math.pow((nx - 0.10) / 0.09, 2))
+      + 0.30 * Math.exp(-Math.pow((nx - 0.90) / 0.09, 2))
       + 0.08 * Math.sin(nx * 25) * Math.sin(nx * 7 + 1)
       + 0.04 * Math.sin(nx * 60 + 3);
+    if (lvl === 2) y = 0.48
+      + 0.24 * Math.exp(-Math.pow((nx - 0.10) / 0.075, 2))
+      + 0.26 * Math.exp(-Math.pow((nx - 0.90) / 0.075, 2))
+      + 0.20 * Math.exp(-Math.pow((nx - 0.50) / 0.11, 2))
+      + 0.11 * Math.sin(nx * 31) * Math.sin(nx * 9 + 2)
+      + 0.05 * Math.sin(nx * 73 + 1);
     h[x] = Math.max(0.2, Math.min(0.9, y));
   }
   return h;
@@ -6667,12 +6841,12 @@ function digCrater(hm, cx, cy, r) {
     }
   }
 }
-function initSnow() {
-  const hm = makeTerrain();
+function initSnow(level) {
+  const lvl = level === 2 ? 2 : 1, hm = makeTerrain(lvl), maxHp = lvl === 2 ? 4 : SNOW_HP;
   snow = {
-    hm, hm0: Float32Array.from(hm),
-    me:  { x: 95, y: 0, hp: SNOW_HP, face: 1,  dir: 0, vy: 0, fallStart: null },
-    foe: { x: 865, y: 0, hp: SNOW_HP, face: -1, dir: 0, vy: 0, fallStart: null },
+    hm, hm0: Float32Array.from(hm), level: lvl, maxHp,
+    me:  { x: 95, y: 0, hp: maxHp, face: 1,  dir: 0, vy: 0, fallStart: null },
+    foe: { x: 865, y: 0, hp: maxHp, face: -1, dir: 0, vy: 0, fallStart: null },
     balls: [], particles: [], floatTexts: [], foeShots: 0,
     aim: -Math.PI / 3, power: 0.3, charging: false, chargeStart: 0,
     turn: "me", t: 0, shotActive: false, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "", shotFlash: 0,
@@ -6685,7 +6859,8 @@ function initSnow() {
 function updateSnow(dt, keys) {
   if (!snow || snow.over || game.state !== "snow") return;
   snow.t += dt;
-  snow.wind = Math.sin(snow.t / 3) * 40 + Math.sin(snow.t / 7) * 20;
+  snow.wind = (Math.sin(snow.t / (snow.level === 2 ? 2.1 : 3)) * 40 +
+    Math.sin(snow.t / (snow.level === 2 ? 4.5 : 7)) * 20) * (snow.level === 2 ? 1.45 : 1);
   if (snow.shake > 0) snow.shake -= dt * 3;
   if (snow.hitFlash > 0) snow.hitFlash -= dt;
   const held = (code) => keys && typeof keys.has === "function" ? keys.has(code) : !!(keys && keys[code]);
@@ -6737,7 +6912,7 @@ function updateSnow(dt, keys) {
   }
   if (snow.turn === "foe" && !snow.shotActive) {
     if (!snow._foeThinking) { snow._foeThinking = true; snow._foeAt = snow.t; }
-    if (snow.t - snow._foeAt >= 1.2) snowFoeShoot();
+    if (snow.t - snow._foeAt >= (snow.level === 2 ? 0.75 : 1.2)) snowFoeShoot();
   }
   for (let i = snow.balls.length - 1; i >= 0; i--) {
     const b = snow.balls[i];
@@ -6834,7 +7009,7 @@ function snowFoeShoot() {
   const relY = (snow.me.y - 24) - (p.y - 34); // torse du joueur vs main de l'adversaire
   p.face = snow.me.x < p.x ? -1 : 1;
   // Visée balistique : on résout la trajectoire (gravité 400) pour viser juste.
-  let power = 0.85;
+  let power = snow.level === 2 ? 0.9 : 0.85;
   const sp = 120 + power * 620;
   const k = 200 * dx * dx / (sp * sp);
   const disc = dx * dx - 4 * k * (k - relY);
@@ -6843,9 +7018,10 @@ function snowFoeShoot() {
   else aim = -Math.PI / 4; // hors de portée : cloche à 45°
   // Les 4 premiers tirs sont approximatifs ; ensuite l'adversaire s'améliore
   // (mais garde une petite erreur résiduelle pour rester battable).
-  const skill = Math.min(1, Math.max(0, (snow.foeShots - 4) / 4));
-  const errA = 0.08 + 0.42 * (1 - skill);
-  const errP = 0.06 + 0.26 * (1 - skill);
+  const skill = snow.level === 2 ? Math.min(1, 0.35 + Math.max(0, (snow.foeShots - 2) / 5))
+    : Math.min(1, Math.max(0, (snow.foeShots - 4) / 4));
+  const errA = snow.level === 2 ? 0.05 + 0.20 * (1 - skill) : 0.08 + 0.42 * (1 - skill);
+  const errP = snow.level === 2 ? 0.04 + 0.14 * (1 - skill) : 0.06 + 0.26 * (1 - skill);
   aim += (Math.random() - 0.5) * 2 * errA;
   power = Math.max(0.2, Math.min(1, power + (Math.random() - 0.5) * 2 * errP));
   snowFire(p, aim, power);
@@ -6969,8 +7145,8 @@ function drawFighter(g, p, color, isAiming) {
   }
   g.restore();
 }
-function drawHpPanel(g, x, y, w, name, hp, color, active) {
-  // Panneau de vies : nom, cœurs pleins/vides et valeur numérique bien lisible.
+function drawHpPanel(g, x, y, w, name, hp, color, active, maxHp) {
+  const hearts = maxHp || SNOW_HP;
   g.fillStyle = active ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.05)";
   rr(g, x, y, w, 44, 10); g.fill();
   g.strokeStyle = active ? color : "rgba(255,255,255,0.18)";
@@ -6979,12 +7155,12 @@ function drawHpPanel(g, x, y, w, name, hp, color, active) {
   g.textAlign = "left"; g.font = "bold 21px Georgia, serif";
   g.fillStyle = color; g.fillText(name, x + 12, y + 30);
   g.font = "bold 23px sans-serif";
-  for (let i = 0; i < SNOW_HP; i++) {
+  for (let i = 0; i < hearts; i++) {
     g.fillStyle = i < hp ? "#ff4060" : "rgba(255,255,255,0.16)";
     g.fillText("❤", x + 80 + i * 26, y + 31);
   }
   g.fillStyle = "#fff"; g.font = "bold 19px sans-serif";
-  g.fillText(Math.max(0, hp) + "/" + SNOW_HP, x + 80 + SNOW_HP * 26 + 6, y + 30);
+  g.fillText(Math.max(0, hp) + "/" + hearts, x + 80 + hearts * 26 + 6, y + 30);
 }
 function drawSnowGame(t) {
   if (game.state === "snowintro" || !snow || !snow.me) {
@@ -7051,15 +7227,15 @@ function drawSnowGame(t) {
   // HUD : vies bien visibles (cœurs pleins/vides + valeur numérique)
   g.fillStyle = "rgba(5,8,25,0.8)"; g.fillRect(0, 0, WIDTH, 58);
   const HPW = 286;
-  drawHpPanel(g, 10, 7, HPW, "TOI", snow.me.hp, "#ff5050", snow.turn === "me");
-  drawHpPanel(g, WIDTH - 96 - HPW, 7, HPW, "ADV.", snow.foe.hp, "#50a0ff", snow.turn === "foe");
+  drawHpPanel(g, 10, 7, HPW, "TOI", snow.me.hp, "#ff5050", snow.turn === "me", snow.maxHp);
+  drawHpPanel(g, WIDTH - 96 - HPW, 7, HPW, "ADV.", snow.foe.hp, "#50a0ff", snow.turn === "foe", snow.maxHp);
   const midX = (10 + HPW + (WIDTH - 96 - HPW)) / 2;
   g.textAlign = "center";
   g.font = "bold 19px sans-serif";
   g.fillStyle = snow.turn === "me" ? "#ffd700" : "#aac";
-  g.fillText(snow.turn === "me" ? "☃️ TON TOUR" : "Tour adverse…", midX, 27);
-  g.fillStyle = "#aac"; g.font = "16px sans-serif";
-  g.fillText("💨 vent " + (snow.wind > 0 ? "→" : "←") + " " + Math.abs(Math.round(snow.wind)), midX, 49);
+  g.fillText("N" + snow.level + " · " + (snow.turn === "me" ? "☃️ TON TOUR" : "Tour adverse…"), midX, 27);
+  g.fillStyle = snow.level === 2 ? "#8ad8ff" : "#aac"; g.font = "16px sans-serif";
+  g.fillText((snow.level === 2 ? "💨 TEMPÊTE " : "💨 vent ") + (snow.wind > 0 ? "→" : "←") + " " + Math.abs(Math.round(snow.wind)), midX, 49);
   // JAUGE DE FORCE animée en TEMPS RÉEL (v73) : au repos elle est estompée,
   // dès qu'on MAINTIENT elle s'anime (oscillation 0->1->0) avec bordure dorée
   // pulsée et curseur mobile — on voit le lancer COMMENCER — puis au relâchement
@@ -7086,16 +7262,17 @@ function drawSnowGame(t) {
       g.fillStyle = "#fff";
       g.fillRect(gx + gw * pw - 2, gy - 4, 4, gh + 8);
     }
-    const txt = charging ? "CHARGE… " + Math.round(pw * 100) + " % — relâche au bon moment !"
+    const txt = charging ? "CHARGE… " + Math.round(pw * 100) + " % · relâche !"
       : justFired ? "TIR ! " + Math.round(pw * 100) + " %"
-      : "FORCE : " + Math.round(pw * 100) + " % — maintenir pour charger";
+      : "FORCE " + Math.round(pw * 100) + " % · maintenir";
     g.font = "bold 18px sans-serif"; g.textAlign = "center";
     g.fillStyle = "rgba(0,0,0,0.7)"; g.fillText(txt, WIDTH / 2 + 1, gy + 20);
     g.fillStyle = charging ? "#ffd700" : justFired ? "#50e050" : "#fff";
     g.fillText(txt, WIDTH / 2, gy + 19);
     g.restore();
-    g.font = "16px sans-serif"; g.fillStyle = "rgba(255,255,255,0.9)"; g.textAlign = "center";
-    g.fillText("◀ ▶ direction · ▲ ▼ viser (de tout en bas à tout en haut) · MAINTENIR : la jauge oscillera, relâche pour tirer", WIDTH / 2, gy + 52);
+    g.font = "bold 16px sans-serif"; g.fillStyle = "rgba(255,255,255,0.9)"; g.textAlign = "center";
+    g.fillText("◀ ▶ direction · ▲ ▼ viser · MAINTENIR pour charger", WIDTH / 2, gy + 52);
+    g.fillText("Relâche pour tirer · attention aux chutes !", WIDTH / 2, gy + 76);
     g.textAlign = "left";
   }
   // textes flottants (dégâts de chute…)
@@ -7108,14 +7285,31 @@ function drawSnowGame(t) {
   g.textAlign = "left";
   drawExitButton();
 }
+function snowPlayerWon() {
+  return !!snow && snow.winner.startsWith("TU AS GAGNÉ");
+}
+function continueSnow() {
+  if (!snow) { game.state = "play"; setMusicFloor(game.floor); return; }
+  if (!snowPlayerWon()) { initSnow(snow.level); game.state = "snow"; return; }
+  if (snow.level === 1) { initSnow(2); game.state = "snow"; return; }
+  game.state = "play"; setMusicFloor(game.floor);
+}
 function drawSnowWin(t) {
   drawSnowGame(t);
+  const won = snowPlayerWon(), next = won && snow.level === 1;
   ctx.fillStyle = "rgba(0,0,20,0.75)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
-  ctx.fillStyle = snow.winner.includes("GAGNÉ") ? "#ffd700" : "#ff6060";
+  ctx.fillStyle = won ? "#ffd700" : "#ff6060";
   ctx.font = "bold 54px Georgia, serif"; ctx.textAlign = "center";
-  ctx.fillText(snow.winner, WIDTH / 2, MG_BOTTOM / 2 - 20);
+  ctx.fillText(next ? "NIVEAU 1 RÉUSSI !" : won ? "NIVEAU 2 RÉUSSI !" : snow.winner, WIDTH / 2, MG_BOTTOM / 2 - 20);
   ctx.fillStyle = "#fff"; ctx.font = "bold 24px sans-serif";
-  ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 40);
+  const msg = !won ? "Touchez pour réessayer le niveau " + snow.level
+    : next ? "Touchez pour affronter la TEMPÊTE" : "Touchez l'écran pour continuer";
+  ctx.fillText(msg, WIDTH / 2, MG_BOTTOM / 2 + 40);
+  if (next) {
+    ctx.font = "bold 19px sans-serif";
+    ctx.fillText("Relief différent · vent plus fort · adversaire plus précis", WIDTH / 2, MG_BOTTOM / 2 + 76);
+  }
+  ctx.textAlign = "left";
 }
 
 const CUISINE_STEPS = 20;
