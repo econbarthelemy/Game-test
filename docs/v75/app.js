@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v74";
+const VERSION = "v75";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -5940,8 +5940,8 @@ function drawHud() {
 
 // ---- Niveau bonus « Memory de Noël » (v63) --------------------------------
 const MEM_CARDS = ["sapin", "cadeau", "bougie", "poisson", "etoile", "bonhomme"];
-const MEM_COLS = 4, MEM_ROWS = 3;
-const MEM_CARD_W = 110, MEM_CARD_H = 130;
+const MEM_COLS = 3, MEM_ROWS = 4;
+const MEM_CARD_W = 240, MEM_CARD_H = 170, MEM_GAP = 16, MEM_ICON_SCALE = 3;
 
 // ---- Niveau bonus « Bataille de boules de neige » (v63) --------------------
 const SNOW_TARGETS = 8;
@@ -6650,11 +6650,11 @@ function initMem() {
 }
 function memCardRect(i) {
   const col = i % MEM_COLS, row = Math.floor(i / MEM_COLS);
-  const totalW = MEM_COLS * MEM_CARD_W + (MEM_COLS - 1) * 12;
-  const totalH = MEM_ROWS * MEM_CARD_H + (MEM_ROWS - 1) * 12;
+  const totalW = MEM_COLS * MEM_CARD_W + (MEM_COLS - 1) * MEM_GAP;
+  const totalH = MEM_ROWS * MEM_CARD_H + (MEM_ROWS - 1) * MEM_GAP;
   const x0 = Math.floor((WIDTH - totalW) / 2);
-  const y0 = Math.max(80, Math.floor((MG_BOTTOM - totalH) / 2));
-  return { x: x0 + col * (MEM_CARD_W + 12), y: y0 + row * (MEM_CARD_H + 12), w: MEM_CARD_W, h: MEM_CARD_H };
+  const y0 = Math.max(110, Math.floor((MG_BOTTOM - totalH) / 2));
+  return { x: x0 + col * (MEM_CARD_W + MEM_GAP), y: y0 + row * (MEM_CARD_H + MEM_GAP), w: MEM_CARD_W, h: MEM_CARD_H };
 }
 function memClick(mx, my) {
   if (game.state !== "mem" || !mem.cards.length || mem.lock > 0 || mem.preview > 0) return;
@@ -6710,22 +6710,26 @@ function drawMiniGameIntro(title, instruction) {
   drawExitButton();
 }
 function drawMemIcon(g, typ, cx, cy, s) {
-  const sc = 28 * (s || 1);
-  g.save(); g.translate(cx, cy);
+  const sc = 28, k = MEM_ICON_SCALE * (s || 1);
+  g.save(); g.translate(cx, cy); g.scale(k, k);
   if (typ === "sapin") {
     g.fillStyle = "#227832";
     g.beginPath(); g.moveTo(0, -sc); g.lineTo(-sc / 2, 0); g.lineTo(sc / 2, 0); g.fill();
     g.beginPath(); g.moveTo(0, -sc / 2); g.lineTo(-sc * 0.7, sc / 2); g.lineTo(sc * 0.7, sc / 2); g.fill();
     g.fillStyle = "#5a3c1e"; g.fillRect(-4, sc / 2, 8, 6);
+    g.fillStyle = "#fad250"; g.beginPath(); g.arc(0, -sc, 3, 0, Math.PI * 2); g.fill();
   } else if (typ === "cadeau") {
     g.fillStyle = "#d23c3c"; g.fillRect(-sc / 2, -sc / 3, sc, sc * 2 / 3);
     g.fillStyle = "#fad250"; g.fillRect(-3, -sc / 3, 6, sc * 2 / 3); g.fillRect(-sc / 2, -2, sc, 4);
   } else if (typ === "bougie") {
     g.fillStyle = "#f5f0dc"; g.fillRect(-5, -2, 10, sc / 2 + 4);
+    g.strokeStyle = "#9a7b4f"; g.lineWidth = 1.2; g.strokeRect(-5, -2, 10, sc / 2 + 4);
+    g.fillStyle = "#d9b23a"; g.fillRect(-5, 5, 10, 2);
     g.fillStyle = "#ffc850"; g.beginPath(); g.ellipse(0, -sc / 2 - 2, 4, 6, 0, 0, Math.PI * 2); g.fill();
   } else if (typ === "poisson") {
     g.fillStyle = "#e65a3c"; g.beginPath(); g.ellipse(0, 0, sc / 2, sc / 4, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#bc3c28"; g.beginPath(); g.moveTo(-sc / 2, 0); g.lineTo(-sc / 2 - 6, -5); g.lineTo(-sc / 2 - 6, 5); g.fill();
+    g.fillStyle = "#382c2a"; g.beginPath(); g.arc(sc * 0.22, -2, 1.6, 0, Math.PI * 2); g.fill();
   } else if (typ === "etoile") {
     g.fillStyle = "#fad25a"; g.beginPath();
     for (let k = 0; k < 10; k++) {
@@ -6734,9 +6738,14 @@ function drawMemIcon(g, typ, cx, cy, s) {
     }
     g.fill();
   } else if (typ === "bonhomme") {
-    g.fillStyle = "#fafafa";
-    g.beginPath(); g.arc(0, -sc / 3, sc / 3, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(0, sc / 4, sc / 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fafafa"; g.strokeStyle = "#7b8794"; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(0, -sc / 3, sc / 3, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.arc(0, sc / 4, sc / 4, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#33343c";
+    g.beginPath(); g.arc(-3, -sc / 3 - 2, 1.3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(3, -sc / 3 - 2, 1.3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, sc / 4 - 2, 1.4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, sc / 4 + 4, 1.4, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#f08c28"; g.beginPath(); g.moveTo(0, -sc / 3); g.lineTo(6, -sc / 3 - 3); g.lineTo(0, -sc / 3 - 6); g.fill();
   }
   g.restore();
@@ -6756,15 +6765,18 @@ function drawMem(t) {
   for (let i = 0; i < mem.cards.length; i++) {
     const c = mem.cards[i], r = memCardRect(i);
     if (c.face || c.done || preview) {
-      g.fillStyle = "#f0ebdc"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
+      g.fillStyle = "#f0ebdc"; rr(g, r.x, r.y, r.w, r.h, 12); g.fill();
       g.strokeStyle = c.done ? "#b43c3c" : preview ? "#d9b23a" : "#5a6ea0";
-      g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
-      drawMemIcon(g, c.type, r.x + r.w / 2, r.y + r.h / 2, c.done ? 1 : 0.85);
+      g.lineWidth = 4; rr(g, r.x, r.y, r.w, r.h, 12); g.stroke();
+      const iconX = r.x + r.w / 2, iconY = r.y + r.h / 2;
+      g.fillStyle = c.done ? "#d7ead7" : "#dce8f5";
+      g.beginPath(); g.arc(iconX, iconY, 62, 0, Math.PI * 2); g.fill();
+      drawMemIcon(g, c.type, iconX, iconY, 1);
     } else {
-      g.fillStyle = "#3c508c"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
-      g.strokeStyle = "#648cc8"; g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
-      g.fillStyle = "#c8dcff"; g.font = "36px serif";
-      g.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 12);
+      g.fillStyle = "#3c508c"; rr(g, r.x, r.y, r.w, r.h, 12); g.fill();
+      g.strokeStyle = "#648cc8"; g.lineWidth = 4; rr(g, r.x, r.y, r.w, r.h, 12); g.stroke();
+      g.fillStyle = "#c8dcff"; g.font = "bold 64px Georgia, serif";
+      g.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 22);
     }
   }
   g.fillStyle = "#9696aa"; g.font = "16px ui-monospace, monospace";
