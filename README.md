@@ -279,14 +279,14 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v55/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/index.html
 ```
 
 Lien canonical (si le dossier vNN n'existe pas encore pour une version plus
 récente) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=55
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html?v=62
 ```
 
 ### Jeu annexe : Codename des Servants de Saint-Louis de Vincennes
@@ -317,10 +317,21 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v55/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v62/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v62 : audit et version nettoyée
+
+- Le moteur Web canonical `docs/app.js` contient enfin les correctifs récents qui étaient uniquement dans `docs/v61/app4.js` ; une version `docs/v62/` autonome est publiée avec des ressources cohérentes.
+- Les fouilles, les indices, les cadeaux et la grande table sont prioritaires sur le lancement automatique des mini-jeux.
+- Memory, bataille de neige et cuisine ont des intros sûres ; le clavier, le tir chargé, l'adversaire, les tours, les ratés et les écrans de victoire sont corrigés.
+- Les doubles événements `pointer`/`touch`/`click` ne sautent plus l'introduction et les coordonnées tactiles suivent les deux dimensions du canvas.
+- La grille Arkanoid compte 60 briques et ses 8 briques explosives sont toutes dans la grille.
+- Côté Python, les trois plantages d'introduction sont corrigés, Échap quitte le mini-jeu au lieu de fermer le jeu et `R` réinitialise tous les mini-jeux.
+- Le service worker `v62` sert la navigation depuis le réseau puis le cache hors ligne, sans effacer les préférences locales. L'ancienne URL `v61` redirige vers `v62`.
+- Vérifications : 162 assertions Web, robot de circulation, tests du service worker, tests Python smoke/reachability, analyse statique ESLint/Ruff et contrôle des ressources.
 
 ## v55 : 1er etage clarifie — grand palier, pieces d'eau, portes visibles, chambres riches
 
@@ -660,10 +671,13 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 117 assertions (titre/intro, logique, escalier, animaux, bonus, table du grenier, BFS)
+node --check docs/sw.js    # syntaxe du service worker
+node test_web.js           # 162 assertions (titre/intro, logique, escalier, animaux, mini-jeux, tactile, BFS)
 node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
+node test_sw.js            # service worker : réseau, hors ligne et isolation des caches
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py
+python test_publish.py     # versions, liens HTML, manifestes et ressources hors ligne
 ```
 
 ## Pourquoi pas un vrai exécutable iOS ?

@@ -1,9 +1,21 @@
-# ÉTAT SACRALISÉ DU JEU — « Le Mystère de la Nuit de Noël — 3, rue Coli »
+# ÉTAT DU JEU — « Le Mystère de la Nuit de Noël — 3, rue Coli »
+
+## Version courante : v62
+
+- Lien versionné : `https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/index.html`.
+- Lien canonical : `https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html`.
+- Moteur Web canonical : `docs/app.js` ; copie autonome : `docs/v62/app.js`.
+- Audit corrigé : priorités d'interaction, intros Memory/neige/cuisine, entrées tactiles, tir et tours de la bataille de neige, progression de la cuisine, grille Arkanoid, reset complet et service worker.
+- Python : plantages d'intro corrigés, Échap limité au mini-jeu et reset de tous les états.
+- Vérifications : `node test_web.js` (162 assertions), `node test_rooms_bot.js` (8 vérifications), `node test_sw.js`, `python test_smoke.py`, `python test_reachability.py`, `python test_publish.py`, ESLint et Ruff.
+- L'ancienne URL `docs/v61/index.html` redirige vers `v62` sans effacer les préférences locales.
+
+## Historique
 
 _Mis à jour après la livraison v55 (1er étage clarifié, poussé sur main + vibe)._
 _Branche de travail : `vibe/enquete-2d-prototype-e1740f`. Auteur commits : « Vibe Code » `<vibe@mistral.ai>`._
 
-## Version courante : v55 (EN LIGNE)
+## Ancienne version : v55
 
 - Lien : `https://raw.githack.com/econbarthelemy/Game-test/main/docs/v55/index.html`
 - **v55** : 1er étage clarifié — (1) la Bibliothèque (x12-15, y11-13) remplacée par **deux pièces d'eau** : Buanderie [12,14,2,4] (machine à laver + bac) côté Martin, Salle de bain [14,14,2,4] (baignoire + lavabo + miroir + serviette) côté Agathe ; (2) **palier agrandi en L** (Palier [11,6,5,4] + hall ouvert [12,10,5,4], direct depuis l'escalier 12,6/12,7) donnant accès aux 6 pièces ; (3) **portes très visibles** : pass post-build dans buildBackground/build_background (fin) — pour chaque porte de FLOOR_DOORS[f] : encadrement sombre #241708/(36,23,8), halo chaud rgba(255,208,130,0.30), contour clair rgba(255,232,190,0.55) lineWidth 2 ; orientation vert = au-dessus ET en dessous (portes verticales : poteaux haut/bas) sinon (poteaux gauche/droite + linteau + seuil) ; (4) **chambres richement meublées** (contours épais 2 px sombres) : Louis + étagère 3 fioles + chaudron + chapeau sorcier, Édouard + râtelier 3 fleurets + cible, Martin + cantine + drapeau tricolore + casque, Agathe + coiffeuse-miroir + portant 3 robes, palier + tapis agrandi + plante verte. Murs v55 FLOOR_WALLS[1] : [[0,0,30,6],[0,18,30,16],[0,6,8,12],[20,6,10,12],[8,6,1,12],[19,6,1,12],[11,6,1,3],[16,6,1,4],[9,10,2,1],[11,10,1,1],[17,10,2,1],[12,11,1,7],[16,11,1,2],[16,14,1,4],[12,14,4,1],[14,15,1,3]] ; portes {11,8,16,8,11,10,13,14,15,14,16,13}. Livraison docs/v55/ + redirecteurs v45..v54. Tests : test_web **136 assertions**, robot 8, smoke, reachability, sw_sim 12, boot_sim 11 ; scans couleurs sur bg py (tous meubles + 6 encadrements confirmés).

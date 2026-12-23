@@ -9,16 +9,40 @@ const ctxStub = new Proxy({}, {
   },
   set: (t, p, v) => { t[p] = v; return true; },
 });
-const makeCanvas = () => ({ getContext: () => ctxStub, width: 960, height: 704 });
+const eventTarget = (extra = {}) => ({
+  ...extra,
+  style: {},
+  listeners: {},
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+});
+const makeCanvas = () => eventTarget({
+  getContext: () => ctxStub,
+  width: 960,
+  height: 1152,
+  getBoundingClientRect() { return { left: 0, top: 0, width: 960, height: this.height }; },
+  setPointerCapture: noop,
+});
 const canvas = makeCanvas();
+const btnPlay = eventTarget();
+const touch = eventTarget();
+const elements = { game: canvas, btnPlay, touch };
+const windowListeners = {};
 const sandbox = {
   console,
-  document: { getElementById: () => canvas, createElement: () => makeCanvas(), querySelectorAll: () => [] },
+  document: {
+    getElementById: (id) => elements[id] || null,
+    createElement: () => makeCanvas(),
+    querySelectorAll: () => [],
+    querySelector: () => null,
+    addEventListener: noop,
+    hidden: false,
+  },
   navigator: {},
+  location: { protocol: "http:", reload: noop },
   requestAnimationFrame: noop,
   Math, Date, Set, Object, String, Number, Array,
 };
-sandbox.addEventListener = noop;
+sandbox.addEventListener = (type, fn) => { (windowListeners[type] ||= []).push(fn); };
 sandbox.setTimeout = () => 0;
 sandbox.clearTimeout = noop;
 sandbox.window = sandbox;
@@ -29,7 +53,7 @@ let src = fs.readFileSync("docs/app.js", "utf8");
 src += `
 globalThis.__G = {
   game, handleKey, pressed, movePlayer, moveAxes, checkStairs, reset,
-  SUSPECTS, CLUES, TABLE, SOLUTION, STAIR_UP, STAIR_DOWN, HEIGHT,
+  SUSPECTS, CLUES, TABLE, SOLUTION, STAIR_UP, STAIR_DOWN, HEIGHT, MG_BOTTOM,
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
   CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
@@ -37,6 +61,10 @@ globalThis.__G = {
   HIDDEN_GIFTS, SONGS, setMusic, setMusicFloor, floorSong, sfxBubble, sfxSparkle, toggleSound,
   SEARCH_SPOTS, PACM, PAC_X0, PAC_Y0, PAC_CELL, PAC_SP, PAC_CAT_SP, pac,
   startPacIntro, initPac, updatePac, finishPac,
+  VERSION, draw, mem, initMem, memClick, updateMem,
+  initSnow, updateSnow, snowChargeStart, snowChargeEnd, snowShoot,
+  cuisine, initCuisine, updateCuisine, cuisineHit, CUISINE_STEPS,
+  get snow() { return snow; },
 };`;
 vm.runInContext(src, sandbox);
 
@@ -173,6 +201,9 @@ assert(G.game.state === "play", "dialog fermé");
 G.game.player.x = 11 * 32 + 6; G.game.player.y = 3 * 32 + 6; // livre (étage 1)
 G.handleKey("KeyE");
 assert(G.game.journal.length === 1, "un indice d'un autre étage n'est pas ramassable");
+assert(G.game.state === "snowintro", "la cour propose la bataille de neige si rien n'est à fouiller");
+G.handleKey("Escape");
+assert(G.game.state === "play", "Échap quitte le mini-jeu sans quitter la partie");
 
 // suspect (Louis, chambre Harry Potter — nord-ouest, étage 1, v54)
 G.game.floor = 1;
@@ -225,8 +256,8 @@ so.fleeT = 0;
 G.ark.introT = 2.0;
 G.initArk();
 G.game.state = "ark"; // (la boucle passe arkintro -> ark apres 1.8 s)
-assert(G.game.state === "ark" && G.ark.bricks.length === 72 && G.ark.left === 72,
-       "niveau arkanoid initialise (72 briques)");
+assert(G.game.state === "ark" && G.ark.bricks.length === 60 && G.ark.left === 60,
+       "niveau arkanoid initialise (60 briques, 10 colonnes)");
 assert(G.ark.hearts === 3 && G.ark.balls.length === 1 && G.ark.balls[0].stuck > 0,
        "3 coeurs, balle initiale collee a la raquette");
 assert(G.ark.bricks.filter(b => b.kind === "g").length === 5 &&
@@ -237,14 +268,14 @@ assert(G.ark.balls[0].stuck === 0 && G.ark.balls[0].vy < 0, "la balle est lancee
 // brique cadeau detruite par un tir -> bonus qui tombe (la 1re est pad2)
 const gb = G.ark.bricks.find(b => b.kind === "g");
 G.hitBrick(gb, "shot");
-assert(G.ark.drops.length === 1 && G.ark.left === 71, "brique cadeau -> un bonus tombe");
-G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 230;
+assert(G.ark.drops.length === 1 && G.ark.left === 59, "brique cadeau -> un bonus tombe");
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.MG_BOTTOM - 165;
 G.updateArk();
 assert(G.ark.drops.length === 0 && G.ark.pad2T > 0, "bonus raquette double attrape (25 s)");
 // brique cadeau canon -> canon actif, puis tir
 const cb = G.ark.bricks.find(b => b.bonus === "canon");
 G.hitBrick(cb, "shot");
-G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 230;
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.MG_BOTTOM - 165;
 G.updateArk();
 assert(G.ark.pad.gun >= 1, "bonus canon attrape");
 const nbBul = G.ark.bullets.length;
@@ -256,7 +287,7 @@ const nbBall = G.ark.balls.length;
 const xb = G.ark.bricks.find(b => b.kind === "x");
 G.hitBrick(xb, "ball");
 assert(G.ark.balls.length === Math.min(6, nbBall + 2), "brique etoilee -> multiballes");
-assert(G.ark.left < 71, "l'explosion a detruit les briques voisines");
+assert(G.ark.left < 59, "l'explosion a detruit les briques voisines");
 // balle perdue -> un coeur en moins ; 0 coeur -> on recommence
 G.ark.balls = [];
 G.updateArk();
@@ -264,7 +295,7 @@ assert(G.ark.hearts === 2 && G.ark.balls.length === 1 && G.ark.balls[0].stuck > 
        "balle perdue : un coeur en moins, nouvelle balle collee");
 G.ark.hearts = 1; G.ark.balls = [];
 G.updateArk();
-assert(G.ark.hearts === 3 && G.ark.left === 72 && G.ark.bricks.length === 72,
+assert(G.ark.hearts === 3 && G.ark.left === 60 && G.ark.bricks.length === 60,
        "la souris rit : briques reconstruites, 3 coeurs");
 // victoire -> indice bonus dans le journal
 G.ark.bricks = []; G.ark.left = 0;
@@ -307,10 +338,10 @@ G.shootInv();
 assert(G.inv.shots.length === beforeShots + 2, "tir double : 2 boules de neige");
 // bouclier absorbe une goutte de soie, sinon un coeur en moins
 G.inv.shield = true; G.inv.shieldT = 600;
-G.inv.bombs.push({ x: G.inv.p.x, y: G.HEIGHT - 230 });
+G.inv.bombs.push({ x: G.inv.p.x, y: G.MG_BOTTOM - 58 });
 G.updateInv();
 assert(!G.inv.shield && G.inv.hearts === 3, "bouclier absorbe la goutte de soie");
-G.inv.bombs.push({ x: G.inv.p.x, y: G.HEIGHT - 230 });
+G.inv.bombs.push({ x: G.inv.p.x, y: G.MG_BOTTOM - 58 });
 G.updateInv();
 assert(G.inv.hearts === 2, "sans bouclier : un coeur en moins");
 // invasion : 0 coeur -> la toile recommence (32 araignees)
@@ -494,5 +525,96 @@ assert(G.PAC_CELL > 18 && G.PAC_X0 >= 0 && G.PAC_Y0 >= 96,
        "v53 : plateau pacman agrandi, jamais sous les boutons");
 assert(G.PAC_Y0 + G.PACM.length * G.PAC_CELL <= G.HEIGHT,
        "v53 : le plateau tient dans l'écran");
+
+assert(G.VERSION === "v62", "version canonical v62");
+for (const state of ["memintro", "snowintro", "cuisineintro"]) {
+  G.reset();
+  G.game.state = state;
+  let drew = true;
+  try { G.draw(); } catch (_) { drew = false; }
+  assert(drew, `${state} : intro dessinée sans état non initialisé`);
+}
+
+G.reset();
+G.game.floor = 0;
+G.game.player.x = 9 * 32 + 6; G.game.player.y = 3 * 32 + 6;
+G.handleKey("KeyE");
+assert(G.game.state === "dialog" && G.game.journal.some(l => l.includes("cageots")),
+       "une fouille de la cour est prioritaire sur la bataille de neige");
+G.handleKey("KeyE");
+G.game.floor = 2;
+G.game.player.x = 14 * 32 + 6; G.game.player.y = 7 * 32 + 6;
+G.handleKey("KeyE");
+assert(G.game.state === "dialog" && G.game.journal.some(l => l.includes("coffre")),
+       "une fouille de la salle de jeux est prioritaire sur le Memory");
+
+G.reset(); G.initMem(); G.game.state = "mem";
+assert(G.mem.cards.length === 12 && G.mem.cards.every(c => !c.done && !c.face),
+       "Memory : 12 cartes réinitialisées");
+G.mem.cards.forEach(c => { c.done = true; });
+G.updateMem(1 / 60);
+assert(G.game.state === "memwin", "Memory : toutes les paires ouvrent la victoire");
+
+G.reset(); G.initSnow(); G.game.state = "snow";
+const aim0 = G.snow.aim;
+G.pressed.add("ArrowUp"); G.updateSnow(0.1, G.pressed); G.pressed.clear();
+assert(G.snow.aim < aim0, "bataille de neige : le clavier modifie la visée");
+G.snowShoot();
+assert(G.snow.balls.length === 1 && G.snow.balls[0].owner === "me" && G.snow.shotActive,
+       "bataille de neige : le tir du joueur part réellement");
+G.snowShoot();
+assert(G.snow.balls.length === 1, "bataille de neige : un seul tir actif par tour");
+G.snow.balls[0].x = -1000; G.snow.balls[0].y = 0;
+G.updateSnow(1 / 60, G.pressed);
+assert(G.snow.turn === "foe" && !G.snow.shotActive,
+       "bataille de neige : une boule perdue passe la main");
+G.snow._foeThinking = true; G.snow._foeAt = G.snow.t - 1.3;
+G.updateSnow(1 / 60, G.pressed);
+assert(G.snow.balls.some(b => b.owner === "foe"), "bataille de neige : l'adversaire tire vraiment");
+
+G.reset(); G.initSnow(); G.game.state = "snow";
+G.snowChargeStart(); G.snow.t += 1; G.updateSnow(0, G.pressed);
+assert(G.snow.power > 0.15, "bataille de neige : maintenir charge la puissance");
+G.snowChargeEnd();
+assert(G.snow.balls.length === 1 && !G.snow.charging, "bataille de neige : relâcher déclenche le tir");
+G.reset(); G.initSnow(); G.game.state = "snow";
+G.snowChargeStart();
+windowListeners.pointerup.forEach(fn => fn());
+assert(G.snow.balls.length === 1, "bataille de neige : le relâchement hors canvas termine le tir");
+G.reset(); G.initSnow(); G.game.state = "snow";
+G.snowChargeStart();
+canvas.listeners.pointercancel[0]({ pointerId: 1 });
+assert(!G.snow.charging && G.snow.balls.length === 0, "bataille de neige : une annulation ne tire pas");
+
+G.reset(); G.initCuisine(); G.game.state = "cuisine";
+G.cuisine.line1.pos = 0.5; G.cuisine.line2.pos = 0;
+G.cuisineHit();
+assert(G.cuisine.score === 3 && G.cuisine.step === 1, "cuisine : un tir parfait marque 3 points");
+G.initCuisine(); G.game.state = "cuisine";
+G.cuisine.line1.pos = 0; G.cuisine.line2.pos = 0; G.cuisineHit();
+assert(G.cuisine.misses === 1 && G.cuisine.step === 1, "cuisine : un mauvais toucher compte un raté");
+G.initCuisine(); G.game.state = "cuisine";
+G.cuisine.step = G.CUISINE_STEPS - 1; G.cuisine.line1.pos = 1; G.cuisine.line2.pos = 1;
+G.updateCuisine(0);
+assert(G.cuisine.step === G.CUISINE_STEPS && G.game.state === "cuisinewin",
+       "cuisine : la progression ne dépasse jamais la dernière étape");
+
+G.reset(); G.game.state = "title";
+const tapEvent = { preventDefault: noop, stopPropagation: noop };
+btnPlay.listeners.touchend[0](tapEvent);
+btnPlay.listeners.click[0](tapEvent);
+assert(G.game.state === "intro", "JOUER : touchend + click ne sautent pas l'introduction");
+G.game.state = "title";
+const pointerEvent = { clientX: 100, clientY: 100, pointerId: 1, preventDefault: noop };
+canvas.listeners.pointerdown[0](pointerEvent);
+canvas.listeners.click[0]({ preventDefault: noop });
+assert(G.game.state === "intro", "canvas : pointerdown + click ne sautent pas l'introduction");
+G.game.state = "cuisinewin";
+canvas.listeners.pointerdown[0](pointerEvent);
+assert(G.game.state === "play", "victoire cuisine : le toucher continue la partie");
+G.reset();
+assert(G.game.zoom === 0 && G.snow === null && G.mem.cards.length === 0 &&
+       G.cuisine.step === 0 && G.pressed.size === 0,
+       "reset : vue, entrées et tous les mini-jeux sont réinitialisés");
 
 console.log(`\nOK: ${n} assertions passées`);

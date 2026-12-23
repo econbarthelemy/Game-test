@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DEBUG v57</title>
+  <title>DEBUG v61</title>
   <style>
     body { background: #111; color: #0f0; font-family: monospace; font-size: 12px; padding: 10px; white-space: pre-wrap; }
     .err { color: #f66; }
@@ -29,11 +29,11 @@ window.onerror = function(msg, src, line, col, err) {
 window.addEventListener("unhandledrejection", (e) => {
   add("❌ PROMESSE: " + (e.reason && e.reason.message || e.reason), "err");
 });
-add("✅ Debug chargé, chargement app.js?v=57...", "ok");
+add("✅ Debug chargé, chargement app4.js?v=61...", "ok");
 </script>
-<script src="app.js?v=57"></script>
+<script src="app4.js?v=61"></script>
 <script>
-add("✅ app.js exécuté sans erreur de syntaxe", "ok");
+add("✅ app4.js exécuté sans erreur de syntaxe", "ok");
 add("game.state = " + (typeof game !== "undefined" ? game.state : "game non défini"), "ok");
 add("VERSION = " + (typeof VERSION !== "undefined" ? VERSION : "?"), "ok");
 </script>

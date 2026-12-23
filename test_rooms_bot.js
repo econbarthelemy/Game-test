@@ -8,11 +8,11 @@ const ctxStub = new Proxy({}, {
   get: (t, p) => (p in t ? t[p] : (...args) => ctxStub),
   set: (t, p, v) => { t[p] = v; return true; },
 });
-const makeCanvas = () => ({ getContext: () => ctxStub, width: 960, height: 704 });
+const makeCanvas = () => ({ getContext: () => ctxStub, width: 960, height: 1152, style: {}, addEventListener: noop });
 const canvas = makeCanvas();
 const sandbox = {
   console,
-  document: { getElementById: () => canvas, createElement: () => makeCanvas(), querySelectorAll: () => [] },
+  document: { getElementById: () => canvas, createElement: () => makeCanvas(), querySelectorAll: () => [], querySelector: () => null, addEventListener: noop, hidden: false },
   navigator: {},
   requestAnimationFrame: noop,
   Math, Date, Set, Object, String, Number, Array,
