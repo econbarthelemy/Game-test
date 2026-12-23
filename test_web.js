@@ -64,6 +64,7 @@ globalThis.__G = {
   VERSION, draw, mem, initMem, memClick, updateMem,
   initSnow, updateSnow, snowChargeStart, snowChargeEnd, snowShoot, digCrater, terrainYAt,
   CAR, driveCar, nearCar, enterCar, exitCar, COUR_PX,
+  SHOWS, updateShows, showActive, resetShows,
   cuisine, initCuisine, updateCuisine, cuisineHit, CUISINE_STEPS,
   get snow() { return snow; },
 };`;
@@ -529,7 +530,7 @@ assert(G.PAC_CELL > 18 && G.PAC_X0 >= 0 && G.PAC_Y0 >= 96,
 assert(G.PAC_Y0 + G.PACM.length * G.PAC_CELL <= G.HEIGHT,
        "v53 : le plateau tient dans l'écran");
 
-assert(G.VERSION === "v71", "version canonical v71");
+assert(G.VERSION === "v72", "version canonical v72");
 for (const state of ["memintro", "snowintro", "cuisineintro"]) {
   G.reset();
   G.game.state = state;
@@ -589,24 +590,24 @@ G.snowChargeStart();
 canvas.listeners.pointercancel[0]({ pointerId: 1 });
 assert(!G.snow.charging && G.snow.balls.length === 0, "bataille de neige : une annulation ne tire pas");
 
-// ---------------------------------------------- v71 : gameplay neige amélioré
+// ---------------------------------------------- v72 : gameplay neige amélioré
 G.reset(); G.initSnow(); G.game.state = "snow";
 G.pressed.add("ArrowDown");
 for (let i = 0; i < 200; i++) G.updateSnow(1 / 60, G.pressed);
 G.pressed.clear();
-assert(G.snow.aim > 1.2, "neige v71 : on peut viser tout en bas");
+assert(G.snow.aim > 1.2, "neige v72 : on peut viser tout en bas");
 G.reset(); G.initSnow(); G.game.state = "snow";
 G.pressed.add("ArrowUp");
 for (let i = 0; i < 200; i++) G.updateSnow(1 / 60, G.pressed);
 G.pressed.clear();
-assert(G.snow.aim < -1.5, "neige v71 : on peut viser tout en haut");
+assert(G.snow.aim < -1.5, "neige v72 : on peut viser tout en haut");
 G.reset(); G.initSnow(); G.game.state = "snow";
 const hpAvantChute = G.snow.me.hp;
 for (let k = 0; k < 4; k++) G.digCrater(G.snow.hm, G.snow.me.x, G.terrainYAt(G.snow.hm, G.snow.me.x) + 10, 62);
 for (let i = 0; i < 240; i++) G.updateSnow(1 / 60, G.pressed);
-assert(G.snow.me.hp === hpAvantChute - 1, "neige v71 : une chute de trop haut fait perdre une vie");
+assert(G.snow.me.hp === hpAvantChute - 1, "neige v72 : une chute de trop haut fait perdre une vie");
 
-// ---------------------------------------------- v71 : voiture de la cour
+// ---------------------------------------------- v72 : voiture de la cour
 G.reset(); G.game.state = "play"; G.game.floor = 0;
 // loin de la voiture : E dans la cour lance toujours la bataille de neige
 G.game.player.x = 11 * 32 + 6; G.game.player.y = 3 * 32 + 6;
@@ -641,6 +642,38 @@ assert(G.game.player.x >= G.COUR_PX.x0 && G.game.player.x <= G.COUR_PX.x1, "voit
 G.game.inCar = true; G.CAR.x = 300;
 G.reset();
 assert(!G.game.inCar && G.CAR.x === G.CAR.homeX, "voiture : reset la regare à sa place");
+
+// ---------------------------------------------- v72 : jauge animée + shows suspects
+G.reset(); G.initSnow(); G.game.state = "snow";
+G.snowChargeStart();
+G.snow.t += 0.6; G.updateSnow(0, G.pressed);
+const pj1 = G.snow.power;
+G.snow.t += 0.6; G.updateSnow(0, G.pressed);
+const pj2 = G.snow.power;
+G.snow.t += 0.6; G.updateSnow(0, G.pressed);
+const pj3 = G.snow.power;
+assert(pj2 > pj1 && pj3 < pj2, "jauge v72 : la force oscille en temps réel (" + pj1.toFixed(2) + " -> " + pj2.toFixed(2) + " -> " + pj3.toFixed(2) + ")");
+G.snowChargeEnd();
+assert(G.snow.shotFlash > 0, "jauge v72 : flash « TIR ! » à la fin du lancer");
+
+G.reset(); G.game.state = "play"; G.game.floor = 1;
+G.resetShows(1000);
+G.SHOWS.louis.nextAt = 999; G.SHOWS.louis.until = 0;
+G.updateShows(1000);
+assert(G.showActive("louis", 1000) && G.SHOWS.louis.until > 1000, "shows v72 : Louis dit « Allohomora ! » et lance son sort");
+G.SHOWS.martin.nextAt = 999; G.SHOWS.martin.until = 0;
+G.updateShows(1000);
+assert(G.showActive("martin", 1000), "shows v72 : Martin se jette à terre et tire dans tous les sens");
+G.SHOWS.agathe.nextAt = 999; G.SHOWS.agathe.until = 0;
+G.updateShows(1000);
+assert(G.showActive("agathe", 1000), "shows v72 : Agathe se met à danser");
+G.SHOWS.edouard.nextAt = 999; G.SHOWS.edouard.until = 0;
+G.updateShows(1000);
+assert(G.showActive("edouard", 1000), "shows v72 : Édouard met son masque et fait de l'escrime");
+G.game.floor = 0;
+G.SHOWS.louis.until = 0; G.SHOWS.louis.nextAt = 999;
+G.updateShows(1000);
+assert(!G.showActive("louis", 1000), "shows v72 : pas de show quand on est sur un autre étage");
 
 G.reset(); G.initCuisine(); G.game.state = "cuisine";
 G.cuisine.line1.pos = 0.5; G.cuisine.line2.pos = 0;

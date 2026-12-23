@@ -67,7 +67,7 @@ async function verifyWorker(file, scope) {
   let pending;
   listeners.install({ waitUntil: (promise) => { pending = promise; } });
   await pending;
-  const current = await caches.open("manoir-noel-v71");
+  const current = await caches.open("manoir-noel-v72");
   assert.equal(current.store.size, 8, `${file}: installation des 8 ressources`);
 
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
@@ -85,13 +85,13 @@ async function verifyWorker(file, scope) {
   assert.equal(await (await pending).text(), "fresh", `${file}: navigation hors ligne`);
 
   const old = await caches.open("manoir-noel-v67");
-  const asset = { method: "GET", url: scope + "app.js?v=71", mode: "same-origin" };
+  const asset = { method: "GET", url: scope + "app.js?v=72", mode: "same-origin" };
   await old.put(asset, new Response("stale"));
   listeners.fetch({ request: asset, respondWith: (promise) => { pending = promise; } });
-  assert.equal(await (await pending).text(), "cached:./app.js?v=71",
+  assert.equal(await (await pending).text(), "cached:./app.js?v=72",
     `${file}: le cache courant est isolé des anciennes versions`);
 
-  // Régression v71 : une NOUVELLE URL (?v=999) ne doit PAS recevoir l'ancien
+  // Régression v72 : une NOUVELLE URL (?v=999) ne doit PAS recevoir l'ancien
   // app.js en cache. C'est le bug (ignoreSearch) qui servait le vieux code
   // puis rechargeait la page — le titre « tombait deux fois ».
   context.fetch = async () => new Response("fresh-new");
@@ -110,7 +110,7 @@ async function verifyWorker(file, scope) {
 
 async function main() {
   await verifyWorker("docs/sw.js", "https://example.test/Game-test/");
-  await verifyWorker("docs/v71/sw.js", "https://example.test/Game-test/v71/");
+  await verifyWorker("docs/v72/sw.js", "https://example.test/Game-test/v72/");
   console.log("OK: service workers — réseau, hors ligne et isolation des caches (2 scopes)");
 }
 

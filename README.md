@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v72/index.html
 ```
 
 Lien canonical :
@@ -316,10 +316,29 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v71/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v72/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v72 : jauge Worms animée + shows des suspects
+
+- **Worms — jauge de force en temps réel** : la jauge **oscille** (0 → 1 → 0)
+  tant qu'on maintient, avec bordure dorée pulsée et curseur mobile — on voit
+  le lancer **commencer**. Au relâchement, flash vert **« TIR ! »** avec la
+  force verrouillée — on voit le lancer **finir**. Au repos, la jauge est
+  estompée avec l'indication « maintenir pour charger ».
+- **Shows périodiques des suspects** (étage 1, chacun avec SON bruitage) :
+  - **Louis** dit **« Allohomora ! »** et lance un **sort lumineux** de sa
+    baguette (orbe, halo, rayons, étincelles) — arpège magique montant.
+  - **Martin** se **jette par terre toutes les 30 s** et **tire dans tous les
+    sens** (traînées + flashes qui tournent) — coups de feu « pan ».
+  - **Agathe** se met à **danser toutes les 30 s** (sauts, notes, étoiles) —
+    petit air de danse + notes.
+  - **Édouard** enfile un **masque d'escrime blanc à grillage** et fait de
+    l'**escrime tout seul** au fleuret (fentes, étincelles de touche) —
+    « poc » du masque, « shing » de lame, « ting » des touches.
+- Rendu visuel inspecté (moteur de dessin réel) pour les 4 shows et la jauge.
 
 ## v71 : voiture de la cour + correctif « titre qui tombe deux fois »
 
@@ -555,7 +574,7 @@ sur la structure nettoyée de la v62 :
   (16 px), avec le sol des pieces voisines qui continue visuellement de part
   et d'autre. Collisions strictement inchangees.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v72/index.html
 
 ## v49 : bruitages et effets sonores plus lisibles
 
@@ -567,7 +586,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/ind
   cadeau, fanfare, escalier, porte, neige, balai, bulles, mini-jeux (saut,
   boules, lasers, aliens...) — meme caractere, plus de presence.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v72/index.html
 
 ## v48 : jardin carre, enqueteur plus vif, bonus et sons d'action
 
@@ -586,7 +605,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/ind
 - Mini-carte ajustee (30 x 34) ; livraison dossier versionne `docs/v48/`,
   `v45/`/`v46/`/`v47/` redirigent vers `v48/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v72/index.html
 
 ## v47 : redirection avant-seulement (correctif « ca saute »)
 
@@ -601,7 +620,7 @@ page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
 coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
 dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v72/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -626,7 +645,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/ind
   puis `/docs/v55/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v72/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 
