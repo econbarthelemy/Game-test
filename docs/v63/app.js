@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v62";
+const VERSION = "v63";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -2605,7 +2605,7 @@ function drawFireAnim(g, t) {
   }
 }
 
-// bougies vacillantes sur les tables et près de la cheminée (v62)
+// bougies vacillantes sur les tables et près de la cheminée (v63)
 function drawCandles(g, t) {
   const spots = [];
   if (game.floor === 0) {
@@ -3033,6 +3033,22 @@ function reset() {
   game.room = null;
   game.roomFloor = 0;
   game.roomSwitch = 0;
+  game.zoom = 0;
+  game.showMap = false;
+  game.cam = null;
+  game.glow = 0;
+  game.introT = 0;
+  pressed.clear();
+  touchHeld.clear();
+  joy.on = false;
+  joyClear();
+  FX.length = 0;
+  pac.introT = 0; pac.winT = 0;
+  mem.cards = []; mem.sel = []; mem.moves = 0; mem.lock = 0; mem.introT = 0; mem.winT = 0;
+  snow = null;
+  cuisine.line1.pos = 0; cuisine.line2.pos = 0.15; cuisine.step = 0;
+  cuisine.score = 0; cuisine.misses = 0; cuisine.stars = []; cuisine.snowmen = [];
+  cuisine.introT = 0; cuisine.winT = 0;
   updateRoom();
 }
 
@@ -3147,7 +3163,7 @@ function playerTile() {
 // Marcher vers le NORD dans l'escalier = monter, vers le SUD = descendre.
 // Résout le « ping-pong » : depuis le palier du 1er, marcher vers le sud
 // descend bien au rez-de-chaussée au lieu de rebondir vers le 2e étage.
-// indices sonores : carillon discret près des zones clés (v62)
+// indices sonores : carillon discret près des zones clés (v63)
 const SOUND_ZONES = [
   { pos: [11, 25], floor: 0 },
   { pos: [10, 8], floor: 2 },
@@ -3252,22 +3268,6 @@ function interact() {
       return;
     }
   }
-  // mini-jeu Memory de Noël : salle de jeux (étage 2) — toute la pièce
-  if (game.floor === 2 && zoneNameAt(2, stx, sty) === "Salle de jeux") {
-    game.state = "memintro"; mem.introT = 0; game.banner = "Une partie de Memory de Noël ?"; return;
-  }
-  // mini-jeu Bataille de neige : cour ou jardin (RDC extérieur) — toute la zone
-  const zone = zoneNameAt(game.floor, stx, sty);
-  if (game.floor === 0 && (zone === "Cour" || zone === "Jardin")) {
-    game.state = "snowintro"; if (!snow) snow = { introT: 0 }; snow.introT = 0; game.banner = "Bataille de boules de neige !"; return;
-  }
-  // mini-jeu Cuisine de Noël : dans la cuisine, sauf près d'un spot de fouille
-  if (game.floor === 0 && zone === "Cuisine") {
-    const nearSpot = SEARCH_SPOTS.some((s) => s.floor === 0 && near(s.pos, 0));
-    if (!nearSpot) {
-      game.state = "cuisineintro"; cuisine.introT = 0; game.banner = "Préparez la bûche de Noël !"; return;
-    }
-  }
   for (const spot of SEARCH_SPOTS) {
     if (!near(spot.pos, spot.floor)) continue;
     const deja = game.searched.has(spot.key);
@@ -3285,9 +3285,18 @@ function interact() {
   if (!game.fishFound && game.floor === 2 &&
       Math.abs(game.player.x + 10 - TABLE.x) < 44 &&
       Math.abs(game.player.y + 10 - TABLE.y) < 44) {
-    // Moustache garde l'aquarium : mini-jeu pacman sous la table !
     startPacIntro();
     return;
+  }
+  const zone = zoneNameAt(game.floor, stx, sty);
+  if (game.floor === 2 && zone === "Salle de jeux") {
+    game.state = "memintro"; mem.introT = 0; game.banner = "Une partie de Memory de Noël ?"; return;
+  }
+  if (game.floor === 0 && (zone === "Cour" || zone === "Jardin")) {
+    game.state = "snowintro"; snow = { introT: 0 }; game.banner = "Bataille de boules de neige !"; return;
+  }
+  if (game.floor === 0 && zone === "Cuisine") {
+    game.state = "cuisineintro"; cuisine.introT = 0; game.banner = "Préparez la bûche de Noël !"; return;
   }
   fxPuff(sxp, syp, "180,180,190", 4);
   game.banner = "Rien à fouiller ici.";
@@ -3357,11 +3366,8 @@ function handleKey(code) {
     }
     if (game.state === "ark" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootArk();
     if (game.state === "inv" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootInv();
-    if (game.state === "snow" && ["Space", "KeyE", "Enter"].includes(code)) snowShoot();
+    if (game.state === "snow" && ["Space", "KeyE", "Enter"].includes(code)) snowChargeStart();
     if (game.state === "cuisine" && ["Space", "KeyE", "Enter"].includes(code)) cuisineHit();
-    if (game.state === "mem" && code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
-    if (game.state === "snow" && code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
-    if (game.state === "cuisine" && code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
     return;
   }
   if (game.state === "platwin") {
@@ -3394,11 +3400,6 @@ function handleKey(code) {
   }
   if (game.state === "cuisinewin") {
     if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
-    return;
-  }
-  if (game.state === "ark") {
-    if (code === "KeyR") reset();
-    else if (["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootArk();
     return;
   }
   if (game.state === "play") {
@@ -3436,7 +3437,10 @@ window.addEventListener("keydown", (e) => {
   if (!e.repeat) handleKey(e.code);
   pressed.add(e.code);
 });
-window.addEventListener("keyup", (e) => pressed.delete(e.code));
+window.addEventListener("keyup", (e) => {
+  pressed.delete(e.code);
+  if (game.state === "snow" && ["Space", "KeyE", "Enter"].includes(e.code)) snowChargeEnd();
+});
 window.addEventListener("blur", () => pressed.clear());
 // déblocage audio renforcé : iOS débloque parfois seulement sur touchend/pointerup
 window.addEventListener("touchend", () => initAudio(), { passive: true });
@@ -3446,9 +3450,15 @@ const btnPlay = document.getElementById("btnPlay");
 // Cacher les contrôles tactiles sur l'écran titre : seul JOUER est visible
 const touchCtl = document.getElementById("touch");
 if (touchCtl && game.state === "title") touchCtl.style.display = "none";
+const initialSoundBtn = document.querySelector('[data-key="Sound"]');
+if (initialSoundBtn) initialSoundBtn.textContent = game.muted ? "🔇" : "🔊";
+let lastPlayTap = 0;
 if (btnPlay) {
   const playTap = (e) => {
     e.preventDefault(); e.stopPropagation();
+    const now = Date.now();
+    if (now - lastPlayTap < 500) return;
+    lastPlayTap = now;
     initAudio();
     if (game.state === "title") { btnPlay.style.display = "none"; startIntro(); }
     else if (game.state === "intro") { btnPlay.style.display = "none"; endIntro(); }
@@ -3457,15 +3467,21 @@ if (btnPlay) {
   btnPlay.addEventListener("click", playTap);
   btnPlay.addEventListener("pointerdown", (e) => { e.preventDefault(); });
 }
-window.addEventListener("pointerup", () => initAudio(), { passive: true });
-window.addEventListener("visibilitychange", () => { if (!document.hidden) initAudio(); });
+window.addEventListener("pointerup", () => {
+  initAudio();
+  if (game.state === "snow") snowChargeEnd();
+}, { passive: true });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) initAudio(); });
 
 // boutons d'action : "click" (le plus fiable sur iOS), mouvement : maintenu
 const ACTION_KEYS = new Set(["KeyE", "KeyB", "KeyJ", "ZoomIn", "ZoomOut", "Sound"]);
 document.querySelectorAll("[data-key]").forEach((btn) => {
   const key = btn.dataset.key;
   if (ACTION_KEYS.has(key)) {
-    btn.addEventListener("click", (e) => { e.preventDefault(); initAudio(); handleKey(key); });
+    btn.addEventListener("click", (e) => {
+      e.preventDefault(); initAudio();
+      if (game.state === "snow" && key === "KeyE") snowShoot(); else handleKey(key);
+    });
     return;
   }
   const down = (e) => { e.preventDefault(); touchHeld.add(key); };
@@ -3477,28 +3493,29 @@ document.querySelectorAll("[data-key]").forEach((btn) => {
 });
 
 // joystick tactile : glissez sur l'image (haut/bas/gauche/droite, diagonales OK)
-const joy = { on: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0, k: 1 };
+const joy = { on: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0, kx: 1, ky: 1 };
 function joyClear() {
   touchHeld.delete("ArrowLeft"); touchHeld.delete("ArrowRight");
   touchHeld.delete("ArrowUp"); touchHeld.delete("ArrowDown");
 }
 function joyDir() {
   joyClear();
-  const TH = 16 * joy.k;
-  if (joy.dx < -TH) touchHeld.add("ArrowLeft");
-  if (joy.dx > TH) touchHeld.add("ArrowRight");
-  if (joy.dy < -TH) touchHeld.add("ArrowUp");
-  if (joy.dy > TH) touchHeld.add("ArrowDown");
+  const thx = 16 * joy.kx, thy = 16 * joy.ky;
+  if (joy.dx < -thx) touchHeld.add("ArrowLeft");
+  if (joy.dx > thx) touchHeld.add("ArrowRight");
+  if (joy.dy < -thy) touchHeld.add("ArrowUp");
+  if (joy.dy > thy) touchHeld.add("ArrowDown");
 }
 if (typeof canvas.addEventListener === "function") {
-  // iOS: pointerdown peut ne pas suffire, on ajoute click + touchend
+  let lastCanvasTap = 0;
   const tapStart = (e) => {
     initAudio();
+    lastCanvasTap = Date.now();
     const r = canvas.getBoundingClientRect();
-    const k = WIDTH / (r.width || 960);
+    const kx = WIDTH / (r.width || WIDTH), ky = HEIGHT / (r.height || HEIGHT);
     const cx = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
     const cy = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
-    const mx = (cx - r.left) * k, my = (cy - r.top) * k;
+    const mx = (cx - r.left) * kx, my = (cy - r.top) * ky;
     // bouton Exit dans n'importe quel mini-jeu
     if (exitButtonHit(mx, my) && game.state !== "play" && game.state !== "title" &&
         game.state !== "intro" && game.state !== "dialog" && game.state !== "journal" &&
@@ -3514,33 +3531,37 @@ if (typeof canvas.addEventListener === "function") {
     if (game.state === "arkwin") { finishArk(); return; }
     if (game.state === "invwin") { finishInv(); return; }
     if (game.state === "pacwin") { finishPac(); return; }
+    if (game.state === "memwin" || game.state === "snowwin" || game.state === "cuisinewin") {
+      game.state = "play"; setMusicFloor(game.floor); return;
+    }
     if (game.state === "mem") { memClick(mx, my); return; }
-    if (game.state === "snow") { snowShoot(); return; }
+    if (game.state === "snow") { snowChargeStart(); return; }
     if (game.state === "cuisine") { cuisineHit(); return; }
     if (game.state === "ark") { shootArk(); return; }
     if (game.state === "inv") { shootInv(); return; }
     if (game.state === "plat") { /* le saut se gère via touchHeld */ }
     if (joy.on) return;
     joy.on = true; joy.id = e.pointerId || 1;
-    joy.k = k; joy.ox = mx; joy.oy = my; joy.dx = 0; joy.dy = 0;
+    joy.kx = kx; joy.ky = ky; joy.ox = mx; joy.oy = my; joy.dx = 0; joy.dy = 0;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   };
   canvas.addEventListener("pointerdown", tapStart);
-  // filets de sécurité iOS : click et touchend
-  canvas.addEventListener("click", (e) => {
-    if (game.state === "title") { initAudio(); startIntro(); }
-    else if (game.state === "intro") { endIntro(); }
-  });
-  canvas.addEventListener("touchend", (e) => {
-    e.preventDefault();
-    if (game.state === "title") { initAudio(); startIntro(); }
-    else if (game.state === "intro") { endIntro(); }
-  }, { passive: false });
+  const fallbackTap = (e) => {
+    if (e) e.preventDefault();
+    const now = Date.now();
+    if (now - lastCanvasTap < 500) return;
+    lastCanvasTap = now;
+    initAudio();
+    if (game.state === "title") startIntro();
+    else if (game.state === "intro") endIntro();
+  };
+  canvas.addEventListener("click", fallbackTap);
+  canvas.addEventListener("touchend", fallbackTap, { passive: false });
   canvas.addEventListener("pointermove", (e) => {
     if (!joy.on || e.pointerId !== joy.id) return;
     const r = canvas.getBoundingClientRect();
-    joy.dx = (e.clientX - r.left) * joy.k - joy.ox;
-    joy.dy = (e.clientY - r.top) * joy.k - joy.oy;
+    joy.dx = (e.clientX - r.left) * joy.kx - joy.ox;
+    joy.dy = (e.clientY - r.top) * joy.ky - joy.oy;
     joyDir();
   });
   const joyEnd = (e) => {
@@ -3548,8 +3569,14 @@ if (typeof canvas.addEventListener === "function") {
     joy.on = false; joy.dx = 0; joy.dy = 0;
     joyClear();
   };
-  canvas.addEventListener("pointerup", joyEnd);
-  canvas.addEventListener("pointercancel", joyEnd);
+  canvas.addEventListener("pointerup", (e) => {
+    if (game.state === "snow") snowChargeEnd();
+    joyEnd(e);
+  });
+  canvas.addEventListener("pointercancel", (e) => {
+    if (snow) snow.charging = false;
+    joyEnd(e);
+  });
 }
 
 // ------------------------------------------------------------- audio (WebAudio, synthétisé)
@@ -5153,17 +5180,17 @@ function drawHud() {
 // recuperer les 6 poissons sans se faire attraper par le chat.
 // # mur · P depart · C depart du chat · F poisson a recuperer
 
-// ---- Niveau bonus « Memory de Noël » (v62) --------------------------------
+// ---- Niveau bonus « Memory de Noël » (v63) --------------------------------
 const MEM_CARDS = ["sapin", "cadeau", "bougie", "poisson", "etoile", "bonhomme"];
 const MEM_COLS = 4, MEM_ROWS = 3;
 const MEM_CARD_W = 110, MEM_CARD_H = 130;
 
-// ---- Niveau bonus « Bataille de boules de neige » (v62) --------------------
+// ---- Niveau bonus « Bataille de boules de neige » (v63) --------------------
 const SNOW_TARGETS = 8;
 const SNOW_TIME = 45.0;
 const SNOW_SPAWN = [[8, 2], [14, 2], [20, 3], [10, 3], [17, 1], [24, 2], [12, 4], [21, 4]];
 
-// ---- Niveau bonus « Cuisine de Noël » (v62) --------------------------------
+// ---- Niveau bonus « Cuisine de Noël » (v63) --------------------------------
 // CUISINE_STEPS déclaré plus bas
 
 const PACM = [
@@ -5504,7 +5531,7 @@ function drawWin(t) {
     pacDrawFish(g, 0, 0, t, k, 0);
     g.restore();
   }
-  // bulles qui remontent + neige sur l'écran de victoire (v62)
+  // bulles qui remontent + neige sur l'écran de victoire (v63)
   for (let b = 0; b < 8; b++) {
     const bp = (t / 1200 + b * 0.37) % 1;
     const bx = WIDTH / 2 + Math.sin(b * 2.3) * 90;
@@ -5773,18 +5800,18 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-/* SW désactivé v62 : aucun cache, chargement toujours frais */
-/* SW désactivé v62 : aucun cache, chargement toujours frais */
-/* SW désactivé v62 : aucun cache, chargement toujours frais */
-/* SW désactivé v62 : aucun cache, chargement toujours frais */
-/* SW désactivé v62 : aucun cache, chargement toujours frais */
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
 
 // Mise a jour quasi instantanee : version.json (petit fichier, anti-cache
 // unique qui contourne aussi le CDN) est verifie au demarrage et a chaque
 // retour sur l'app. Si une version plus recente existe, on affiche une
 // banniere puis on recharge tout seul — sans attendre l'utilisateur.
 
-// ============================================================ mini-jeux v62
+// ============================================================ mini-jeux v61
 // ---- Memory de Noël ----
 const mem = { cards: [], sel: [], moves: 0, t: 0, lock: 0, introT: 0, winT: 0 };
 function initMem() {
@@ -5837,11 +5864,23 @@ function updateMem(dt) {
     game.state = "memwin"; mem.winT = 0; sfxFanfare();
   }
 }
+function drawMiniGameIntro(title, instruction) {
+  const g = ctx;
+  g.fillStyle = "#121828"; g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.textAlign = "center";
+  g.fillStyle = "#fad250"; g.font = "bold 42px Georgia, serif";
+  g.fillText(title, WIDTH / 2, MG_BOTTOM / 2 - 40);
+  g.fillStyle = "#f0e8d8"; g.font = "26px sans-serif";
+  g.fillText(instruction, WIDTH / 2, MG_BOTTOM / 2 + 10);
+  g.fillStyle = "#9696aa"; g.font = "20px sans-serif";
+  g.fillText("La partie commence dans un instant…", WIDTH / 2, MG_BOTTOM / 2 + 58);
+  drawExitButton();
+}
 function drawMemIcon(g, typ, cx, cy, s) {
   const sc = 28 * (s || 1);
   g.save(); g.translate(cx, cy);
   if (typ === "sapin") {
-    g.fillStyle = "#22783 2".replace(" ", ""); g.fillStyle = "#227832";
+    g.fillStyle = "#227832";
     g.beginPath(); g.moveTo(0, -sc); g.lineTo(-sc / 2, 0); g.lineTo(sc / 2, 0); g.fill();
     g.beginPath(); g.moveTo(0, -sc / 2); g.lineTo(-sc * 0.7, sc / 2); g.lineTo(sc * 0.7, sc / 2); g.fill();
     g.fillStyle = "#5a3c1e"; g.fillRect(-4, sc / 2, 8, 6);
@@ -5871,6 +5910,7 @@ function drawMemIcon(g, typ, cx, cy, s) {
 }
 function drawMem(t) {
   const g = ctx;
+  if (game.state === "memintro") { drawMiniGameIntro("Memory de Noël", "Retrouve les 6 paires de cartes"); return; }
   g.fillStyle = "#121828"; g.fillRect(0, 0, WIDTH, HEIGHT);
   g.fillStyle = "#fad250"; g.font = "28px serif"; g.textAlign = "center";
   g.fillText("Memory de Noël — retrouvez les 6 paires !", WIDTH / 2, 40);
@@ -5884,7 +5924,7 @@ function drawMem(t) {
       drawMemIcon(g, c.type, r.x + r.w / 2, r.y + r.h / 2, c.done ? 1 : 0.85);
     } else {
       g.fillStyle = "#3c508c"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
-      g.strokeStyle = "#648c c8".replace(" ", ""); g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
+      g.strokeStyle = "#648cc8"; g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
       g.fillStyle = "#c8dcff"; g.font = "36px serif";
       g.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 12);
     }
@@ -5950,7 +5990,7 @@ function initSnow() {
     foe: { x: 820, y: 0, hp: SNOW_HP, face: -1, dir: 0 },
     balls: [], particles: [],
     aim: -Math.PI / 3, power: 0.3, charging: false, chargeStart: 0,
-    turn: "me", t: 0, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "",
+    turn: "me", t: 0, shotActive: false, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "",
     introT: 0, winT: 0,
   };
   snow.me.y = terrainYAt(hm, snow.me.x);
@@ -5958,63 +5998,61 @@ function initSnow() {
   setMusic("inv");
 }
 function updateSnow(dt, keys) {
-  if (!snow || snow.over) return;
+  if (!snow || snow.over || game.state !== "snow") return;
   snow.t += dt;
-  snow.wind = Math.sin(snow.t / 3) * 40 + Math.sin(snow.t / 7) * 20; // vent variable
+  snow.wind = Math.sin(snow.t / 3) * 40 + Math.sin(snow.t / 7) * 20;
   if (snow.shake > 0) snow.shake -= dt * 3;
   if (snow.hitFlash > 0) snow.hitFlash -= dt;
+  const held = (code) => keys && typeof keys.has === "function" ? keys.has(code) : !!(keys && keys[code]);
   const p = snow.turn === "me" ? snow.me : snow.foe;
-
-  // direction gauche/droite (change le côté vers lequel on tire)
   if (snow.turn === "me") {
-    if (keys["ArrowLeft"] || keys["KeyQ"] || touchHeld.has("ArrowLeft")) { p.face = -1; snow.aim = Math.min(-0.15, Math.abs(snow.aim) * -1); }
-    if (keys["ArrowRight"] || keys["KeyD"] || touchHeld.has("ArrowRight")) { p.face = 1; snow.aim = -Math.abs(snow.aim); }
-    // haut/bas = angle
-    if (keys["ArrowUp"] || keys["KeyW"] || touchHeld.has("ArrowUp")) snow.aim = Math.max(-Math.PI + 0.15, snow.aim - 1.6 * dt);
-    if (keys["ArrowDown"] || keys["KeyS"] || touchHeld.has("ArrowDown")) snow.aim = Math.min(-0.15, snow.aim + 1.6 * dt);
+    if (held("ArrowLeft") || held("KeyQ") || touchHeld.has("ArrowLeft")) { p.face = -1; snow.aim = -Math.abs(snow.aim); }
+    if (held("ArrowRight") || held("KeyD") || touchHeld.has("ArrowRight")) { p.face = 1; snow.aim = -Math.abs(snow.aim); }
+    if (held("ArrowUp") || held("KeyW") || touchHeld.has("ArrowUp")) snow.aim = Math.max(-Math.PI + 0.15, snow.aim - 1.6 * dt);
+    if (held("ArrowDown") || held("KeyS") || touchHeld.has("ArrowDown")) snow.aim = Math.min(-0.15, snow.aim + 1.6 * dt);
   }
-  // les persos suivent le sol (tombent si le décor est cassé)
+  if (snow.charging) snow.power = Math.min(1, 0.15 + (snow.t - snow.chargeStart) * 1.25);
   for (const pp of [snow.me, snow.foe]) {
     const gy = terrainYAt(snow.hm, pp.x);
     if (pp.y < gy - 1) pp.y = Math.min(pp.y + 500 * dt, gy);
     else pp.y = gy;
   }
-  // IA
-  if (snow.turn === "foe" && snow.t > 1.5) {
-    if (!snow._foeThinking) { snow._foeThinking = true; snow._foeAim = Math.atan2(-(snow.me.y - snow.foe.y), Math.abs(snow.me.x - snow.foe.x)); snow._foePower = Math.min(1, Math.hypot(snow.me.x-snow.foe.x, snow.me.y-snow.foe.y)/600); }
-    if (snow.t > 3.0) { snow.turn = "me"; snow._foeThinking = false; snowShoot(); }
+  if (snow.turn === "foe" && !snow.shotActive) {
+    if (!snow._foeThinking) { snow._foeThinking = true; snow._foeAt = snow.t; }
+    if (snow.t - snow._foeAt >= 1.2) snowFoeShoot();
   }
-  // boules
   for (let i = snow.balls.length - 1; i >= 0; i--) {
     const b = snow.balls[i];
     b.vy += 400 * dt;
-    b.vx += snow.wind * dt * 0.3; // le vent dévie la boule
+    b.vx += snow.wind * dt * 0.3;
     b.x += b.vx * dt; b.y += b.vy * dt;
-    // touche un perso ?
-    for (const pp of [snow.me, snow.foe]) {
-      if (Math.abs(b.x - pp.x) < 28 && Math.abs(b.y - (pp.y - 35)) < 45) {
-        pp.hp--; snow.hitFlash = 0.5; snow.shake = 1;
-        burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#ff6060");
-        sfxBoom();
-        if (pp.hp <= 0) { snow.over = true; snow.winner = pp === snow.me ? "L'ADVERSAIRE GAGNE !" : "TU AS GAGNÉ ! 🎉"; pp === snow.foe ? sfxFanfare() : sfxHurt(); game.state = "snowwin"; snow.winT = 0; }
-        snow.balls.splice(i, 1);
-        if (!snow.over) snow.turn = snow.turn === "me" ? "foe" : "me";
-        i = -1; break;
-      }
+    const target = b.owner === "me" ? snow.foe : snow.me;
+    if (Math.abs(b.x - target.x) < 28 && Math.abs(b.y - (target.y - 35)) < 45) {
+      target.hp--; snow.hitFlash = 0.5; snow.shake = 1;
+      burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#ff6060");
+      sfxBoom();
+      snow.balls.splice(i, 1);
+      if (target.hp <= 0) {
+        snow.over = true; snow.charging = false;
+        snow.winner = target === snow.me ? "L'ADVERSAIRE GAGNE !" : "TU AS GAGNÉ ! 🎉";
+        if (target === snow.foe) sfxFanfare(); else sfxHurt();
+        game.state = "snowwin"; snow.winT = 0;
+      } else finishSnowTurn();
+      continue;
     }
-    if (i < 0) continue;
-    // touche le sol ? -> cratère
     const gy = terrainYAt(snow.hm, b.x);
     if (b.y >= gy) {
       digCrater(snow.hm, b.x, b.y, 50);
       burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#c8d8e8"); burst(b.x, b.y, "#8a6a4a");
       snow.shake = 0.7; sfxBoom();
       snow.balls.splice(i, 1);
-      if (!snow.over) snow.turn = snow.turn === "me" ? "foe" : "me";
+      finishSnowTurn();
       continue;
     }
-    // la boule traverse tout l'écran (pas de limite horizontale qui la tue)
-    if (b.y > MG_BOTTOM + 200) snow.balls.splice(i, 1);
+    if (b.y > MG_BOTTOM + 200 || b.x < -200 || b.x > WIDTH + 200) {
+      snow.balls.splice(i, 1);
+      finishSnowTurn();
+    }
   }
   for (let i = snow.particles.length - 1; i >= 0; i--) {
     const pp = snow.particles[i];
@@ -6028,24 +6066,49 @@ function burst(x, y, color) {
     snow.particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 120, life: 0.4 + Math.random()*0.6, r: 2 + Math.random()*6, color });
   }
 }
-// tir chargé : plus on reste appuyé, plus c'est puissant
-function snowChargeStart() { if (snow && !snow.over && snow.turn === "me") { snow.charging = true; snow.power = 0.15; } }
+function snowFire(p, aim, power) {
+  const sp = 250 + power * 650;
+  snow.balls.push({
+    x: p.x + p.face * 30, y: p.y - 40,
+    vx: p.face * Math.cos(Math.abs(aim)) * sp,
+    vy: -Math.abs(Math.sin(aim)) * sp - 100,
+    r: 15, owner: p === snow.me ? "me" : "foe",
+  });
+  snow.power = power;
+  snow.shotActive = true;
+  sfxSnow();
+}
+function finishSnowTurn() {
+  if (!snow || snow.over) return;
+  snow.shotActive = false;
+  snow.charging = false;
+  snow.turn = snow.turn === "me" ? "foe" : "me";
+  snow._foeThinking = false;
+}
+function snowChargeStart() {
+  if (snow && game.state === "snow" && !snow.over && snow.turn === "me" && !snow.shotActive) {
+    snow.charging = true; snow.power = 0.15; snow.chargeStart = snow.t;
+  }
+}
 function snowChargeEnd() {
   if (!snow || !snow.charging) return;
   snow.charging = false;
-  const p = snow.me;
-  const sp = 250 + snow.power * 650;
-  snow.balls.push({
-    x: p.x + p.face * 30, y: p.y - 40,
-    vx: Math.cos(-Math.abs(snow.aim)) * sp * p.face, vy: Math.sin(snow.aim) * sp - Math.abs(Math.sin(snow.aim)) * sp * 0,
-    r: 15,
-  });
-  // vy négatif = vers le haut
-  snow.balls[snow.balls.length-1].vy = -Math.abs(Math.sin(snow.aim)) * sp - 100;
-  snow.balls[snow.balls.length-1].vx = p.face * Math.cos(Math.abs(snow.aim)) * sp;
-  sfxSnow();
+  snowFire(snow.me, snow.aim, snow.power);
 }
-function snowShoot() { if (snow && snow.turn === "me") { snow.power = 0.5; snowChargeEnd(); } }
+function snowShoot() {
+  if (snow && game.state === "snow" && !snow.over && snow.turn === "me" && !snow.shotActive) {
+    snowFire(snow.me, snow.aim, 0.5);
+  }
+}
+function snowFoeShoot() {
+  if (!snow || snow.over || snow.turn !== "foe" || snow.shotActive) return;
+  const p = snow.foe;
+  const dx = Math.abs(snow.me.x - p.x), dy = p.y - snow.me.y;
+  p.face = snow.me.x < p.x ? -1 : 1;
+  const aim = -Math.max(0.35, Math.min(1.25, Math.atan2(dy + 120, Math.max(1, dx))));
+  const power = Math.min(1, Math.max(0.35, Math.hypot(dx, dy) / 700));
+  snowFire(p, aim, power);
+}
 function drawTerrain(g, hm, t) {
   const ground = SNOW_GROUND();
   // roche sombre sous la neige
@@ -6134,7 +6197,10 @@ function drawFighter(g, p, color, isAiming) {
   }
 }
 function drawSnowGame(t) {
-  if (!snow) return;
+  if (game.state === "snowintro" || !snow || !snow.me) {
+    drawMiniGameIntro("Bataille de boules de neige", "Vise, charge ton tir et fais tomber ton adversaire");
+    return;
+  }
   const g = ctx;
   const viewH = MG_BOTTOM;
   const shkX = snow.shake > 0 ? Math.sin(t * 60) * 9 * snow.shake : 0;
@@ -6257,21 +6323,29 @@ function initCuisine() {
   cuisine.perfectT = 0; cuisine.stars = []; cuisine.snowmen = [];
   setMusic("plat");
 }
+function cuisineMiss(line) {
+  line.pos = 0;
+  cuisine.step++;
+  cuisine.misses++;
+  cuisine.lastResult = "RATÉ !";
+  cuisine.resultT = 1.2;
+  sfxHurt();
+  if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); }
+}
 function updateCuisine(dt) {
+  if (game.state !== "cuisine" || cuisine.step >= CUISINE_STEPS) return;
   cuisine.t += dt;
-  cuisine.speed = 0.25 + cuisine.step * 0.04; // accélère
+  cuisine.speed = 0.25 + cuisine.step * 0.04;
   cuisine.line1.pos += cuisine.speed * dt;
   cuisine.line2.pos += cuisine.speed * dt * 0.9;
   if (cuisine.flash > 0) cuisine.flash -= dt;
   if (cuisine.resultT > 0) cuisine.resultT -= dt;
   if (cuisine.perfectT > 0) cuisine.perfectT -= dt;
-  if (cuisine.line1.pos >= 1) { cuisine.line1.pos = 0; cuisine.step++; cuisine.misses++; cuisine.lastResult = "RATÉ !"; cuisine.resultT = 1.2; sfxHurt();
-    if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); } }
-  if (cuisine.line2.pos >= 1) { cuisine.line2.pos = 0; cuisine.step++; cuisine.misses++; cuisine.lastResult = "RATÉ !"; cuisine.resultT = 1.2; sfxHurt();
-    if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); } }
+  if (cuisine.line1.pos >= 1) cuisineMiss(cuisine.line1);
+  if (game.state === "cuisine" && cuisine.line2.pos >= 1) cuisineMiss(cuisine.line2);
 }
 function cuisineHit() {
-  if (cuisine.step >= CUISINE_STEPS) return;
+  if (game.state !== "cuisine" || cuisine.step >= CUISINE_STEPS) return;
   // ligne du haut (étoiles) : zone 45%-55%
   const p1 = cuisine.line1.pos, p2 = cuisine.line2.pos;
   let hit = false, perfect = false;
@@ -6288,7 +6362,7 @@ function cuisineHit() {
     }
     if (p1 >= 0.45 && p1 <= 0.55) cuisine.line1.pos = -0.1; else cuisine.line2.pos = -0.1;
   } else {
-    cuisine.lastResult = "Trop tôt / tard !"; sfxHurt();
+    cuisine.lastResult = "Trop tôt / tard !"; cuisine.misses++; sfxHurt();
   }
   cuisine.resultT = 0.9;
   cuisine.step++;
@@ -6317,6 +6391,7 @@ function drawSnowmanShape(g, cx, cy, s, color) {
 
 function drawCuisine(t) {
   const g = ctx;
+  if (game.state === "cuisineintro") { drawMiniGameIntro("Cuisine de Noël", "Touche quand une pâte passe sous l'emporte-pièce"); return; }
   const viewH = MG_BOTTOM;
   // fond carrelé
   g.fillStyle = "#e8dcc8"; g.fillRect(0, 0, WIDTH, viewH);
@@ -6443,9 +6518,10 @@ function checkUpdate(force) {
       .catch(() => fetch("version.json?cb=" + cb, { cache: "no-store" }))
       .then((r) => (r && r.ok ? r.json() : null))
       .then((data) => {
-        if (!data || !data.v) return;
-        if (data.v === VERSION) {
-          try { sessionStorage.removeItem("maj-n"); } catch (e) {}
+        const latest = parseInt(String(data && data.v || "").replace(/^v/, ""), 10);
+        const current = parseInt(VERSION.replace(/^v/, ""), 10);
+        if (!Number.isFinite(latest) || latest <= current) {
+          if (latest === current) { try { sessionStorage.removeItem("maj-n"); } catch (e) {} }
           return;
         }
         // garde-fous anti-boucle a duree limitee : 1 essai par minute,

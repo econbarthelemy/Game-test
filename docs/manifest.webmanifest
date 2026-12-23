@@ -1,7 +1,7 @@
 {
   "name": "Le Mystère de la Nuit de Noël — 3, rue Coli",
   "short_name": "Mystère Noël",
-  "description": "Jeu d'enquête 2D : où sont passés les six petits poissons ? Maison de 3 étages décorée pour Noël, cour et jardin, 6 personnes à interroger, escalier automatique.",
+  "description": "Jeu d'enquête 2D : retrouve les six poissons disparus dans une maison de trois étages décorée pour Noël.",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",

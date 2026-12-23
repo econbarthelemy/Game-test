@@ -10,57 +10,31 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-180.png" />
   <title>Le Mystère de la Nuit de Noël — 3, rue Coli</title>
-  <link rel="stylesheet" href="style.css?v=62" />
-  <script>
-    // Redirection avant uniquement : si version.json annonce une version plus
-    // recente, on y va (jamais en arriere). Garde anti-boucle : 2 max / 30 s.
-    (function () {
-      var MY = 62;
-      try {
-        var K = "mj_fwd", n = 0;
-        try {
-          var rec = JSON.parse(sessionStorage.getItem(K) || "0");
-          if (rec && Date.now() - rec.t < 30000) n = rec.n || 0;
-        } catch (e) {}
-        if (n >= 2) return;
-        fetch("https://raw.githubusercontent.com/econbarthelemy/Game-test/main/docs/version.json?cb=" + Date.now(), { cache: "no-store" })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (d) {
-            var v = parseInt(String(d && d.v || "").replace(/^v/, ""), 10);
-            if (!isNaN(v) && v > MY) {
-              try { sessionStorage.setItem(K, JSON.stringify({ t: Date.now(), n: n + 1 })); } catch (e) {}
-              var up = /\/v\d+\/(index\.html)?$/.test(location.pathname) ? "../" : "";
-              location.replace(up + "v" + v + "/index.html");
-            }
-          })
-          .catch(function () {});
-      } catch (e) {}
-    })();
-  </script>
+  <link rel="stylesheet" href="style.css?v=63" />
 </head>
 <body>
   <div id="app">
-    <canvas id="game" width="960" height="704"></canvas>
-    <button id="btnPlay" style="position:absolute;left:50%;bottom:8%;transform:translateX(-50%);z-index:100;font-size:30px;font-weight:bold;padding:14px 44px;background:rgba(46,90,52,0.85);color:#fff;border:4px solid #fad250;border-radius:14px;cursor:pointer;display:block;box-shadow:0 0 24px rgba(250,210,80,0.5);">▶ JOUER</button>
-    <div id="touch">
+    <canvas id="game" width="960" height="1152" aria-label="Le Mystère de la Nuit de Noël"></canvas>
+    <button id="btnPlay" type="button">▶ JOUER</button>
+    <div id="touch" style="display:none">
       <div id="rightctl">
-        <button class="act sq yellow" data-key="KeyJ" title="Journal (J)">&#128278;</button>
-        <button class="act sq sound" data-key="Sound" title="Son">&#128266;</button>
-        <button class="act sq zoom" data-key="ZoomIn" title="Zoom avant (+)">&#65291;</button>
-        <button class="act sq zoom" data-key="ZoomOut" title="Zoom arrière (−)">&#65293;</button>
+        <button type="button" class="act sq yellow" data-key="KeyJ" title="Journal (J)">&#128278;</button>
+        <button type="button" class="act sq sound" data-key="Sound" title="Son">&#128266;</button>
+        <button type="button" class="act sq zoom" data-key="ZoomIn" title="Zoom avant (+)">&#65291;</button>
+        <button type="button" class="act sq zoom" data-key="ZoomOut" title="Zoom arrière (−)">&#65293;</button>
       </div>
       <div id="leftctl">
         <div id="dpad">
-          <button class="pad green" data-key="KeyE" style="grid-area:e" title="Fouiller (E)">?</button>
-          <button class="pad" data-key="ArrowUp" style="grid-area:u">&#9650;</button>
-          <button class="pad broom" data-key="KeyB" style="grid-area:b" title="Balai (B)">&#129529;</button>
-          <button class="pad" data-key="ArrowLeft" style="grid-area:l">&#9664;</button>
-          <button class="pad" data-key="ArrowDown" style="grid-area:d">&#9660;</button>
-          <button class="pad" data-key="ArrowRight" style="grid-area:r">&#9654;</button>
+          <button type="button" class="pad green" data-key="KeyE" style="grid-area:e" title="Fouiller (E)">?</button>
+          <button type="button" class="pad" data-key="ArrowUp" style="grid-area:u">&#9650;</button>
+          <button type="button" class="pad broom" data-key="KeyB" style="grid-area:b" title="Balai (B)">&#129529;</button>
+          <button type="button" class="pad" data-key="ArrowLeft" style="grid-area:l">&#9664;</button>
+          <button type="button" class="pad" data-key="ArrowDown" style="grid-area:d">&#9660;</button>
+          <button type="button" class="pad" data-key="ArrowRight" style="grid-area:r">&#9654;</button>
         </div>
       </div>
     </div>
   </div>
-  <script src="app.js?v=62"></script>
+  <script src="app.js?v=63"></script>
 </body>
 </html>
