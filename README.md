@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v74/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v75/index.html
 ```
 
 Lien canonical :
@@ -316,10 +316,22 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v74/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v75/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v75 : Memory beaucoup plus lisible sur téléphone
+
+- Les cartes passent de **110 × 130 à 240 × 170 pixels** et la grille utilise
+  désormais **3 colonnes × 4 rangées** au lieu de 4 × 3.
+- Les six sujets sont dessinés **3 fois plus grands**, avec leurs détails :
+  poisson avec œil, sapin avec étoile, bougie avec contour, bonhomme de neige
+  avec visage et boutons.
+- Un fond bleuté derrière chaque dessin et des contours améliorent le contraste,
+  notamment pour la bougie et le bonhomme de neige blancs.
+- Les « ? » au dos des cartes sont également agrandis. Le rendu a été vérifié
+  dans Chromium sur ordinateur et sur un écran de téléphone de 390 × 844 pixels.
 
 ## v74 : Memory, nage et plateforme améliorés + quatre seconds niveaux
 
@@ -874,7 +886,7 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 227 assertions (dont levels 2, super-bulles, checkpoints et parcours complet)
+node test_web.js           # 231 assertions (dont lisibilité Memory, niveaux 2 et parcours complet)
 node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py

@@ -53,7 +53,7 @@ let src = fs.readFileSync("docs/app.js", "utf8");
 src += `
 globalThis.__G = {
   game, handleKey, pressed, movePlayer, moveAxes, checkStairs, reset,
-  SUSPECTS, CLUES, TABLE, SOLUTION, STAIR_UP, STAIR_DOWN, HEIGHT, MG_BOTTOM,
+  SUSPECTS, CLUES, TABLE, SOLUTION, STAIR_UP, STAIR_DOWN, WIDTH, HEIGHT, MG_BOTTOM,
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
   CRITTERS, ZOOMS, PLAT, PLAT2, plat, initPlat, updatePlat, finishPlat, continuePlat, startPlatIntro, platConfig,
   ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk, continueArk,
@@ -62,6 +62,7 @@ globalThis.__G = {
   SEARCH_SPOTS, PACM, PAC_X0, PAC_Y0, PAC_CELL, PAC_SP, PAC_CAT_SP, PAC_POWER_SPOTS, pac, pacCenter,
   startPacIntro, initPac, updatePac, finishPac,
   VERSION, draw, mem, initMem, memClick, updateMem, memCardRect, memRating,
+  MEM_COLS, MEM_ROWS, MEM_CARD_W, MEM_CARD_H, MEM_GAP, MEM_ICON_SCALE,
   initSnow, updateSnow, snowChargeStart, snowChargeEnd, snowShoot, digCrater, terrainYAt, continueSnow, makeTerrain, snowPlayerWon,
   CAR, driveCar, nearCar, enterCar, exitCar, COUR_PX,
   SHOWS, updateShows, showActive, resetShows,
@@ -540,7 +541,7 @@ assert(G.PAC_CELL > 18 && G.PAC_X0 >= 0 && G.PAC_Y0 >= 96,
 assert(G.PAC_Y0 + G.PACM.length * G.PAC_CELL <= G.HEIGHT,
        "v53 : le plateau tient dans l'écran");
 
-assert(G.VERSION === "v74", "version canonical v74");
+assert(G.VERSION === "v75", "version canonical v75");
 for (const state of ["memintro", "snowintro", "cuisineintro"]) {
   G.reset();
   G.game.state = state;
@@ -565,6 +566,15 @@ assert(G.game.state === "dialog" && G.game.journal.some(l => l.includes("coffre"
 G.reset(); G.initMem(); G.game.state = "mem";
 assert(G.mem.cards.length === 12 && G.mem.cards.every(c => !c.done && !c.face),
        "Memory : 12 cartes réinitialisées");
+assert(G.MEM_COLS === 3 && G.MEM_ROWS === 4 && G.MEM_CARD_W === 240 && G.MEM_CARD_H === 170 && G.MEM_ICON_SCALE === 3,
+       "Memory v75 : grille 3×4, cartes 240×170 et dessins triplés");
+const memRects = Array.from({ length: 12 }, (_, i) => G.memCardRect(i));
+assert(new Set(memRects.map(r => r.x)).size === 3 && new Set(memRects.map(r => r.y)).size === 4,
+       "Memory v75 : 3 colonnes et 4 rangées effectivement positionnées");
+assert(memRects.every(r => r.x >= 0 && r.x + r.w <= G.WIDTH && r.y >= 100 && r.y + r.h <= G.MG_BOTTOM),
+       "Memory v75 : toutes les grandes cartes restent dans la zone jouable");
+assert(G.MEM_CARD_W * G.MEM_CARD_H >= 2.5 * 110 * 130,
+       "Memory v75 : la surface des cartes est presque triplée");
 assert(G.mem.preview === 3 && G.mem.elapsed === 0, "Memory v74 : aperçu de 3 secondes avant le chrono");
 const mr = G.memCardRect(0);
 G.memClick(mr.x + mr.w / 2, mr.y + mr.h / 2);
