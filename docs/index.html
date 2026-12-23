@@ -10,20 +10,19 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-180.png" />
   <title>Le Mystère de la Nuit de Noël — 3, rue Coli</title>
-  <link rel="stylesheet" href="style.css?v=61" />
+  <link rel="stylesheet" href="style.css?v=62" />
   <script>
-    // Bootstrap anti-blocage : redirige UNIQUEMENT vers une version plus
-    // recente (jamais vers l'arriere, pour eviter les allers-retours quand
-    // version.json est servi en copie perimee), avec garde anti-boucle.
+    // Redirection avant uniquement : si version.json annonce une version plus
+    // recente, on y va (jamais en arriere). Garde anti-boucle : 2 max / 30 s.
     (function () {
-      var MY = 61;
+      var MY = 62;
       try {
         var K = "mj_fwd", n = 0;
         try {
           var rec = JSON.parse(sessionStorage.getItem(K) || "0");
           if (rec && Date.now() - rec.t < 30000) n = rec.n || 0;
         } catch (e) {}
-        if (n >= 2) return; // trop de rebonds recents : on reste sur cette page
+        if (n >= 2) return;
         fetch("https://raw.githubusercontent.com/econbarthelemy/Game-test/main/docs/version.json?cb=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
@@ -42,6 +41,7 @@
 <body>
   <div id="app">
     <canvas id="game" width="960" height="704"></canvas>
+    <button id="btnPlay" style="position:absolute;left:50%;bottom:8%;transform:translateX(-50%);z-index:100;font-size:30px;font-weight:bold;padding:14px 44px;background:rgba(46,90,52,0.85);color:#fff;border:4px solid #fad250;border-radius:14px;cursor:pointer;display:block;box-shadow:0 0 24px rgba(250,210,80,0.5);">▶ JOUER</button>
     <div id="touch">
       <div id="rightctl">
         <button class="act sq yellow" data-key="KeyJ" title="Journal (J)">&#128278;</button>
@@ -61,6 +61,6 @@
       </div>
     </div>
   </div>
-  <script src="app.js?v=61"></script>
+  <script src="app.js?v=62"></script>
 </body>
 </html>

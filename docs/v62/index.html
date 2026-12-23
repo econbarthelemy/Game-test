@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <!-- anti-cache --><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Mystère Noël" />
@@ -10,20 +10,19 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="../icon-180.png" />
   <title>Le Mystère de la Nuit de Noël — 3, rue Coli</title>
-  <link rel="stylesheet" href="style.css?v=61" />
+  <link rel="stylesheet" href="style.css?v=62" />
   <script>
-    // Bootstrap anti-blocage : redirige UNIQUEMENT vers une version plus
-    // recente (jamais vers l'arriere, pour eviter les allers-retours quand
-    // version.json est servi en copie perimee), avec garde anti-boucle.
+    // Redirection avant uniquement : si version.json annonce une version plus
+    // recente, on y va (jamais en arriere). Garde anti-boucle : 2 max / 30 s.
     (function () {
-      var MY = 61;
+      var MY = 62;
       try {
         var K = "mj_fwd", n = 0;
         try {
           var rec = JSON.parse(sessionStorage.getItem(K) || "0");
           if (rec && Date.now() - rec.t < 30000) n = rec.n || 0;
         } catch (e) {}
-        if (n >= 2) return; // trop de rebonds recents : on reste sur cette page
+        if (n >= 2) return;
         fetch("https://raw.githubusercontent.com/econbarthelemy/Game-test/main/docs/version.json?cb=" + Date.now(), { cache: "no-store" })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
@@ -62,7 +61,6 @@
       </div>
     </div>
   </div>
-  <script src="app4.js?v=61"></script>
-<script>try{if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});}).catch(function(){});}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});}).catch(function(){});}try{localStorage.clear();}catch(e){}try{sessionStorage.clear();}catch(e){}}catch(e){}</script>
+  <script src="app.js?v=62"></script>
 </body>
 </html>

@@ -78,32 +78,32 @@ const OUTSIDE = { "Jardin": 1, "Cour": 1, "Terrasse": 1 };
 // ------------------------------------------------------------- personnages
 const SUSPECTS = {
   pauline: {
-    name: "Pauline (40 ans)", floor: 0, pos: [14, 13],
+    name: "Pauline", floor: 0, pos: [14, 13],
     look: { body: "#8a3a5a", hair: "#5a3a1e", skin: "#e8b98a" },
     testimony: "Pauline : « Je jouais du piano, juste à côté de la cuisine, quand Louis est passé en coup de vent avec le grand seau... Il disait qu'il allait \"sauver une créature\". »",
   },
   jean: {
-    name: "Jean (40 ans)", floor: 0, pos: [10, 14],
+    name: "Jean", floor: 0, pos: [10, 14],
     look: { body: "#2e4a72", hair: "#5a3a1e", skin: "#d8a878" },
     testimony: "Jean : « Je réchauffais mes pieds devant la cheminée. Par la fenêtre, j'ai vu des petites traces de pas dans la neige... elles allaient vers l'étang gelé du jardin. »",
   },
   martin: {
-    name: "Martin (18 ans)", floor: 1, pos: [10, 13], patrol: true,
+    name: "Martin", floor: 1, pos: [10, 13], patrol: true,
     look: { body: "#6a7a4a", hair: "#2a2018", skin: "#dfa878", hat: "#55642f", gun: true },
     testimony: "Martin : « De faction devant ma chambre, j'ai entendu un bruit de seau et des gouttes sur les marches. Un militaire ne se trompe pas : il y a eu un passage ! »",
   },
   agathe: {
-    name: "Agathe (15 ans)", floor: 1, pos: [17, 13], sing: true, dance: true,
+    name: "Agathe", floor: 1, pos: [17, 13], sing: true, dance: true,
     look: { body: "#c22a6a", hair: "#e8c96a", skin: "#e8b98a" },
     testimony: "Agathe : « La la la~ Je chantais des cantiques dans ma chambre ! Entre deux couplets, j'ai entendu un glou-glou et une petite voix : \"ils auront plus chaud là-haut\"... »",
   },
   edouard: {
-    name: "Édouard (13 ans)", floor: 1, pos: [17, 8], lunge: true,
+    name: "Édouard", floor: 1, pos: [17, 8], lunge: true,
     look: { body: "#e8e8f0", hair: "#2a2a30", skin: "#e8b98a", fleuret: true },
     testimony: "Édouard : « Riposte ! Je m'entraînais à l'escrime dans ma chambre. L'autre jour, dans la salle de jeux, j'ai failli tomber sur la boîte de l'aquarium, VIDE, avec une traînée d'eau qui filait vers le grenier ! »",
   },
   louis: {
-    name: "Louis (9 ans)", floor: 1, pos: [10, 7],
+    name: "Louis", floor: 1, pos: [10, 7],
     look: { body: "#2a2a3a", hair: "#1a1a20", skin: "#e8b98a", scarf: "#8a1a1a", glasses: true, wand: true },
     testimony: "Louis : « Vous avez trouvé... C'est moi ! Avec mon sortilège de Repelimoissons, j'ai mis les six poissons dans le vieil aquarium, caché SOUS la grande table du grenier. Ils seront au chaud pour Noël ! »",
   },
@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v55";
+const VERSION = "v62";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -345,6 +345,18 @@ function mulberry32(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// helper roundRect (compatible navigateurs sans ctx.roundRect)
+function rr(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
 }
 
 function shade(hex, f) {
@@ -2156,18 +2168,30 @@ function drawTwinkles(g, t) {
     drawStarGlow(g, 2.5 * TILE, 23 * TILE - 10 - 70 * 0.9, t, 12);      // jardin sud
     drawStarGlow(g, 26.5 * TILE, 24 * TILE - 10 - 60 * 0.9, t, 12);     // jardin sud
   }
-  // halos colorés autour des ampoules des guirlandes
+  // halos colorés autour des ampoules des guirlandes — chenillard animé
   for (const gar of GARLANDS) {
     if (gar.floor !== game.floor) continue;
+    const n = gar.pts.length;
     gar.pts.forEach(([x, y], i) => {
-      const col = BULB_COLORS[(i + Math.floor(t / 450)) % BULB_COLORS.length];
+      const phase = ((i - Math.floor(t / 280)) % 3 + 3) % 3;
       const bx = x * TILE + 16, by = y * TILE + 10;
-      const r = 7 + 3 * Math.sin(t / 300 + i * 1.3);
-      const grad = g.createRadialGradient(bx, by, 0, bx, by, r);
-      grad.addColorStop(0, hexA(col, 0.4));
-      grad.addColorStop(1, hexA(col, 0));
-      g.fillStyle = grad;
-      g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+      if (phase === 0) {
+        const col = BULB_COLORS[i % BULB_COLORS.length];
+        const r = 9 + 2 * Math.sin(t / 200 + i);
+        const grad = g.createRadialGradient(bx, by, 0, bx, by, r);
+        grad.addColorStop(0, hexA(col, 0.55));
+        grad.addColorStop(1, hexA(col, 0));
+        g.fillStyle = grad;
+        g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+      } else if (phase === 1) {
+        const col = BULB_COLORS[(i + 1) % BULB_COLORS.length];
+        const r = 5;
+        const grad = g.createRadialGradient(bx, by, 0, bx, by, r);
+        grad.addColorStop(0, hexA(col, 0.3));
+        grad.addColorStop(1, hexA(col, 0));
+        g.fillStyle = grad;
+        g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill();
+      }
     });
   }
   g.globalCompositeOperation = "source-over";
@@ -2507,27 +2531,30 @@ function drawFish(g, t) {
 }
 
 const flakes = [];
-for (let i = 0; i < 90; i++) {
+for (let i = 0; i < 200; i++) {
   flakes.push({
     x: Math.random() * WIDTH,
     y: Math.random() * (MAP_H * TILE),
     spd: 0.4 + Math.random() * 0.9,
     drift: Math.random() * 2 * Math.PI,
+    sz: 1 + Math.random() * 2,
   });
 }
 
 function drawSnow(g, t) {
   if (game.floor !== 0) return;
-  g.fillStyle = "rgba(240,246,252,0.85)";
+  const wind = Math.sin(t / 3000) * 0.5;
   for (const fl of flakes) {
     fl.y += fl.spd;
-    fl.x += Math.sin(t / 900 + fl.drift) * 0.4;
+    fl.x += Math.sin(t / 700 + fl.drift) * 0.6 + wind;
     if (fl.y > MAP_H * TILE) { fl.y = -4; fl.x = Math.random() * WIDTH; }
+    if (fl.x < 0) fl.x += WIDTH; else if (fl.x >= WIDTH) fl.x -= WIDTH;
     const tx = Math.floor(fl.x / TILE), ty = Math.floor(fl.y / TILE);
     const zn = zoneNameAt(0, tx, ty);
     if (OUTSIDE[zn]) {
+      g.fillStyle = fl.sz > 2 ? "rgba(245,250,255,0.75)" : "rgba(240,246,252,0.85)";
       g.beginPath();
-      g.arc(fl.x, fl.y, 1.6, 0, Math.PI * 2);
+      g.arc(fl.x, fl.y, fl.sz * 0.8, 0, Math.PI * 2);
       g.fill();
     }
   }
@@ -2578,6 +2605,45 @@ function drawFireAnim(g, t) {
   }
 }
 
+// bougies vacillantes sur les tables et près de la cheminée (v62)
+function drawCandles(g, t) {
+  const spots = [];
+  if (game.floor === 0) {
+    spots.push([11 * TILE + 8, 14 * TILE + 6, 14, 0],
+               [13 * TILE + 24, 14 * TILE + 6, 14, 1.3],
+               [8 * TILE + 20, 11 * TILE + 2, 10, 2.1],
+               [16 * TILE + 4, 10 * TILE + 24, 16, 0.7],
+               [17 * TILE + 28, 10 * TILE + 24, 16, 3.5]);
+  } else if (game.floor === 1) {
+    spots.push([13 * TILE + 16, 7 * TILE + 28, 12, 0.5],
+               [12 * TILE + 4, 12 * TILE + 20, 10, 2.2]);
+  } else if (game.floor === 2) {
+    spots.push([10 * TILE + 20, 8 * TILE + 30, 12, 1.1],
+               [15 * TILE + 8, 7 * TILE + 24, 14, 2.8]);
+  }
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  for (const [cx, cy, h, ph] of spots) {
+    const wob = Math.sin(t / 90 + cx * 0.01 + ph) * 1.5 + Math.sin(t / 43 + cy * 0.013 + ph) * 0.8;
+    const fh = h * (0.85 + 0.3 * Math.sin(t / 77 + cx + ph));
+    g.fillStyle = "#f5f0dc";
+    g.fillRect(cx - 2, cy - h, 5, h);
+    g.fillStyle = "#d2c8af";
+    g.fillRect(cx - 2, cy - 2, 5, 2);
+    g.fillStyle = "rgba(255,180,60,0.9)";
+    g.beginPath(); g.ellipse(cx + wob, cy - h - fh / 2, 4, fh / 2 + 2, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(255,240,180,0.95)";
+    g.beginPath(); g.ellipse(cx + wob, cy - h - fh * 0.3, 2, fh * 0.3 + 1, 0, 0, Math.PI * 2); g.fill();
+    const gr = 14 + 4 * Math.sin(t / 110 + cx + ph);
+    const grad = g.createRadialGradient(cx, cy - h, 0, cx, cy - h, gr);
+    grad.addColorStop(0, "rgba(255,200,100,0.35)");
+    grad.addColorStop(1, "rgba(255,200,100,0)");
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(cx, cy - h, gr, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+
 // ------------------------------------------------------------- logique
 
 const solidsF = FLOOR_WALLS.map((rects, f) => {
@@ -2624,6 +2690,10 @@ try { if (typeof localStorage !== "undefined" && localStorage.getItem("noel-mute
 // ------------------------------------------------- ecran-titre + intro BD
 
 function startIntro() {
+  const bp = document.getElementById("btnPlay");
+  if (bp) bp.style.display = "none";
+  const touch = document.getElementById("touch");
+  if (touch) touch.style.display = "block";
   game.state = "intro";
   game.introT = 0;
   initAudio();
@@ -2631,6 +2701,10 @@ function startIntro() {
 }
 
 function endIntro() {
+  const bp = document.getElementById("btnPlay");
+  if (bp) bp.style.display = "none";
+  const touch = document.getElementById("touch");
+  if (touch) touch.style.display = "block";
   game.state = "play";
   game.introT = 0;
   setMusicFloor(game.floor);
@@ -2736,20 +2810,11 @@ function drawTitle(t) {
   g.font = "bold 40px Georgia, serif";
   g.fillStyle = "#f0e8d8";
   g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 30);
-  // bouton JOUER
-  const glow = 0.75 + 0.25 * Math.sin(t / 300);
-  g.fillStyle = "#2e5a34";
-  g.fillRect(WIDTH / 2 - 150, HEIGHT / 2 + 6, 300, 78);
-  g.strokeStyle = "rgba(250,210,80," + glow + ")";
-  g.lineWidth = 5;
-  g.strokeRect(WIDTH / 2 - 150, HEIGHT / 2 + 6, 300, 78);
-  g.font = "bold 42px Georgia, serif";
-  g.fillStyle = "#ffffff";
-  g.fillText("JOUER", WIDTH / 2, HEIGHT / 2 + 60);
+  // (le bouton JOUER est un vrai bouton HTML en bas de l'écran, voir index.html)
   g.font = "italic 32px Georgia, serif";
   g.fillStyle = "#7ac8f0";
-  g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 146);
-  g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 196);
+  g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 40);
+  g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 90);
   titleCritters(g, t);
   g.font = "bold 22px ui-monospace, Menlo, monospace";
   g.fillStyle = "#8a84a0";
@@ -3082,6 +3147,32 @@ function playerTile() {
 // Marcher vers le NORD dans l'escalier = monter, vers le SUD = descendre.
 // Résout le « ping-pong » : depuis le palier du 1er, marcher vers le sud
 // descend bien au rez-de-chaussée au lieu de rebondir vers le 2e étage.
+// indices sonores : carillon discret près des zones clés (v62)
+const SOUND_ZONES = [
+  { pos: [11, 25], floor: 0 },
+  { pos: [10, 8], floor: 2 },
+  { pos: [17, 14], floor: 0 },
+  { pos: [13, 8], floor: 1 },
+  { pos: [15, 13], floor: 0, piano: true },  // piano de Pauline
+];
+let lastSoundCue = 0;
+function checkSoundCues() {
+  if (game.state !== "play") return;
+  const now = Date.now();
+  if (now - lastSoundCue < 4000) return;
+  const [ptx, pty] = playerTile();
+  const px = ptx * TILE + 16, py = pty * TILE + 16;
+  for (const z of SOUND_ZONES) {
+    if (z.floor !== game.floor) continue;
+    const tx = z.pos[0] * TILE + 16, ty = z.pos[1] * TILE + 16;
+    if (Math.abs(px - tx) < 90 && Math.abs(py - ty) < 90) {
+      lastSoundCue = now;
+      if (z.piano) { sfxPiano(); } else { sfxChime(); }
+      return;
+    }
+  }
+}
+
 function checkStairs() {
   const [tx, ty] = playerTile();
   const onStair = tx === STAIR_UP[0] && (ty === STAIR_UP[1] || ty === STAIR_DOWN[1]);
@@ -3159,6 +3250,22 @@ function interact() {
       fxSpark(sxp, syp, 18);
       sfxSparkle();
       return;
+    }
+  }
+  // mini-jeu Memory de Noël : salle de jeux (étage 2) — toute la pièce
+  if (game.floor === 2 && zoneNameAt(2, stx, sty) === "Salle de jeux") {
+    game.state = "memintro"; mem.introT = 0; game.banner = "Une partie de Memory de Noël ?"; return;
+  }
+  // mini-jeu Bataille de neige : cour ou jardin (RDC extérieur) — toute la zone
+  const zone = zoneNameAt(game.floor, stx, sty);
+  if (game.floor === 0 && (zone === "Cour" || zone === "Jardin")) {
+    game.state = "snowintro"; if (!snow) snow = { introT: 0 }; snow.introT = 0; game.banner = "Bataille de boules de neige !"; return;
+  }
+  // mini-jeu Cuisine de Noël : dans la cuisine, sauf près d'un spot de fouille
+  if (game.floor === 0 && zone === "Cuisine") {
+    const nearSpot = SEARCH_SPOTS.some((s) => s.floor === 0 && near(s.pos, 0));
+    if (!nearSpot) {
+      game.state = "cuisineintro"; cuisine.introT = 0; game.banner = "Préparez la bûche de Noël !"; return;
     }
   }
   for (const spot of SEARCH_SPOTS) {
@@ -3239,13 +3346,22 @@ function handleKey(code) {
   if (game.state === "platintro" || game.state === "plat" ||
       game.state === "arkintro" || game.state === "ark" ||
       game.state === "invintro" || game.state === "inv" ||
-      game.state === "pacintro" || game.state === "pac") {
+      game.state === "pacintro" || game.state === "pac" ||
+      game.state === "memintro" || game.state === "mem" ||
+      game.state === "snowintro" || game.state === "snow" ||
+      game.state === "cuisineintro" || game.state === "cuisine") {
+    if (code === "Escape") { game.state = "play"; setMusicFloor(game.floor); game.banner = "Mini-jeu quitté."; return; }
     if (code === "KeyR") reset();
     if (game.state === "pacintro" && ["Space", "KeyE", "Enter"].includes(code)) {
       initPac(); game.state = "pac"; return;  // passer l'intro du mini-jeu
     }
     if (game.state === "ark" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootArk();
     if (game.state === "inv" && ["Space", "KeyE", "KeyB", "Enter"].includes(code)) shootInv();
+    if (game.state === "snow" && ["Space", "KeyE", "Enter"].includes(code)) snowShoot();
+    if (game.state === "cuisine" && ["Space", "KeyE", "Enter"].includes(code)) cuisineHit();
+    if (game.state === "mem" && code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
+    if (game.state === "snow" && code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
+    if (game.state === "cuisine" && code === "Escape") { game.state = "play"; setMusicFloor(game.floor); }
     return;
   }
   if (game.state === "platwin") {
@@ -3266,6 +3382,18 @@ function handleKey(code) {
   if (game.state === "pacwin") {
     if (code === "KeyR") reset();
     else if (["Space", "KeyE", "Enter"].includes(code)) finishPac();
+    return;
+  }
+  if (game.state === "memwin") {
+    if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
+    return;
+  }
+  if (game.state === "snowwin") {
+    if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
+    return;
+  }
+  if (game.state === "cuisinewin") {
+    if (["Escape", "Space", "KeyE", "Enter"].includes(code)) { game.state = "play"; setMusicFloor(game.floor); }
     return;
   }
   if (game.state === "ark") {
@@ -3312,6 +3440,23 @@ window.addEventListener("keyup", (e) => pressed.delete(e.code));
 window.addEventListener("blur", () => pressed.clear());
 // déblocage audio renforcé : iOS débloque parfois seulement sur touchend/pointerup
 window.addEventListener("touchend", () => initAudio(), { passive: true });
+
+// Bouton HTML JOUER (garanti cliquable sur iOS) — visible uniquement à l'écran titre
+const btnPlay = document.getElementById("btnPlay");
+// Cacher les contrôles tactiles sur l'écran titre : seul JOUER est visible
+const touchCtl = document.getElementById("touch");
+if (touchCtl && game.state === "title") touchCtl.style.display = "none";
+if (btnPlay) {
+  const playTap = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    initAudio();
+    if (game.state === "title") { btnPlay.style.display = "none"; startIntro(); }
+    else if (game.state === "intro") { btnPlay.style.display = "none"; endIntro(); }
+  };
+  btnPlay.addEventListener("touchend", playTap, { passive: false });
+  btnPlay.addEventListener("click", playTap);
+  btnPlay.addEventListener("pointerdown", (e) => { e.preventDefault(); });
+}
 window.addEventListener("pointerup", () => initAudio(), { passive: true });
 window.addEventListener("visibilitychange", () => { if (!document.hidden) initAudio(); });
 
@@ -3346,8 +3491,21 @@ function joyDir() {
   if (joy.dy > TH) touchHeld.add("ArrowDown");
 }
 if (typeof canvas.addEventListener === "function") {
-  canvas.addEventListener("pointerdown", (e) => {
+  // iOS: pointerdown peut ne pas suffire, on ajoute click + touchend
+  const tapStart = (e) => {
     initAudio();
+    const r = canvas.getBoundingClientRect();
+    const k = WIDTH / (r.width || 960);
+    const cx = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+    const cy = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+    const mx = (cx - r.left) * k, my = (cy - r.top) * k;
+    // bouton Exit dans n'importe quel mini-jeu
+    if (exitButtonHit(mx, my) && game.state !== "play" && game.state !== "title" &&
+        game.state !== "intro" && game.state !== "dialog" && game.state !== "journal" &&
+        game.state !== "win") {
+      game.state = "play"; setMusicFloor(game.floor); game.banner = "Mini-jeu quitté.";
+      return;
+    }
     if (game.state === "title" || game.state === "intro") {
       if (game.state === "title") startIntro(); else endIntro();
       return;
@@ -3356,15 +3514,28 @@ if (typeof canvas.addEventListener === "function") {
     if (game.state === "arkwin") { finishArk(); return; }
     if (game.state === "invwin") { finishInv(); return; }
     if (game.state === "pacwin") { finishPac(); return; }
+    if (game.state === "mem") { memClick(mx, my); return; }
+    if (game.state === "snow") { snowShoot(); return; }
+    if (game.state === "cuisine") { cuisineHit(); return; }
+    if (game.state === "ark") { shootArk(); return; }
+    if (game.state === "inv") { shootInv(); return; }
+    if (game.state === "plat") { /* le saut se gère via touchHeld */ }
     if (joy.on) return;
-    joy.on = true; joy.id = e.pointerId;
-    const r = canvas.getBoundingClientRect();
-    joy.k = WIDTH / (r.width || 960); // canvas.width est en pixels physiques (DPR)
-    joy.ox = (e.clientX - r.left) * joy.k;
-    joy.oy = (e.clientY - r.top) * joy.k;
-    joy.dx = 0; joy.dy = 0;
+    joy.on = true; joy.id = e.pointerId || 1;
+    joy.k = k; joy.ox = mx; joy.oy = my; joy.dx = 0; joy.dy = 0;
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  };
+  canvas.addEventListener("pointerdown", tapStart);
+  // filets de sécurité iOS : click et touchend
+  canvas.addEventListener("click", (e) => {
+    if (game.state === "title") { initAudio(); startIntro(); }
+    else if (game.state === "intro") { endIntro(); }
   });
+  canvas.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    if (game.state === "title") { initAudio(); startIntro(); }
+    else if (game.state === "intro") { endIntro(); }
+  }, { passive: false });
   canvas.addEventListener("pointermove", (e) => {
     if (!joy.on || e.pointerId !== joy.id) return;
     const r = canvas.getBoundingClientRect();
@@ -3468,7 +3639,9 @@ function sfxStairs() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.12, { ty
 function sfxSearch() { tone(740, 0.1, { type: "triangle", vol: 0.3 }); tone(1180, 0.12, { type: "triangle", vol: 0.22, at: 0.07 }); }
 function sfxDoor() { tone(150, 0.22, { type: "sawtooth", vol: 0.2, slide: -55 }); tone(110, 0.18, { type: "sawtooth", vol: 0.15, at: 0.12, slide: -30 }); }
 function sfxChime() { tone(659, 0.16, { type: "sine", vol: 0.5 }); tone(988, 0.22, { type: "sine", vol: 0.44, at: 0.13 }); }
+function sfxPiano() { [523, 659, 784, 880, 784, 659].forEach((f, i) => tone(f, 0.35, { type: "triangle", vol: 0.4, at: i * 0.12 })); }
 function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: "square", vol: 0.36, at: i * 0.14 })); }
+function sfxSnow() { noiseHit(0.12, 0.28, 0, 340); }
 // musiques : [note MIDI (0 = silence), durée en temps]
 const NOTE = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const SONGS = {
@@ -3930,6 +4103,7 @@ function drawPlat(t) {
     g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
     g.textAlign = "left";
   }
+  drawExitButton();
 }
 
 // ------------------------------------- niveau bonus \u00ab souris \u00bb (casse-briques)
@@ -3939,9 +4113,9 @@ function drawPlat(t) {
 // les briques \u00e9toil\u00e9es explosent en multiballes ; toutes les briques
 // cass\u00e9es -> l'indice bonus pour l'enqu\u00eate.
 
-const ARK = { COLS: 12, ROWS: 6, BW: 74, BH: 26, GAP: 2, TOP: 96, LEFT: 25 };
+const ARK = { COLS: 10, ROWS: 6, BW: 88, BH: 34, GAP: 3, TOP: 96, LEFT: 20 };
 const ARK_GIFTS = { "0,6": "pad2", "2,2": "canon", "2,9": "canon2", "4,1": "canon", "4,5": "pad2" };
-const ARK_EXPLO = new Set(["0,2", "1,4", "1,7", "3,3", "3,8", "5,0", "5,6", "5,11"]);
+const ARK_EXPLO = new Set(["0,2", "1,4", "1,7", "3,3", "3,8", "5,0", "5,6", "5,9"]);
 const ARK_ROWS = ["#dfe9f2", "#c0392b", "#2e6e3c", "#c9a227", "#c0392b", "#2e6e3c"];
 const ark = {
   pad: { x: WIDTH / 2, w: 120, gun: 0, cool: 0 },
@@ -3976,7 +4150,7 @@ function initArk() {
   setMusic("ark");
 }
 function stickArkBall() {
-  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 60 - 10, vx: 0, vy: 0, stuck: 90 }];
+  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 165 - 10, vx: 0, vy: 0, stuck: 90 }];
 }
 function shootArk() {
   const st = ark.balls.find(b => b.stuck > 0);
@@ -3987,7 +4161,7 @@ function shootArk() {
   }
   if (ark.pad.gun > 0 && ark.pad.cool <= 0) {
     ark.pad.cool = 16;
-    const py = MG_BOTTOM - 60 - 16;
+    const py = MG_BOTTOM - 165 - 16;
     if (ark.pad.gun === 1) ark.bullets.push({ x: ark.pad.x, y: py });
     else {
       ark.bullets.push({ x: ark.pad.x - 14, y: py });
@@ -4011,7 +4185,7 @@ function explode(cx, cy, multiball) {
     const by = ARK.TOP + cy * (ARK.BH + 4) + ARK.BH / 2;
     for (const s of [-1, 1]) {
       if (ark.balls.length >= 6) break;
-      ark.balls.push({ x: bx, y: by, vx: s * 3, vy: -4.2, stuck: 0 });
+      ark.balls.push({ x: bx, y: by, vx: s * 4.2, vy: -6.5, stuck: 0 });
     }
   }
   const q = [[cx, cy]];
@@ -4037,7 +4211,7 @@ function explode(cx, cy, multiball) {
 }
 function updateArk() {
   if (game.state !== "ark") return;
-  const pad = ark.pad, R = 7;
+  const pad = ark.pad, R = 13;
   // raquette-tra\u00eeneau (double si bonus actif)
   if (ark.pad2T > 0) { ark.pad2T--; pad.w = 200; } else pad.w = 120;
   if (pad.cool > 0) pad.cool--;
@@ -4046,9 +4220,9 @@ function updateArk() {
   // balles
   for (const b of ark.balls.slice()) {
     if (b.stuck > 0) {
-      b.x = pad.x; b.y = MG_BOTTOM - 60 - 10;
+      b.x = pad.x; b.y = MG_BOTTOM - 165 - 10;
       b.stuck--;
-      if (b.stuck === 0) { b.vx = 2.4; b.vy = -5.0; }
+      if (b.stuck === 0) { b.vx = 3.2; b.vy = -7.2; }
       continue;
     }
     b.x += b.vx; b.y += b.vy;
@@ -4056,11 +4230,11 @@ function updateArk() {
     if (b.x > WIDTH - 8 - R) { b.x = WIDTH - 8 - R; b.vx = -Math.abs(b.vx); }
     if (b.y < 70 + R) { b.y = 70 + R; b.vy = Math.abs(b.vy); }
     // rebond raquette : l'angle depend du point d'impact
-    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 60 && b.y + R <= MG_BOTTOM - 60 + 16 &&
+    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 165 && b.y + R <= MG_BOTTOM - 165 + 16 &&
         Math.abs(b.x - pad.x) <= pad.w / 2 + R) {
       const a = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w / 2))) * Math.PI / 3;
-      b.vx = 5.5 * Math.sin(a); b.vy = -5.5 * Math.cos(a);
-      b.y = MG_BOTTOM - 60 - R;
+      b.vx = 7.5 * Math.sin(a); b.vy = -7.5 * Math.cos(a);
+      b.y = MG_BOTTOM - 165 - R;
     }
     // briques : penetration minimale (AABB)
     for (const br of ark.bricks) {
@@ -4090,7 +4264,7 @@ function updateArk() {
   for (const d of ark.drops.slice()) {
     d.y += 2.4;
     if (d.y > MG_BOTTOM + 20) { ark.drops.splice(ark.drops.indexOf(d), 1); continue; }
-    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 60)) < 18) {
+    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 165)) < 18) {
       if (d.bonus === "canon") pad.gun = Math.max(pad.gun, 1);
       else if (d.bonus === "canon2") pad.gun = 2;
       else if (d.bonus === "pad2") ark.pad2T = 1500;
@@ -4165,30 +4339,111 @@ function drawArk(t) {
     g.textAlign = "left";
     return;
   }
-  // fond de nuit + etoiles + neige + guirlande festonnee
-  const sky = g.createLinearGradient(0, 0, 0, HEIGHT);
-  sky.addColorStop(0, "#0a0e2a"); sky.addColorStop(1, "#1c2a3e");
-  g.fillStyle = sky; g.fillRect(0, 0, WIDTH, HEIGHT);
-  for (let i = 0; i < 60; i++) {
-    const sx = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH;
-    const sy = (Math.sin(i * 23.7) * 0.5 + 0.5) * 60;
-    g.fillStyle = "rgba(255,255,240," + (0.3 + 0.5 * Math.abs(Math.sin(t / 700 + i))) + ")";
-    g.fillRect(sx, sy, 2, 2);
+  // ===== GALAXIE SPIRALE TYPE HUBBLE (M51 / Whirlpool) =====
+  // ciel ultra-profond
+  const deepSky = g.createLinearGradient(0, 0, 0, HEIGHT);
+  deepSky.addColorStop(0, "#000003");
+  deepSky.addColorStop(0.5, "#030614");
+  deepSky.addColorStop(1, "#0a1230");
+  g.fillStyle = deepSky; g.fillRect(0, 0, WIDTH, HEIGHT);
+
+  const GCX = WIDTH * 0.5, GCY = HEIGHT * 0.42; // centre de la galaxie
+
+  // --- halo externe de la galaxie ---
+  let halo = g.createRadialGradient(GCX, GCY, 0, GCX, GCY, 420);
+  halo.addColorStop(0, "rgba(255,230,180,0.35)");
+  halo.addColorStop(0.25, "rgba(255,200,140,0.18)");
+  halo.addColorStop(0.55, "rgba(160,140,255,0.10)");
+  halo.addColorStop(0.8, "rgba(80,100,220,0.05)");
+  halo.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = halo;
+  g.beginPath(); g.arc(GCX, GCY, 420, 0, Math.PI * 2); g.fill();
+
+  // --- noyau galactique brillant (type Seyfert) ---
+  halo = g.createRadialGradient(GCX, GCY, 0, GCX, GCY, 90);
+  halo.addColorStop(0, "rgba(255,255,240,0.95)");
+  halo.addColorStop(0.3, "rgba(255,240,200,0.6)");
+  halo.addColorStop(0.6, "rgba(255,210,140,0.25)");
+  halo.addColorStop(1, "rgba(255,200,120,0)");
+  g.fillStyle = halo;
+  g.beginPath(); g.arc(GCX, GCY, 90, 0, Math.PI * 2); g.fill();
+
+  // --- bras spiraux (2 bras logistiques dessinés en points) ---
+  for (let arm = 0; arm < 2; arm++) {
+    const armOffset = arm * Math.PI;
+    for (let i = 0; i < 350; i++) {
+      const t2 = i / 350; // 0 = centre, 1 = périphérie
+      const angle = armOffset + t2 * 4.5 + Math.sin(t2 * 9 + arm) * 0.3;
+      const radius = 15 + t2 * 380;
+      const px = GCX + Math.cos(angle) * radius * 1.3; // ellipse
+      const py = GCY + Math.sin(angle) * radius * 0.65;
+      if (px < -5 || px > WIDTH + 5 || py < -5 || py > HEIGHT + 5) continue;
+      // couleur : bleu jeune vers l'extérieur, blanc/jaune au centre
+      const warm = t2 < 0.3;
+      const a = (1 - t2) * 0.55 * (0.5 + 0.5 * Math.sin(t2 * 20 + arm * 3));
+      g.fillStyle = warm
+        ? "rgba(255,240,210," + a.toFixed(2) + ")"
+        : "rgba(160,190,255," + a.toFixed(2) + ")";
+      const ss = 1 + (1 - t2) * 2.5;
+      g.fillRect(px, py, ss, ss);
+    }
   }
-  for (const f of ark.flakes) {
-    f[1] = (f[1] + f[2]) % HEIGHT; f[3] += 0.03;
-    g.fillStyle = "rgba(240,246,255,0.8)";
-    g.beginPath(); g.arc(f[0] + Math.sin(f[3]) * 8, f[1], 1.6 + f[2] * 0.6, 0, Math.PI * 2); g.fill();
+
+  // --- nébuleuses roses (régions HII) le long des bras ---
+  for (let i = 0; i < 14; i++) {
+    const t2 = 0.15 + (i / 14) * 0.75;
+    const arm = i % 2;
+    const angle = arm * Math.PI + t2 * 4.5 + Math.sin(t2 * 7 + i) * 0.4;
+    const radius = 20 + t2 * 360;
+    const nx = GCX + Math.cos(angle) * radius * 1.3;
+    const ny = GCY + Math.sin(angle) * radius * 0.65;
+    const nr = 18 + (i % 4) * 8;
+    const ng = g.createRadialGradient(nx, ny, 0, nx, ny, nr);
+    ng.addColorStop(0, "rgba(255,100,160," + (0.25 + (i%3)*0.08).toFixed(2) + ")");
+    ng.addColorStop(0.5, "rgba(220,60,140,0.12)");
+    ng.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = ng;
+    g.beginPath(); g.arc(nx, ny, nr, 0, Math.PI * 2); g.fill();
   }
-  const fest = ["#e65a5a", "#3aa050", "#fad250"];
-  g.strokeStyle = "rgba(120,200,140,0.8)"; g.lineWidth = 2;
-  g.beginPath();
-  for (let x = 0; x <= WIDTH; x += 8) g.lineTo(x, 58 + Math.sin(x / 90) * 10);
-  g.stroke(); g.lineWidth = 1;
-  for (let x = 12, i = 0; x < WIDTH; x += 46, i++) {
-    g.fillStyle = fest[i % 3];
-    g.beginPath(); g.arc(x, 58 + Math.sin(x / 90) * 10 + 9, 4.5, 0, Math.PI * 2); g.fill();
+
+  // --- poussière sombre (lanes) entre les bras ---
+  for (let i = 0; i < 200; i++) {
+    const t2 = i / 200;
+    const arm = (i % 2) * Math.PI + 0.5;
+    const angle = arm + t2 * 4.2;
+    const radius = 25 + t2 * 370;
+    const px = GCX + Math.cos(angle) * radius * 1.3;
+    const py = GCY + Math.sin(angle) * radius * 0.65;
+    g.fillStyle = "rgba(5,5,15," + (0.25 * (1-t2) + 0.1).toFixed(2) + ")";
+    g.fillRect(px, py, 3, 3);
   }
+
+  // --- étoiles de champ (premier plan) : grosses, nettes, SANS croix de diffraction ---
+  for (let i = 0; i < 50; i++) {
+    const sx = (Math.sin(i * 71.3 + 5.9) * 0.5 + 0.5) * WIDTH;
+    const sy = ((Math.sin(i * 43.1 + 9.7) * 0.5 + 0.5) * HEIGHT + t * (0.5 + (i % 5) * 0.2)) % HEIGHT;
+    const tw = 0.5 + 0.5 * Math.abs(Math.sin(t / 600 + i * 2.1));
+    const sr = 1.5 + (i % 4) * 0.8;
+    // halo doux
+    const h2 = g.createRadialGradient(sx, sy, 0, sx, sy, sr * 5);
+    h2.addColorStop(0, "rgba(255,255,255," + (0.35 * tw).toFixed(2) + ")");
+    h2.addColorStop(1, "rgba(180,200,255,0)");
+    g.fillStyle = h2;
+    g.beginPath(); g.arc(sx, sy, sr * 5, 0, Math.PI * 2); g.fill();
+    // noyau
+    const cols = ["255,255,255", "255,235,200", "200,215,255", "255,210,230"];
+    g.fillStyle = "rgba(" + cols[i % 4] + "," + (0.7 + 0.3 * tw).toFixed(2) + ")";
+    g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
+  }
+
+  // --- petites étoiles de fond (200) ---
+  for (let i = 0; i < 200; i++) {
+    const sx = (Math.sin(i * 57.3 + 1.7) * 0.5 + 0.5) * WIDTH;
+    const sy = ((Math.sin(i * 23.7 + 4.2) * 0.5 + 0.5) * HEIGHT + t * 0.2) % HEIGHT;
+    g.fillStyle = "rgba(220,230,255," + (0.15 + 0.35 * Math.abs(Math.sin(t / 900 + i))).toFixed(2) + ")";
+    g.fillRect(sx, sy, 1.3, 1.3);
+  }
+
   // briques-colis (normales, cadeaux, explosives etoilees)
   for (const br of ark.bricks) {
     g.fillStyle = br.kind === "g" ? "#d9b23a" : ARK_ROWS[br.cy % ARK_ROWS.length];
@@ -4215,7 +4470,7 @@ function drawArk(t) {
     }
   }
   // raquette-tra\u00eeneau + canon(s)
-  const pad = ark.pad, pyPad = MG_BOTTOM - 60;
+  const pad = ark.pad, pyPad = MG_BOTTOM - 165;
   g.fillStyle = "#b03028";
   g.fillRect(pad.x - pad.w / 2, pyPad, pad.w, 14);
   g.fillStyle = "#fad250";
@@ -4230,12 +4485,12 @@ function drawArk(t) {
   }
   // boules de No\u00ebl (la bille)
   for (const b of ark.balls) {
-    const gr = g.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 7);
+    const gr = g.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 13);
     gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#b9c4d6");
     g.fillStyle = gr;
-    g.beginPath(); g.arc(b.x, b.y, 7, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(b.x, b.y, 13, 0, Math.PI * 2); g.fill();
     g.strokeStyle = "#c0392b"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(b.x - 6, b.y + 1); g.lineTo(b.x + 6, b.y + 1); g.stroke();
+    g.beginPath(); g.moveTo(b.x - 8, b.y + 1); g.lineTo(b.x + 8, b.y + 1); g.stroke();
     g.lineWidth = 1;
   }
   // tirs + cadeaux qui tombent
@@ -4286,6 +4541,7 @@ function drawArk(t) {
     g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
     g.textAlign = "left";
   }
+  drawExitButton();
 }
 
 // ------------------------------------- niveau bonus \u00ab araign\u00e9e \u00bb (invasion)
@@ -4296,7 +4552,7 @@ function drawArk(t) {
 // l'enqu\u00eate.
 
 // bas de l'ecran de jeu des mini-jeux : remonte au-dessus des fleches
-const MG_BOTTOM = HEIGHT - 170;
+const MG_BOTTOM = TALL_VIEW ? Math.floor(HEIGHT * (WIN_H - 180) / WIN_H) : HEIGHT - 170;
 const MG_PS = Math.min(2.2, MG_BOTTOM / (PLAT.H * 32));
 
 const INV = {
@@ -4671,35 +4927,185 @@ function drawInv(t) {
     g.fillText("(J pour le journal \u00b7 E ou toucher pour continuer)", WIDTH / 2, HEIGHT / 2 + 130);
     g.textAlign = "left";
   }
+  drawExitButton();
 }
 
 // ------------------------------------------------------------- boucle
 
-function drawSuspects() {
-  for (const data of Object.values(SUSPECTS)) {
-    if (data.floor !== game.floor) continue;
-    drawCharacter(ctx, data.pos[0] * TILE + 16, data.pos[1] * TILE + 16, data.look, 0);
+function drawSuspectExtra(data, cx, cy) {
+  {
+    if (data.floor !== game.floor) return;
+    // Pauline : assise au piano avec notes qui volent
+    if (data === SUSPECTS.pauline) {
+      const t = Date.now() / 1000;
+      // ===== PAULINE CLAIREMENT DEVANT SON PIANO (côté clavier, bien visible) =====
+      // Piano à queue à gauche, Pauline à droite face au clavier
+      const pianoX = cx - 70, pianoY = cy - 10;
+      // corps du piano (noir brillant)
+      ctx.fillStyle = "#0d0805";
+      ctx.beginPath();
+      ctx.moveTo(pianoX - 55, pianoY - 15);
+      ctx.lineTo(pianoX + 45, pianoY - 15);
+      ctx.quadraticCurveTo(pianoX + 65, pianoY - 10, pianoX + 60, pianoY + 20);
+      ctx.lineTo(pianoX - 55, pianoY + 25);
+      ctx.closePath(); ctx.fill();
+      // reflet brillant sur le piano
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.moveTo(pianoX - 50, pianoY - 12); ctx.lineTo(pianoX + 40, pianoY - 12);
+      ctx.lineTo(pianoX + 30, pianoY - 2); ctx.lineTo(pianoX - 45, pianoY - 2);
+      ctx.closePath(); ctx.fill();
+      // couvercle ouvert
+      ctx.fillStyle = "#1a0f08";
+      ctx.beginPath();
+      ctx.moveTo(pianoX - 55, pianoY - 15);
+      ctx.lineTo(pianoX - 40, pianoY - 38);
+      ctx.lineTo(pianoX + 45, pianoY - 38);
+      ctx.lineTo(pianoX + 45, pianoY - 15);
+      ctx.closePath(); ctx.fill();
+      // 3 pieds + roulettes
+      ctx.fillStyle = "#0a0503";
+      ctx.fillRect(pianoX - 50, pianoY + 25, 7, 20);
+      ctx.fillRect(pianoX + 50, pianoY + 20, 7, 25);
+      ctx.fillRect(pianoX + 5, pianoY + 25, 7, 20);
+      ctx.fillStyle = "#888";
+      ctx.beginPath(); ctx.arc(pianoX - 46, pianoY + 46, 4, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(pianoX + 54, pianoY + 46, 4, 0, Math.PI*2); ctx.fill();
+      // CLAVIER bien visible face à Pauline (à droite du piano)
+      const kbX = pianoX + 45, kbY = pianoY + 2, kbW = 55, kbH = 18;
+      ctx.fillStyle = "#fafaf2"; ctx.fillRect(kbX, kbY, kbW, kbH);
+      ctx.fillStyle = "#111";
+      for (let i = 0; i < 8; i++) ctx.fillRect(kbX + 3 + i * 6.5, kbY, 3.5, 10);
+      ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 2; ctx.strokeRect(kbX, kbY, kbW, kbH); ctx.lineWidth = 1;
+      // --- Pauline à DROITE du clavier, bien visible, en train de jouer ---
+      const px2 = cx + 25, py2 = cy;
+      // chaise/banc
+      ctx.fillStyle = "#5a3a1e";
+      ctx.fillRect(px2 - 16, py2 + 18, 34, 7);
+      ctx.fillRect(px2 - 14, py2 + 25, 5, 14); ctx.fillRect(px2 + 10, py2 + 25, 5, 14);
+      // jambes
+      ctx.fillStyle = "#4a2a4a";
+      ctx.fillRect(px2 - 10, py2 + 8, 8, 18); ctx.fillRect(px2 + 4, py2 + 8, 8, 18);
+      // robe
+      ctx.fillStyle = "#8a3a5a";
+      rr(ctx, px2 - 16, py2 - 18, 32, 30, 9); ctx.fill();
+      // bras tendus vers le clavier (qui bouge = elle joue)
+      const handY = kbY + 6 + Math.sin(t * 10) * 2;
+      ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(px2 - 8, py2 - 10); ctx.lineTo(kbX + 12, handY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px2 - 4, py2 - 8); ctx.lineTo(kbX + 35, handY + Math.sin(t * 10 + 0.8) * 2); ctx.stroke();
+      ctx.lineWidth = 1;
+      // mains sur les touches
+      ctx.fillStyle = "#e8b98a";
+      ctx.beginPath(); ctx.arc(kbX + 12, handY, 4, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(kbX + 35, handY, 4, 0, Math.PI*2); ctx.fill();
+      // tête de PROFIL (elle regarde le clavier à sa gauche)
+      ctx.fillStyle = "#e8b98a";
+      ctx.beginPath(); ctx.arc(px2, py2 - 26, 13, 0, Math.PI*2); ctx.fill();
+      // cheveux (châtain) + chignon
+      ctx.fillStyle = "#5a3a1e";
+      ctx.beginPath(); ctx.arc(px2 + 4, py2 - 30, 12, Math.PI * 0.7, Math.PI * 1.9); ctx.fill();
+      ctx.beginPath(); ctx.arc(px2 + 10, py2 - 36, 6, 0, Math.PI*2); ctx.fill();
+      // œil (profil gauche)
+      ctx.fillStyle = "#222";
+      ctx.beginPath(); ctx.arc(px2 - 5, py2 - 27, 2.5, 0, Math.PI*2); ctx.fill();
+      // --- NOTES qui sortent du piano vers le haut-droite ---
+      for (let n = 0; n < 14; n++) {
+        const ph = (t * 0.4 + n * 0.23) % 1;
+        const nx = pianoX + 20 + ph * 120 + Math.sin(n * 2 + t * 2.5) * 12;
+        const ny = pianoY - 30 - ph * 100;
+        ctx.globalAlpha = Math.max(0, 1 - ph);
+        ctx.fillStyle = ["#ff5050","#ffd700","#5090ff","#50d050","#ff70ff","#50e0e0"][n % 6];
+        ctx.font = "bold " + Math.round(22 + (1-ph) * 14) + "px serif";
+        ctx.fillText(["♪","♫","♩","♬"][n % 4], nx, ny);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // ===== JEAN ASSIS SUR CHAISE, VRAI ÉCHIQUIER 8x8 RECONNAISSABLE =====
+    if (data === SUSPECTS.jean) {
+      // chaise bois foncé
+      const chX = cx - 38, chY = cy - 28;
+      ctx.fillStyle = "#6a4520";
+      ctx.fillRect(chX, chY, 7, 58);          // montant arrière gauche
+      ctx.fillRect(chX + 32, chY + 6, 7, 52); // montant arrière droit
+      ctx.fillRect(chX, chY, 39, 7);          // traverse haute
+      ctx.fillRect(chX, chY + 24, 39, 6);      // traverse milieu
+      rr(ctx, chX - 4, cy + 10, 46, 10, 3); ctx.fill(); // assise
+      ctx.fillRect(chX + 2, cy + 20, 6, 16); ctx.fillRect(chX + 30, cy + 20, 6, 16); // pieds
+      // table devant
+      const ts = 13, tx0 = cx + 5, ty0 = cy - 35;
+      ctx.fillStyle = "#5a3a1e";
+      ctx.fillRect(tx0 - 5, ty0 + ts*8 + 3, 6, 24); ctx.fillRect(tx0 + ts*8 - 1, ty0 + ts*8 + 3, 6, 24);
+      ctx.fillRect(tx0 - 8, ty0 + ts*8, ts*8 + 16, 8);
+      // échiquier avec CADRE et cases bien contrastées
+      ctx.fillStyle = "#3a2410";
+      ctx.fillRect(tx0 - 4, ty0 - 4, ts*8 + 8, ts*8 + 8);
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#f0d9b5" : "#7a4a22";
+          ctx.fillRect(tx0 + c*ts, ty0 + r*ts, ts, ts);
+        }
+      }
+      // coordonnées lisibles
+      ctx.fillStyle = "#2a1808"; ctx.font = "7px monospace"; ctx.textAlign = "center";
+      const files = "abcdefgh";
+      for (let c = 0; c < 8; c++) {
+        ctx.fillText(files[c], tx0 + c*ts + ts/2, ty0 - 7);
+        ctx.fillText(String(8-c), tx0 - 9, ty0 + c*ts + ts - 3);
+      }
+      // pièces en position initiale (reconnaissable)
+      ctx.font = "bold 12px serif";
+      const back = ["♜","♞","♝","♛","♚","♝","♞","♜"];
+      const wBack = ["♖","♘","♗","♕","♔","♗","♘","♖"];
+      const bp = ["♟","♟","♟","♟","♟","♟","♟","♟"];
+      const wp = ["♙","♙","♙","♙","♙","♙","♙","♙"];
+      const put = (row, arr, white) => {
+        for (let c = 0; c < 8; c++) {
+          ctx.fillStyle = white ? "#f8f8f8" : "#141414";
+          ctx.strokeStyle = white ? "#999" : "#000"; ctx.lineWidth = 0.5;
+          ctx.fillText(arr[c], tx0 + c*ts + ts/2, ty0 + row*ts + ts - 2);
+          ctx.strokeText(arr[c], tx0 + c*ts + ts/2, ty0 + row*ts + ts - 2);
+        }
+      };
+      put(0, back, false); put(1, bp, false);
+      put(6, wp, true);  put(7, wBack, true);
+      // 2 pièces au centre = partie en cours
+      ctx.fillStyle = "#141414"; ctx.fillText("♞", tx0 + 4*ts + ts/2, ty0 + 3*ts + ts - 2);
+      ctx.fillStyle = "#f8f8f8"; ctx.strokeStyle = "#999";
+      ctx.fillText("♙", tx0 + 3*ts + ts/2, ty0 + 4*ts + ts - 2);
+      ctx.textAlign = "left"; ctx.lineWidth = 1;
+      // bras de Jean vers l'échiquier
+      ctx.strokeStyle = "#2e4a72"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(cx + 6, cy - 8); ctx.lineTo(tx0 + 3*ts, ty0 + 4*ts); ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#d8a878";
+      ctx.beginPath(); ctx.arc(tx0 + 3*ts, ty0 + 4*ts, 4.5, 0, Math.PI*2); ctx.fill();
+    }
   }
 }
+
+
 
 function drawLabels() {
   // étiquettes des suspects présents DANS la pièce affichée (espace écran)
   if (!game.view) return;
   const { s, ox, oy } = game.view;
   const tsec = Date.now() / 1000;
-  ctx.font = "bold 16px ui-monospace, Menlo, monospace";
+  ctx.font = "bold 38px Georgia, serif";
   ctx.textAlign = "center";
   for (const data of Object.values(SUSPECTS)) {
     if (data.floor !== game.floor) continue;
     const p = suspectPos(data, tsec);
     if (!game.explored[game.floor].has(Math.floor(p[0]) + "," + Math.floor(p[1]))) continue;
     const cx = ox + (p[0] * TILE + 16) * s;
-    const cy = oy + (p[1] * TILE + 34) * s;
-    const label = data.name.split(" ")[0];
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.fillText(label, cx + 1, cy + 1);
-    ctx.fillStyle = "#f0e8d8";
-    ctx.fillText(label, cx, cy);
+    const cy = oy + (p[1] * TILE + 40) * s;
+    const label = data.name;
+    // fond sombre pour lisibilité
+    const w = ctx.measureText(label).width;
+    ctx.fillStyle = "rgba(10,8,16,0.75)";
+    rr(ctx, cx - w / 2 - 12, cy - 30, w + 24, 42, 10); ctx.fill();
+    ctx.fillStyle = "#ffd700";
+    ctx.fillText(label, cx, cy + 4);
   }
   ctx.textAlign = "left";
 }
@@ -4718,10 +5124,15 @@ function drawHud() {
   ctx.font = "13px ui-monospace, Menlo, monospace";
   ctx.textAlign = "left";
   ctx.fillStyle = "#d8c9a0";
-  ctx.fillText(`${FLOOR_NAMES[game.floor]} · ${zoneAt()}`, 10, 18);
+  const zn = zoneAt();
+  ctx.fillText(`${FLOOR_NAMES[game.floor]} · ${zn}`, 10, 18);
   ctx.font = "11px ui-monospace, Menlo, monospace";
   ctx.fillStyle = "#9a94a8";
-  ctx.fillText("E fouiller · B balai · J journal", 10, 36);
+  let hint = "E fouiller · B balai · J journal";
+  if (game.floor === 2 && zn === "Salle de jeux") hint += "  🎴 E = Memory";
+  else if (game.floor === 0 && (zn === "Cour" || zn === "Jardin")) hint += "  ☃️ E = Bataille de neige";
+  else if (game.floor === 0 && zn === "Cuisine") hint += "  🎂 E = Cuisine";
+  ctx.fillText(hint, 10, 36);
   ctx.textAlign = "right";
   ctx.fillStyle = "#6a6478";
   ctx.fillText(VERSION, VIEW_W - 10, 14);
@@ -4741,6 +5152,20 @@ function drawHud() {
 // Fouiller sous la table reveille Moustache, qui garde l'aquarium ! But :
 // recuperer les 6 poissons sans se faire attraper par le chat.
 // # mur · P depart · C depart du chat · F poisson a recuperer
+
+// ---- Niveau bonus « Memory de Noël » (v62) --------------------------------
+const MEM_CARDS = ["sapin", "cadeau", "bougie", "poisson", "etoile", "bonhomme"];
+const MEM_COLS = 4, MEM_ROWS = 3;
+const MEM_CARD_W = 110, MEM_CARD_H = 130;
+
+// ---- Niveau bonus « Bataille de boules de neige » (v62) --------------------
+const SNOW_TARGETS = 8;
+const SNOW_TIME = 45.0;
+const SNOW_SPAWN = [[8, 2], [14, 2], [20, 3], [10, 3], [17, 1], [24, 2], [12, 4], [21, 4]];
+
+// ---- Niveau bonus « Cuisine de Noël » (v62) --------------------------------
+// CUISINE_STEPS déclaré plus bas
+
 const PACM = [
   "###################",
   "#P.......#.......F#",
@@ -4995,6 +5420,7 @@ function drawPac(t) {
     }
   }
   g.textAlign = "left";
+  drawExitButton();
 }
 
 function drawPanel(title, lines, color) {
@@ -5078,6 +5504,22 @@ function drawWin(t) {
     pacDrawFish(g, 0, 0, t, k, 0);
     g.restore();
   }
+  // bulles qui remontent + neige sur l'écran de victoire (v62)
+  for (let b = 0; b < 8; b++) {
+    const bp = (t / 1200 + b * 0.37) % 1;
+    const bx = WIDTH / 2 + Math.sin(b * 2.3) * 90;
+    const by = cyc + 50 - bp * 100;
+    const br = 2 + bp * 4;
+    g.strokeStyle = "rgba(180,220,250," + (0.7 * (1 - bp)).toFixed(2) + ")";
+    g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.stroke();
+  }
+  for (let b = 0; b < 40; b++) {
+    const bp = (t / 3000 + b * 0.173) % 1;
+    const bx = (b * 137 + Math.floor(t / 50)) % WIDTH;
+    const by = bp * HEIGHT;
+    g.fillStyle = "rgba(255,255,255," + (0.8 * (1 - bp * 0.5)).toFixed(2) + ")";
+    g.beginPath(); g.arc(bx, by, 2, 0, Math.PI * 2); g.fill();
+  }
   // textes festifs
   g.textAlign = "center";
   g.fillStyle = "#fad250";
@@ -5105,6 +5547,12 @@ function draw() {
   if (game.state === "arkintro" || game.state === "ark" || game.state === "arkwin") { drawArk(t); return; }
   if (game.state === "invintro" || game.state === "inv" || game.state === "invwin") { drawInv(t); return; }
   if (game.state === "pacintro" || game.state === "pac" || game.state === "pacwin") { drawPac(t); return; }
+  if (game.state === "memintro" || game.state === "mem") { drawMem(t); return; }
+  if (game.state === "memwin") { drawMemWin(t); return; }
+  if (game.state === "snowintro" || game.state === "snow") { drawSnowGame(t); return; }
+  if (game.state === "snowwin") { drawSnowWin(t); return; }
+  if (game.state === "cuisineintro" || game.state === "cuisine") { drawCuisine(t); return; }
+  if (game.state === "cuisinewin") { drawCuisineWin(t); return; }
   ctx.clearRect(0, 0, WIDTH, HEIGHT);
   updateRoom();
   if (!game.room) {
@@ -5135,6 +5583,7 @@ function draw() {
   drawGarlands(ctx, t);
   drawTwinkles(ctx, t);
   drawFireAnim(ctx, t);
+  drawCandles(ctx, t);
   drawSnow(ctx, t);
   drawFish(ctx, t);
 
@@ -5170,8 +5619,10 @@ function draw() {
         const lunge = data.lunge && ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) : 0;
         const dance = data.dance ? -Math.abs(Math.sin(tsec * 6)) * 5 : 0;
         const sway = data.dance ? Math.sin(tsec * 6) * 5 : 0;
-        drawCharacter(ctx, p[0] * TILE + 16 + lunge * 8 + sway, p[1] * TILE + 16 + dance, data.look, 0, lunge);
+        const scx = p[0] * TILE + 16 + lunge * 8 + sway, scy = p[1] * TILE + 16 + dance;
+        drawCharacter(ctx, scx, scy, data.look, 0, lunge);
         if (data.sing) drawSingNotes(ctx, p[0] * TILE + 16, p[1] * TILE + 16 + dance, t);
+        drawSuspectExtra(data, scx, scy);
       } else drawPlayer(ctx, game.player, game.facing);
     }
   }
@@ -5275,6 +5726,27 @@ function loop() {
   } else if (game.state === "pacwin") {
     pac.winT += 1 / 60;
     if (pac.winT > 9.0) finishPac();
+  } else if (game.state === "memintro") {
+    mem.introT += 1 / 60;
+    if (mem.introT > 2.5) { initMem(); game.state = "mem"; }
+  } else if (game.state === "mem") {
+    updateMem(1 / 60);
+  } else if (game.state === "memwin") {
+    mem.winT += 1 / 60;
+  } else if (game.state === "snowintro") {
+    if (!snow) snow = { introT: 0 }; snow.introT += 1 / 60;
+    if (snow.introT > 2.5) { initSnow(); game.state = "snow"; }
+  } else if (game.state === "snow") {
+    updateSnow(1 / 60, pressed);
+  } else if (game.state === "snowwin") {
+    snow.winT += 1 / 60;
+  } else if (game.state === "cuisineintro") {
+    cuisine.introT += 1 / 60;
+    if (cuisine.introT > 2.5) { initCuisine(); game.state = "cuisine"; }
+  } else if (game.state === "cuisine") {
+    updateCuisine(1 / 60);
+  } else if (game.state === "cuisinewin") {
+    cuisine.winT += 1 / 60;
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
     movePlayer(dx, dy);
@@ -5284,6 +5756,7 @@ function loop() {
     updateRoom();
     updateCritters(1 / 60);
     updateFx(1 / 60);
+    checkSoundCues();
     // astuce près de l'escalier
     const [tx, ty] = playerTile();
     const onStair = (tx === STAIR_UP[0] && ty === STAIR_UP[1]) || (tx === STAIR_DOWN[0] && ty === STAIR_DOWN[1]);
@@ -5300,16 +5773,664 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-if ("serviceWorker" in navigator) {
-  // cache-buster : a chaque version le navigateur re-telecharge le SW,
-  // jamais un ancien depuis le cache HTTP du CDN
-  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=" + VERSION).catch(() => {}));
-}
+/* SW désactivé v62 : aucun cache, chargement toujours frais */
+/* SW désactivé v62 : aucun cache, chargement toujours frais */
+/* SW désactivé v62 : aucun cache, chargement toujours frais */
+/* SW désactivé v62 : aucun cache, chargement toujours frais */
+/* SW désactivé v62 : aucun cache, chargement toujours frais */
 
 // Mise a jour quasi instantanee : version.json (petit fichier, anti-cache
 // unique qui contourne aussi le CDN) est verifie au demarrage et a chaque
 // retour sur l'app. Si une version plus recente existe, on affiche une
 // banniere puis on recharge tout seul — sans attendre l'utilisateur.
+
+// ============================================================ mini-jeux v62
+// ---- Memory de Noël ----
+const mem = { cards: [], sel: [], moves: 0, t: 0, lock: 0, introT: 0, winT: 0 };
+function initMem() {
+  const cards = MEM_CARDS.concat(MEM_CARDS);
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  mem.cards = cards.map((c) => ({ type: c, face: false, done: false }));
+  mem.sel = []; mem.moves = 0; mem.t = 0; mem.lock = 0;
+  setMusic("jingle");
+}
+function memCardRect(i) {
+  const col = i % MEM_COLS, row = Math.floor(i / MEM_COLS);
+  const totalW = MEM_COLS * MEM_CARD_W + (MEM_COLS - 1) * 12;
+  const totalH = MEM_ROWS * MEM_CARD_H + (MEM_ROWS - 1) * 12;
+  const x0 = Math.floor((WIDTH - totalW) / 2);
+  const y0 = Math.max(80, Math.floor((MG_BOTTOM - totalH) / 2));
+  return { x: x0 + col * (MEM_CARD_W + 12), y: y0 + row * (MEM_CARD_H + 12), w: MEM_CARD_W, h: MEM_CARD_H };
+}
+function memClick(mx, my) {
+  if (!mem.cards.length || mem.lock > 0) return;
+  for (let i = 0; i < mem.cards.length; i++) {
+    const c = mem.cards[i];
+    if (c.done || c.face) continue;
+    const r = memCardRect(i);
+    if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
+      c.face = true; mem.sel.push(i); sfxBlip();
+      if (mem.sel.length === 2) {
+        const [a, b] = mem.sel; mem.moves++;
+        if (mem.cards[a].type === mem.cards[b].type) {
+          mem.cards[a].done = mem.cards[b].done = true;
+          mem.sel = []; sfxSparkle();
+        } else { mem.lock = 0.8; }
+      }
+      return;
+    }
+  }
+}
+function updateMem(dt) {
+  mem.t += dt;
+  if (mem.lock > 0) {
+    mem.lock -= dt;
+    if (mem.lock <= 0 && mem.sel.length === 2) {
+      for (const i of mem.sel) mem.cards[i].face = false;
+      mem.sel = [];
+    }
+  }
+  if (mem.cards.length && mem.cards.every((c) => c.done)) {
+    game.state = "memwin"; mem.winT = 0; sfxFanfare();
+  }
+}
+function drawMemIcon(g, typ, cx, cy, s) {
+  const sc = 28 * (s || 1);
+  g.save(); g.translate(cx, cy);
+  if (typ === "sapin") {
+    g.fillStyle = "#22783 2".replace(" ", ""); g.fillStyle = "#227832";
+    g.beginPath(); g.moveTo(0, -sc); g.lineTo(-sc / 2, 0); g.lineTo(sc / 2, 0); g.fill();
+    g.beginPath(); g.moveTo(0, -sc / 2); g.lineTo(-sc * 0.7, sc / 2); g.lineTo(sc * 0.7, sc / 2); g.fill();
+    g.fillStyle = "#5a3c1e"; g.fillRect(-4, sc / 2, 8, 6);
+  } else if (typ === "cadeau") {
+    g.fillStyle = "#d23c3c"; g.fillRect(-sc / 2, -sc / 3, sc, sc * 2 / 3);
+    g.fillStyle = "#fad250"; g.fillRect(-3, -sc / 3, 6, sc * 2 / 3); g.fillRect(-sc / 2, -2, sc, 4);
+  } else if (typ === "bougie") {
+    g.fillStyle = "#f5f0dc"; g.fillRect(-5, -2, 10, sc / 2 + 4);
+    g.fillStyle = "#ffc850"; g.beginPath(); g.ellipse(0, -sc / 2 - 2, 4, 6, 0, 0, Math.PI * 2); g.fill();
+  } else if (typ === "poisson") {
+    g.fillStyle = "#e65a3c"; g.beginPath(); g.ellipse(0, 0, sc / 2, sc / 4, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#bc3c28"; g.beginPath(); g.moveTo(-sc / 2, 0); g.lineTo(-sc / 2 - 6, -5); g.lineTo(-sc / 2 - 6, 5); g.fill();
+  } else if (typ === "etoile") {
+    g.fillStyle = "#fad25a"; g.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const r = k % 2 === 0 ? sc / 2 : sc / 4, a = -Math.PI / 2 + k * Math.PI / 5;
+      g[k ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.fill();
+  } else if (typ === "bonhomme") {
+    g.fillStyle = "#fafafa";
+    g.beginPath(); g.arc(0, -sc / 3, sc / 3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, sc / 4, sc / 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#f08c28"; g.beginPath(); g.moveTo(0, -sc / 3); g.lineTo(6, -sc / 3 - 3); g.lineTo(0, -sc / 3 - 6); g.fill();
+  }
+  g.restore();
+}
+function drawMem(t) {
+  const g = ctx;
+  g.fillStyle = "#121828"; g.fillRect(0, 0, WIDTH, HEIGHT);
+  g.fillStyle = "#fad250"; g.font = "28px serif"; g.textAlign = "center";
+  g.fillText("Memory de Noël — retrouvez les 6 paires !", WIDTH / 2, 40);
+  g.fillStyle = "#c8c8dc"; g.font = "18px serif";
+  g.fillText("Coups : " + mem.moves, WIDTH / 2, 68);
+  for (let i = 0; i < mem.cards.length; i++) {
+    const c = mem.cards[i], r = memCardRect(i);
+    if (c.face || c.done) {
+      g.fillStyle = "#f0ebdc"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
+      g.strokeStyle = c.done ? "#b43c3c" : "#5a6ea0"; g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
+      drawMemIcon(g, c.type, r.x + r.w / 2, r.y + r.h / 2, c.done ? 1 : 0.85);
+    } else {
+      g.fillStyle = "#3c508c"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
+      g.strokeStyle = "#648c c8".replace(" ", ""); g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
+      g.fillStyle = "#c8dcff"; g.font = "36px serif";
+      g.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 12);
+    }
+  }
+  g.fillStyle = "#9696aa"; g.font = "14px serif";
+  g.fillText("Touchez les cartes · ESC pour quitter", WIDTH / 2, MG_BOTTOM + 30);
+  drawExitButton();
+}
+function drawMemWin(t) {
+  drawMem(t);
+  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.fillStyle = "#8de08d"; ctx.font = "30px serif"; ctx.textAlign = "center";
+  ctx.fillText("BRAVO ! Toutes les paires trouvées !", WIDTH / 2, HEIGHT / 2 - 20);
+  ctx.fillStyle = "#f0e8d8"; ctx.font = "20px serif";
+  ctx.fillText("En " + mem.moves + " coups — ESC pour continuer", WIDTH / 2, HEIGHT / 2 + 20);
+}
+
+// ---- Bataille de boules de neige ----
+// ---- Bataille de boules de neige : duel haut/bas style combat ----
+// ---- Bataille de boules de neige : style WORMS, terrain montagne destructible ----
+// ---- Bataille de neige style WORMS : 2 collines, Alpes, vent, puissance chargee ----
+const SNOW_HP = 5;
+const TERRAIN_W = 960;
+let snow = null;
+
+// Sol remonté au-dessus des touches (MG_BOTTOM = zone des flèches, on prend -230)
+const SNOW_GROUND = () => MG_BOTTOM - 230;
+
+function makeTerrain() {
+  const h = new Float32Array(TERRAIN_W);
+  for (let x = 0; x < TERRAIN_W; x++) {
+    const nx = x / TERRAIN_W;
+    // 2 collines distinctes pour les 2 persos + relief ondulé
+    let y = 0.55
+      + 0.28 * Math.exp(-Math.pow((nx - 0.15) / 0.10, 2))   // colline gauche (joueur)
+      + 0.30 * Math.exp(-Math.pow((nx - 0.85) / 0.10, 2))   // colline droite (adversaire)
+      + 0.08 * Math.sin(nx * 25) * Math.sin(nx * 7 + 1)
+      + 0.04 * Math.sin(nx * 60 + 3);
+    h[x] = Math.max(0.2, Math.min(0.9, y));
+  }
+  return h;
+}
+function terrainYAt(hm, x) {
+  const xi = Math.max(0, Math.min(TERRAIN_W - 1, Math.round(x)));
+  return SNOW_GROUND() - hm[xi] * (SNOW_GROUND() * 0.7);
+}
+function digCrater(hm, cx, cy, r) {
+  for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+    if (x < 0 || x >= TERRAIN_W) continue;
+    const dx = x - cx;
+    const dyMax = Math.sqrt(Math.max(0, r * r - dx * dx));
+    const curY = terrainYAt(hm, x);
+    if (cy + dyMax >= curY - 3) {
+      hm[x] = Math.max(0.05, hm[x] - (r / (SNOW_GROUND() * 0.7)) * (1 - Math.abs(dx) / r));
+    }
+  }
+}
+function initSnow() {
+  const hm = makeTerrain();
+  snow = {
+    hm,
+    me:  { x: 140, y: 0, hp: SNOW_HP, face: 1,  dir: 0 },
+    foe: { x: 820, y: 0, hp: SNOW_HP, face: -1, dir: 0 },
+    balls: [], particles: [],
+    aim: -Math.PI / 3, power: 0.3, charging: false, chargeStart: 0,
+    turn: "me", t: 0, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "",
+    introT: 0, winT: 0,
+  };
+  snow.me.y = terrainYAt(hm, snow.me.x);
+  snow.foe.y = terrainYAt(hm, snow.foe.x);
+  setMusic("inv");
+}
+function updateSnow(dt, keys) {
+  if (!snow || snow.over) return;
+  snow.t += dt;
+  snow.wind = Math.sin(snow.t / 3) * 40 + Math.sin(snow.t / 7) * 20; // vent variable
+  if (snow.shake > 0) snow.shake -= dt * 3;
+  if (snow.hitFlash > 0) snow.hitFlash -= dt;
+  const p = snow.turn === "me" ? snow.me : snow.foe;
+
+  // direction gauche/droite (change le côté vers lequel on tire)
+  if (snow.turn === "me") {
+    if (keys["ArrowLeft"] || keys["KeyQ"] || touchHeld.has("ArrowLeft")) { p.face = -1; snow.aim = Math.min(-0.15, Math.abs(snow.aim) * -1); }
+    if (keys["ArrowRight"] || keys["KeyD"] || touchHeld.has("ArrowRight")) { p.face = 1; snow.aim = -Math.abs(snow.aim); }
+    // haut/bas = angle
+    if (keys["ArrowUp"] || keys["KeyW"] || touchHeld.has("ArrowUp")) snow.aim = Math.max(-Math.PI + 0.15, snow.aim - 1.6 * dt);
+    if (keys["ArrowDown"] || keys["KeyS"] || touchHeld.has("ArrowDown")) snow.aim = Math.min(-0.15, snow.aim + 1.6 * dt);
+  }
+  // les persos suivent le sol (tombent si le décor est cassé)
+  for (const pp of [snow.me, snow.foe]) {
+    const gy = terrainYAt(snow.hm, pp.x);
+    if (pp.y < gy - 1) pp.y = Math.min(pp.y + 500 * dt, gy);
+    else pp.y = gy;
+  }
+  // IA
+  if (snow.turn === "foe" && snow.t > 1.5) {
+    if (!snow._foeThinking) { snow._foeThinking = true; snow._foeAim = Math.atan2(-(snow.me.y - snow.foe.y), Math.abs(snow.me.x - snow.foe.x)); snow._foePower = Math.min(1, Math.hypot(snow.me.x-snow.foe.x, snow.me.y-snow.foe.y)/600); }
+    if (snow.t > 3.0) { snow.turn = "me"; snow._foeThinking = false; snowShoot(); }
+  }
+  // boules
+  for (let i = snow.balls.length - 1; i >= 0; i--) {
+    const b = snow.balls[i];
+    b.vy += 400 * dt;
+    b.vx += snow.wind * dt * 0.3; // le vent dévie la boule
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    // touche un perso ?
+    for (const pp of [snow.me, snow.foe]) {
+      if (Math.abs(b.x - pp.x) < 28 && Math.abs(b.y - (pp.y - 35)) < 45) {
+        pp.hp--; snow.hitFlash = 0.5; snow.shake = 1;
+        burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#ff6060");
+        sfxBoom();
+        if (pp.hp <= 0) { snow.over = true; snow.winner = pp === snow.me ? "L'ADVERSAIRE GAGNE !" : "TU AS GAGNÉ ! 🎉"; pp === snow.foe ? sfxFanfare() : sfxHurt(); game.state = "snowwin"; snow.winT = 0; }
+        snow.balls.splice(i, 1);
+        if (!snow.over) snow.turn = snow.turn === "me" ? "foe" : "me";
+        i = -1; break;
+      }
+    }
+    if (i < 0) continue;
+    // touche le sol ? -> cratère
+    const gy = terrainYAt(snow.hm, b.x);
+    if (b.y >= gy) {
+      digCrater(snow.hm, b.x, b.y, 50);
+      burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#c8d8e8"); burst(b.x, b.y, "#8a6a4a");
+      snow.shake = 0.7; sfxBoom();
+      snow.balls.splice(i, 1);
+      if (!snow.over) snow.turn = snow.turn === "me" ? "foe" : "me";
+      continue;
+    }
+    // la boule traverse tout l'écran (pas de limite horizontale qui la tue)
+    if (b.y > MG_BOTTOM + 200) snow.balls.splice(i, 1);
+  }
+  for (let i = snow.particles.length - 1; i >= 0; i--) {
+    const pp = snow.particles[i];
+    pp.x += (pp.vx + snow.wind) * dt; pp.y += pp.vy * dt; pp.vy += 450 * dt; pp.life -= dt;
+    if (pp.life <= 0) snow.particles.splice(i, 1);
+  }
+}
+function burst(x, y, color) {
+  for (let i = 0; i < 20; i++) {
+    const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 240;
+    snow.particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 120, life: 0.4 + Math.random()*0.6, r: 2 + Math.random()*6, color });
+  }
+}
+// tir chargé : plus on reste appuyé, plus c'est puissant
+function snowChargeStart() { if (snow && !snow.over && snow.turn === "me") { snow.charging = true; snow.power = 0.15; } }
+function snowChargeEnd() {
+  if (!snow || !snow.charging) return;
+  snow.charging = false;
+  const p = snow.me;
+  const sp = 250 + snow.power * 650;
+  snow.balls.push({
+    x: p.x + p.face * 30, y: p.y - 40,
+    vx: Math.cos(-Math.abs(snow.aim)) * sp * p.face, vy: Math.sin(snow.aim) * sp - Math.abs(Math.sin(snow.aim)) * sp * 0,
+    r: 15,
+  });
+  // vy négatif = vers le haut
+  snow.balls[snow.balls.length-1].vy = -Math.abs(Math.sin(snow.aim)) * sp - 100;
+  snow.balls[snow.balls.length-1].vx = p.face * Math.cos(Math.abs(snow.aim)) * sp;
+  sfxSnow();
+}
+function snowShoot() { if (snow && snow.turn === "me") { snow.power = 0.5; snowChargeEnd(); } }
+function drawTerrain(g, hm, t) {
+  const ground = SNOW_GROUND();
+  // roche sombre sous la neige
+  g.fillStyle = "#3a2e22";
+  g.beginPath(); g.moveTo(0, ground + 50);
+  for (let x = 0; x < TERRAIN_W; x += 3) g.lineTo(x, terrainYAt(hm, x) + 35);
+  g.lineTo(WIDTH, ground + 50); g.closePath(); g.fill();
+  // neige épaisse
+  g.fillStyle = "#f4f8ff";
+  g.beginPath(); g.moveTo(0, ground + 50);
+  for (let x = 0; x < TERRAIN_W; x += 3) g.lineTo(x, terrainYAt(hm, x));
+  g.lineTo(WIDTH, ground + 50); g.closePath(); g.fill();
+  // ombre bleutée dans les creux
+  g.fillStyle = "rgba(150,180,225,0.35)";
+  g.beginPath(); g.moveTo(0, ground + 50);
+  for (let x = 0; x < TERRAIN_W; x += 3) g.lineTo(x, terrainYAt(hm, x) + 10);
+  g.lineTo(WIDTH, ground + 50); g.closePath(); g.fill();
+}
+function drawAlps(g, t, viewH) {
+  // chaîne des Alpes en arrière-plan avec glaciers
+  const layers = [
+    { col: "rgba(120,140,180,0.45)", base: viewH * 0.42, amp: 90, freq: 0.008 },
+    { col: "rgba(160,180,210,0.6)",  base: viewH * 0.52, amp: 70, freq: 0.012 },
+    { col: "rgba(210,225,245,0.9)",  base: viewH * 0.62, amp: 55, freq: 0.018 },
+  ];
+  for (const L of layers) {
+    g.fillStyle = L.col;
+    g.beginPath(); g.moveTo(0, viewH);
+    for (let x = 0; x <= WIDTH; x += 8) {
+      const y = L.base - Math.abs(Math.sin(x * L.freq + L.base)) * L.amp - Math.sin(x * L.freq * 3) * L.amp * 0.3;
+      g.lineTo(x, y);
+    }
+    g.lineTo(WIDTH, viewH); g.closePath(); g.fill();
+    // neige sur les sommets (couche blanche)
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.beginPath(); g.moveTo(0, viewH);
+    for (let x = 0; x <= WIDTH; x += 8) {
+      const y = L.base - Math.abs(Math.sin(x * L.freq + L.base)) * L.amp - Math.sin(x * L.freq * 3) * L.amp * 0.3;
+      if (y < L.base - L.amp * 0.5) g.lineTo(x, y); else g.lineTo(x, L.base);
+    }
+    g.lineTo(WIDTH, viewH); g.closePath(); g.fill();
+  }
+}
+function drawFighter(g, p, color, isAiming) {
+  const x = p.x, y = p.y;
+  // ombre portée
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.beginPath(); g.ellipse(x, y + 3, 24, 6, 0, 0, Math.PI * 2); g.fill();
+  // corps (bonhomme de neige style bonhomme = 2 boules) ou perso habillé ? -> perso avec bonnet
+  g.fillStyle = "#2a3a6a";
+  g.fillRect(x - 13, y - 20, 10, 20); g.fillRect(x + 3, y - 20, 10, 20);
+  g.fillStyle = color;
+  rr(g, x - 20, y - 58, 40, 42, 11); g.fill();
+  g.fillStyle = "rgba(255,255,255,0.3)";
+  rr(g, x - 20, y - 58, 40, 10, 11); g.fill();
+  g.fillStyle = "#e8b98a";
+  g.beginPath(); g.arc(x, y - 68, 15, 0, Math.PI * 2); g.fill();
+  g.fillStyle = color;
+  g.beginPath(); g.arc(x, y - 72, 15, Math.PI, 0); g.fill();
+  g.beginPath(); g.arc(x, y - 86, 5.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#222";
+  g.beginPath(); g.arc(x - 5 * p.face, y - 68, 2.3, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(x + 5 * p.face, y - 68, 2.3, 0, Math.PI * 2); g.fill();
+  if (isAiming && snow) {
+    // bras + boule
+    const sp = 250 + snow.power * 650;
+    const a = snow.aim;
+    const hx = x + p.face * 32, hy = y - 38;
+    g.strokeStyle = color; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(x + 6 * p.face, y - 44); g.lineTo(hx, hy); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = "#fff";
+    g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#b8c8dc"; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1;
+    // preview trajectoire
+    let px = hx, py = hy, pvx = p.face * Math.cos(Math.abs(a)) * sp, pvy = -Math.abs(Math.sin(a)) * sp - 100;
+    g.fillStyle = "rgba(255,255,255,0.5)";
+    for (let s2 = 0; s2 < 50; s2++) {
+      pvy += 400 * 0.04; pvx += snow.wind * 0.3 * 0.04; px += pvx * 0.04; py += pvy * 0.04;
+      if (s2 % 3 === 0) { g.beginPath(); g.arc(px, py, 2.2, 0, Math.PI * 2); g.fill(); }
+      if (py > terrainYAt(snow.hm, px) || px < 0 || px > WIDTH) break;
+    }
+    // jauge de puissance
+    g.fillStyle = "rgba(0,0,0,0.6)"; g.fillRect(x - 55, y - 105, 110, 9);
+    g.fillStyle = snow.power > 0.75 ? "#ff3030" : snow.power > 0.45 ? "#ffd700" : "#50e050";
+    g.fillRect(x - 55, y - 105, 110 * snow.power, 9);
+  }
+}
+function drawSnowGame(t) {
+  if (!snow) return;
+  const g = ctx;
+  const viewH = MG_BOTTOM;
+  const shkX = snow.shake > 0 ? Math.sin(t * 60) * 9 * snow.shake : 0;
+  g.save(); g.translate(shkX, 0);
+  // ciel alpin crépuscule
+  const sky = g.createLinearGradient(0, 0, 0, viewH);
+  sky.addColorStop(0, "#0a1535"); sky.addColorStop(0.45, "#3a6aaa"); sky.addColorStop(0.75, "#c8d8f0"); sky.addColorStop(1, "#eef4ff");
+  g.fillStyle = sky; g.fillRect(-20, -20, WIDTH + 40, viewH + 40);
+  // soleil
+  const sun = g.createRadialGradient(WIDTH * 0.75, viewH * 0.3, 0, WIDTH * 0.75, viewH * 0.3, 70);
+  sun.addColorStop(0, "rgba(255,250,230,0.95)"); sun.addColorStop(0.4, "rgba(255,230,170,0.4)"); sun.addColorStop(1, "rgba(255,220,150,0)");
+  g.fillStyle = sun; g.beginPath(); g.arc(WIDTH * 0.75, viewH * 0.3, 70, 0, Math.PI * 2); g.fill();
+  // étoiles hautes
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = "rgba(255,255,255," + (0.3 + 0.6 * Math.abs(Math.sin(t / 700 + i))).toFixed(2) + ")";
+    g.fillRect((Math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH, (Math.sin(i * 37.3) * 0.5 + 0.5) * viewH * 0.3, 2, 2);
+  }
+  // ALPES en arrière-plan
+  drawAlps(g, t, viewH);
+  // NEIGE QUI TOMBE + VENT (les flocons dérivent selon le vent)
+  for (let i = 0; i < 120; i++) {
+    const baseX = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH;
+    const fx = (baseX + t * (snow.wind * 0.8 + 15) + Math.sin(t / 800 + i) * 25) % WIDTH;
+    const fy = ((Math.sin(i * 23.7) * 0.5 + 0.5) * viewH + t * (40 + (i % 5) * 15)) % viewH;
+    g.fillStyle = "rgba(255,255,255," + (0.5 + 0.5 * ((i % 3) / 3)).toFixed(2) + ")";
+    g.beginPath(); g.arc((fx + WIDTH) % WIDTH, fy, 1.5 + (i % 3) * 0.7, 0, Math.PI * 2); g.fill();
+  }
+  // terrain
+  drawTerrain(g, snow.hm, t);
+  // sapins
+  for (const tx of [50, 260, 480, 700, 910]) {
+    const ty = terrainYAt(snow.hm, tx);
+    g.fillStyle = "#3a2410"; g.fillRect(tx - 3, ty - 6, 6, 8);
+    for (let l = 0; l < 3; l++) {
+      const lw = 20 - l * 5, ly = ty - 6 - l * 11;
+      g.fillStyle = "#1a4a28";
+      g.beginPath(); g.moveTo(tx, ly - 13); g.lineTo(tx - lw, ly); g.lineTo(tx + lw, ly); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.9)";
+      g.beginPath(); g.moveTo(tx, ly - 13); g.lineTo(tx - lw * 0.4, ly - 5); g.lineTo(tx + lw * 0.4, ly - 5); g.fill();
+    }
+  }
+  // persos (bien visibles sur leurs collines)
+  drawFighter(g, snow.me, "#d82828", snow.turn === "me" && !snow.over);
+  drawFighter(g, snow.foe, "#2060d8", snow.turn === "foe" && !snow.over);
+  // boules
+  for (const b of snow.balls) {
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#b0c0d8"; g.lineWidth = 2; g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1;
+  }
+  // particules
+  for (const p of snow.particles) {
+    g.globalAlpha = Math.max(0, p.life * 1.8);
+    g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+  if (snow.hitFlash > 0) { g.fillStyle = "rgba(255,60,50," + (snow.hitFlash * 0.5).toFixed(2) + ")"; g.fillRect(-20, -20, WIDTH + 40, viewH + 40); }
+  g.restore();
+  // HUD
+  g.fillStyle = "rgba(5,8,25,0.8)"; g.fillRect(0, 0, WIDTH, 58);
+  g.textAlign = "center"; g.font = "bold 26px Georgia, serif";
+  g.fillStyle = snow.turn === "me" ? "#ff5050" : "#889";
+  g.fillText("TOI  " + "❤".repeat(Math.max(0, snow.me.hp)), WIDTH * 0.22, 24);
+  g.fillStyle = snow.turn === "foe" ? "#50a0ff" : "#889";
+  g.fillText("ADV.  " + "❤".repeat(Math.max(0, snow.foe.hp)), WIDTH * 0.78, 24);
+  g.fillStyle = "#ffd700"; g.font = "bold 19px sans-serif";
+  g.fillText(snow.turn === "me" ? "☃️ TON TOUR — ◀▶ direction, ▲▼ angle, MAINTENIR ? = charger" : "Tour adverse…", WIDTH / 2, 50);
+  // vent
+  g.textAlign = "right"; g.fillStyle = "#aac"; g.font = "16px sans-serif";
+  g.fillText("💨 vent " + (snow.wind > 0 ? "→" : "←") + " " + Math.abs(Math.round(snow.wind)), WIDTH - 90, 24);
+  g.textAlign = "left";
+  drawExitButton();
+}
+function drawSnowWin(t) {
+  drawSnowGame(t);
+  ctx.fillStyle = "rgba(0,0,20,0.75)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
+  ctx.fillStyle = snow.winner.includes("GAGNÉ") ? "#ffd700" : "#ff6060";
+  ctx.font = "bold 54px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText(snow.winner, WIDTH / 2, MG_BOTTOM / 2 - 20);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 24px sans-serif";
+  ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 40);
+}
+
+const CUISINE_STEPS = 14;
+
+// ---- bouton Exit visuel en haut à droite pour tous les mini-jeux ----
+function drawExitButton() {
+  const g = ctx;
+  const bs = 72, bx = WIDTH - bs - 16, by = 16;
+  g.fillStyle = "rgba(200,40,40,0.9)";
+  rr(g, bx, by, bs, bs, 16); g.fill();
+  g.strokeStyle = "#ff8080"; g.lineWidth = 4;
+  rr(g, bx, by, bs, bs, 16); g.stroke();
+  g.lineWidth = 1;
+  g.strokeStyle = "#fff"; g.lineWidth = 7;
+  g.beginPath();
+  g.moveTo(bx + 20, by + 20); g.lineTo(bx + bs - 20, by + bs - 20);
+  g.moveTo(bx + bs - 20, by + 20); g.lineTo(bx + 20, by + bs - 20);
+  g.stroke();
+  g.lineWidth = 1;
+  g.fillStyle = "#fff"; g.font = "bold 16px sans-serif"; g.textAlign = "center";
+  g.fillText("QUITTER", bx + bs / 2, by + bs + 18);
+  return { x: bx, y: by, w: bs, h: bs };
+}
+function exitButtonHit(mx, my) {
+  const bs = 72, b = { x: WIDTH - bs - 16, y: 16, w: bs, h: bs };
+  return mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h;
+}
+
+const cuisine = {
+  line1: { pos: 0 },   // étoiles
+  line2: { pos: 0.15 }, // bonshommes (décalé)
+  speed: 0.25, step: 0, score: 0, misses: 0, t: 0,
+  flash: 0, lastResult: "", resultT: 0, perfectT: 0, introT: 0, winT: 0,
+  stars: [], snowmen: [],
+};
+function initCuisine() {
+  cuisine.line1.pos = 0; cuisine.line2.pos = 0.15;
+  cuisine.speed = 0.25; cuisine.step = 0; cuisine.score = 0; cuisine.misses = 0;
+  cuisine.t = 0; cuisine.flash = 0; cuisine.lastResult = ""; cuisine.resultT = 0;
+  cuisine.perfectT = 0; cuisine.stars = []; cuisine.snowmen = [];
+  setMusic("plat");
+}
+function updateCuisine(dt) {
+  cuisine.t += dt;
+  cuisine.speed = 0.25 + cuisine.step * 0.04; // accélère
+  cuisine.line1.pos += cuisine.speed * dt;
+  cuisine.line2.pos += cuisine.speed * dt * 0.9;
+  if (cuisine.flash > 0) cuisine.flash -= dt;
+  if (cuisine.resultT > 0) cuisine.resultT -= dt;
+  if (cuisine.perfectT > 0) cuisine.perfectT -= dt;
+  if (cuisine.line1.pos >= 1) { cuisine.line1.pos = 0; cuisine.step++; cuisine.misses++; cuisine.lastResult = "RATÉ !"; cuisine.resultT = 1.2; sfxHurt();
+    if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); } }
+  if (cuisine.line2.pos >= 1) { cuisine.line2.pos = 0; cuisine.step++; cuisine.misses++; cuisine.lastResult = "RATÉ !"; cuisine.resultT = 1.2; sfxHurt();
+    if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); } }
+}
+function cuisineHit() {
+  if (cuisine.step >= CUISINE_STEPS) return;
+  // ligne du haut (étoiles) : zone 45%-55%
+  const p1 = cuisine.line1.pos, p2 = cuisine.line2.pos;
+  let hit = false, perfect = false;
+  if (p1 >= 0.45 && p1 <= 0.55) { hit = true; perfect = Math.abs(p1 - 0.5) < 0.04; }
+  else if (p2 >= 0.45 && p2 <= 0.55) { hit = true; perfect = Math.abs(p2 - 0.5) < 0.04; }
+  if (hit) {
+    if (perfect) {
+      cuisine.score += 3; cuisine.lastResult = "⭐ PARFAIT ! ⭐"; cuisine.flash = 0.5; cuisine.perfectT = 1.5;
+      cuisine.stars.push({ t: 0, x: 0, y: 0, vy: -100 });
+      sfxSparkle(); setTimeout(() => sfxSparkle(), 100);
+    } else {
+      cuisine.score += 1; cuisine.lastResult = "Bonne étoile !"; cuisine.flash = 0.3; sfxBlip();
+      cuisine.stars.push({ t: 0, x: 0, y: 0, vy: -60 });
+    }
+    if (p1 >= 0.45 && p1 <= 0.55) cuisine.line1.pos = -0.1; else cuisine.line2.pos = -0.1;
+  } else {
+    cuisine.lastResult = "Trop tôt / tard !"; sfxHurt();
+  }
+  cuisine.resultT = 0.9;
+  cuisine.step++;
+  if (cuisine.step >= CUISINE_STEPS) { game.state = "cuisinewin"; cuisine.winT = 0; sfxFanfare(); }
+}
+function drawStar(g, cx, cy, r, color) {
+  g.fillStyle = color || "#ffd700";
+  g.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const rr = k % 2 === 0 ? r : r * 0.45;
+    const a = -Math.PI / 2 + k * Math.PI / 5;
+    g[k ? "lineTo" : "moveTo"](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  g.closePath(); g.fill();
+}
+function drawSnowmanShape(g, cx, cy, s, color) {
+  g.fillStyle = color || "#f8f8ff";
+  g.beginPath(); g.arc(cx, cy - s * 0.5, s * 0.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(cx, cy + s * 0.3, s * 0.7, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#f08c28";
+  g.beginPath(); g.moveTo(cx, cy - s * 0.5); g.lineTo(cx + s * 0.4, cy - s * 0.6); g.lineTo(cx, cy - s * 0.7); g.fill();
+  g.fillStyle = "#222";
+  g.beginPath(); g.arc(cx - s * 0.15, cy - s * 0.6, s * 0.08, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(cx + s * 0.15, cy - s * 0.6, s * 0.08, 0, Math.PI * 2); g.fill();
+}
+
+function drawCuisine(t) {
+  const g = ctx;
+  const viewH = MG_BOTTOM;
+  // fond carrelé
+  g.fillStyle = "#e8dcc8"; g.fillRect(0, 0, WIDTH, viewH);
+  g.strokeStyle = "rgba(180,160,130,0.3)"; g.lineWidth = 1;
+  for (let y = 0; y < viewH; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(WIDTH, y); g.stroke(); }
+  for (let x = 0; x < WIDTH; x += 44) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, viewH); g.stroke(); }
+
+  // titre
+  g.fillStyle = "#5a3a1e"; g.font = "bold 38px Georgia, serif"; g.textAlign = "center";
+  g.fillText("⭐👶 Deux lignes de production vers le FOUR !", WIDTH / 2, 52);
+
+  // zone des 2 tapis (de gauche à droite, le four est au bout à droite)
+  const beltX = 30, beltW = WIDTH - 200;
+  const beltY1 = viewH * 0.28, beltY2 = viewH * 0.52, beltH = 60;
+
+  for (const [beltY, pos, shape] of [[beltY1, cuisine.line1.pos, "star"], [beltY2, cuisine.line2.pos, "snowman"]]) {
+    // tapis
+    g.fillStyle = "#555"; rr(g, beltX, beltY, beltW, beltH, 6); g.fill();
+    g.strokeStyle = "#333"; g.lineWidth = 2; rr(g, beltX, beltY, beltW, beltH, 6); g.stroke();
+    g.lineWidth = 1;
+    // rouleaux animés
+    g.strokeStyle = "#777"; g.lineWidth = 2;
+    for (let x = beltX + 15 - (t / 25) % 30; x < beltX + beltW; x += 30) {
+      g.beginPath(); g.moveTo(x, beltY + 4); g.lineTo(x, beltY + beltH - 4); g.stroke();
+    }
+    g.lineWidth = 1;
+    // zone de découpe (45-55%)
+    const zx = beltX + beltW * 0.45, zw = beltW * 0.10;
+    g.fillStyle = cuisine.flash > 0 ? "rgba(140,240,140,0.8)" : "rgba(100,200,100,0.35)";
+    g.fillRect(zx, beltY - 8, zw, beltH + 16);
+    g.strokeStyle = "#4a9a4a"; g.lineWidth = 3; g.strokeRect(zx, beltY - 8, zw, beltH + 16); g.lineWidth = 1;
+    // emporte-pièce au centre
+    const cutX = beltX + beltW * 0.5;
+    if (shape === "star") drawStar(g, cutX, beltY + beltH / 2, 26, cuisine.flash > 0 ? "#ffff80" : "#c0c8d8");
+    else drawSnowmanShape(g, cutX, beltY + beltH / 2, 22, cuisine.flash > 0 ? "#ffff80" : "#c0c8d8");
+    // label de la ligne
+    g.fillStyle = "#5a3a1e"; g.font = "bold 18px sans-serif"; g.textAlign = "left";
+    g.fillText(shape === "star" ? "⭐ Étoiles" : "👶 Bonshommes", beltX + 6, beltY - 12);
+    // la pâte qui avance
+    const dx = beltX + pos * beltW;
+    if (pos >= 0 && pos <= 1) {
+      g.fillStyle = "#f0dca8";
+      rr(g, dx - 40, beltY + 6, 80, beltH - 12, 10); g.fill();
+      g.fillStyle = "#e0c890"; rr(g, dx - 40, beltY + 6, 80, 12, 8); g.fill();
+      // décoផ្ស selon la forme
+      g.fillStyle = "#4a2a10";
+      if (shape === "star") drawStar(g, dx, beltY + beltH / 2, 12, "#c8a040");
+      else { g.beginPath(); g.arc(dx - 10, beltY + 25, 3, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(dx + 12, beltY + 38, 3, 0, Math.PI * 2); g.fill(); }
+    }
+  }
+
+  // --- FOUR au bout du chemin (à droite, centré verticalement) ---
+  const fx = beltX + beltW + 15, fy = viewH * 0.28, fw = 130, fh = beltY2 + beltH - fy;
+  g.fillStyle = "#444"; rr(g, fx, fy, fw, fh, 10); g.fill();
+  g.fillStyle = "#222"; rr(g, fx + 8, fy + 8, fw - 16, 34, 4); g.fill();
+  g.fillStyle = "#f0e8d8"; g.font = "bold 17px sans-serif"; g.textAlign = "center";
+  g.fillText("🔥 FOUR", fx + fw / 2, fy + 32);
+  const glow = 0.5 + 0.3 * Math.sin(t / 250);
+  g.fillStyle = `rgba(255,${130 + Math.floor(70 * glow)},30,1)`;
+  rr(g, fx + 10, fy + 52, fw - 20, fh - 70, 6); g.fill();
+  for (let i = 0; i < 5; i++) {
+    const flX = fx + 20 + i * 22 + Math.sin(t / 70 + i * 1.5) * 4;
+    const flH = 12 + 9 * Math.sin(t / 50 + i * 2.3);
+    g.fillStyle = i % 2 ? "#ff7010" : "#ffc030";
+    g.beginPath(); g.moveTo(flX - 6, fy + fh - 14); g.lineTo(flX + 6, fy + fh - 14); g.lineTo(flX, fy + fh - 14 - flH); g.fill();
+  }
+
+  // --- animation PARFAIT : étoiles dorées qui explosent ---
+  if (cuisine.perfectT > 0) {
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6 + t;
+      const r = (1.5 - cuisine.perfectT) * 200;
+      drawStar(g, WIDTH / 2 + Math.cos(a) * r, viewH * 0.4 + Math.sin(a) * r * 0.6, 10 + 6 * Math.sin(t * 10 + i), "#ffd700");
+    }
+    g.fillStyle = "rgba(255,215,0,0.15)";
+    g.beginPath(); g.arc(WIDTH / 2, viewH * 0.4, (1.5 - cuisine.perfectT) * 300, 0, Math.PI * 2); g.fill();
+  }
+  // étoiles/bonshommes découpés qui volent
+  for (const s of cuisine.stars) {
+    s.t += 1 / 60; s.y += s.vy * (1 / 60); s.vy += 300 * (1 / 60);
+    drawStar(g, WIDTH / 2 + (s.t * 80) % 200 - 100, viewH * 0.4 + s.y, 12, "#ffd700");
+  }
+  cuisine.stars = cuisine.stars.filter(s => s.t < 1.5);
+
+  // --- résultat du dernier coup ---
+  if (cuisine.resultT > 0) {
+    g.font = "bold 52px Georgia, serif"; g.textAlign = "center";
+    if (cuisine.lastResult.includes("RATÉ")) g.fillStyle = "#d02020";
+    else if (cuisine.lastResult.includes("PARFAIT")) g.fillStyle = "#c8a000";
+    else g.fillStyle = "#2a8a2a";
+    g.fillText(cuisine.lastResult, WIDTH / 2, 120);
+  }
+
+  // --- compteurs en bas, GROS ---
+  const by = viewH - 100;
+  g.fillStyle = "#8a6238"; g.fillRect(0, by - 30, WIDTH, 130);
+  g.fillStyle = "#f0e8d8"; g.font = "bold 32px sans-serif"; g.textAlign = "center";
+  g.fillText("Progression " + Math.min(cuisine.step, CUISINE_STEPS) + " / " + CUISINE_STEPS + "    ⭐ " + cuisine.score + "    ❌ " + cuisine.misses, WIDTH / 2, by + 10);
+  g.fillStyle = "#ffd700"; g.font = "bold 26px sans-serif";
+  g.fillText("👆 TOUCHE quand une pâte passe sous l'emporte-pièce !", WIDTH / 2, by + 50);
+
+  drawExitButton();
+}
+function drawCuisineWin(t) {
+  drawCuisine(t);
+  ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
+  ctx.fillStyle = "#ffd700"; ctx.font = "bold 56px Georgia, serif"; ctx.textAlign = "center";
+  ctx.fillText("🎉 FOURNÉE TERMINÉE ! 🎉", WIDTH / 2, MG_BOTTOM / 2 - 40);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 36px sans-serif";
+  ctx.fillText("⭐ " + cuisine.score + " points   ❌ " + cuisine.misses + " ratés", WIDTH / 2, MG_BOTTOM / 2 + 20);
+  ctx.fillStyle = "#8de08d"; ctx.font = "bold 28px sans-serif";
+  ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 80);
+}
+
 let updateCheckedAt = 0;
 function checkUpdate(force) {
   if (!force && Date.now() - updateCheckedAt < 30000) return;

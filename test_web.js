@@ -9,14 +9,41 @@ const ctxStub = new Proxy({}, {
   },
   set: (t, p, v) => { t[p] = v; return true; },
 });
-const makeCanvas = () => ({ getContext: () => ctxStub, width: 960, height: 704 });
+const makeCanvas = () => ({
+  getContext: () => ctxStub,
+  width: 960,
+  height: 704,
+  style: {},
+  addEventListener: noop,
+  removeEventListener: noop,
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: 960, height: 704 }),
+});
 const canvas = makeCanvas();
+const makeElement = () => ({
+  style: {},
+  addEventListener: noop,
+  removeEventListener: noop,
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
+  textContent: "",
+  innerHTML: "",
+  classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
+});
 const sandbox = {
   console,
-  document: { getElementById: () => canvas, createElement: () => makeCanvas(), querySelectorAll: () => [] },
+  document: {
+    getElementById: (id) => id === "game" ? canvas : makeElement(),
+    createElement: () => makeCanvas(),
+    querySelectorAll: () => [],
+    addEventListener: noop,
+    removeEventListener: noop,
+    body: makeElement(),
+  },
   navigator: {},
   requestAnimationFrame: noop,
   Math, Date, Set, Object, String, Number, Array,
+  sessionStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+  localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+  fetch: () => Promise.reject(new Error("no network")),
 };
 sandbox.addEventListener = noop;
 sandbox.setTimeout = () => 0;
@@ -173,6 +200,7 @@ assert(G.game.state === "play", "dialog fermé");
 G.game.player.x = 11 * 32 + 6; G.game.player.y = 3 * 32 + 6; // livre (étage 1)
 G.handleKey("KeyE");
 assert(G.game.journal.length === 1, "un indice d'un autre étage n'est pas ramassable");
+G.game.state = "play"; // reset si un mini-jeu a été déclenché (ex: Cour -> neige)
 
 // suspect (Louis, chambre Harry Potter — nord-ouest, étage 1, v54)
 G.game.floor = 1;
@@ -225,8 +253,8 @@ so.fleeT = 0;
 G.ark.introT = 2.0;
 G.initArk();
 G.game.state = "ark"; // (la boucle passe arkintro -> ark apres 1.8 s)
-assert(G.game.state === "ark" && G.ark.bricks.length === 72 && G.ark.left === 72,
-       "niveau arkanoid initialise (72 briques)");
+assert(G.game.state === "ark" && G.ark.bricks.length === 60 && G.ark.left === 60,
+       "niveau arkanoid initialise (60 briques)");
 assert(G.ark.hearts === 3 && G.ark.balls.length === 1 && G.ark.balls[0].stuck > 0,
        "3 coeurs, balle initiale collee a la raquette");
 assert(G.ark.bricks.filter(b => b.kind === "g").length === 5 &&
@@ -237,14 +265,14 @@ assert(G.ark.balls[0].stuck === 0 && G.ark.balls[0].vy < 0, "la balle est lancee
 // brique cadeau detruite par un tir -> bonus qui tombe (la 1re est pad2)
 const gb = G.ark.bricks.find(b => b.kind === "g");
 G.hitBrick(gb, "shot");
-assert(G.ark.drops.length === 1 && G.ark.left === 71, "brique cadeau -> un bonus tombe");
-G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 230;
+assert(G.ark.drops.length === 1 && G.ark.left === 59, "brique cadeau -> un bonus tombe");
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 335;
 G.updateArk();
 assert(G.ark.drops.length === 0 && G.ark.pad2T > 0, "bonus raquette double attrape (25 s)");
 // brique cadeau canon -> canon actif, puis tir
 const cb = G.ark.bricks.find(b => b.bonus === "canon");
 G.hitBrick(cb, "shot");
-G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 230;
+G.ark.drops[0].x = G.ark.pad.x; G.ark.drops[0].y = G.HEIGHT - 335;
 G.updateArk();
 assert(G.ark.pad.gun >= 1, "bonus canon attrape");
 const nbBul = G.ark.bullets.length;
@@ -256,7 +284,7 @@ const nbBall = G.ark.balls.length;
 const xb = G.ark.bricks.find(b => b.kind === "x");
 G.hitBrick(xb, "ball");
 assert(G.ark.balls.length === Math.min(6, nbBall + 2), "brique etoilee -> multiballes");
-assert(G.ark.left < 71, "l'explosion a detruit les briques voisines");
+assert(G.ark.left < 59, "l'explosion a detruit les briques voisines");
 // balle perdue -> un coeur en moins ; 0 coeur -> on recommence
 G.ark.balls = [];
 G.updateArk();
@@ -264,7 +292,7 @@ assert(G.ark.hearts === 2 && G.ark.balls.length === 1 && G.ark.balls[0].stuck > 
        "balle perdue : un coeur en moins, nouvelle balle collee");
 G.ark.hearts = 1; G.ark.balls = [];
 G.updateArk();
-assert(G.ark.hearts === 3 && G.ark.left === 72 && G.ark.bricks.length === 72,
+assert(G.ark.hearts === 3 && G.ark.left === 60 && G.ark.bricks.length === 60,
        "la souris rit : briques reconstruites, 3 coeurs");
 // victoire -> indice bonus dans le journal
 G.ark.bricks = []; G.ark.left = 0;
