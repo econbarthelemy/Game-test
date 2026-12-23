@@ -1,37 +1,32 @@
 # ÉTAT DU JEU — « Le Mystère de la Nuit de Noël — 3, rue Coli »
 
-_Mis à jour après la livraison v69 (piano tourné, gameplay Worms amélioré)._
+_Mis à jour après la livraison v70 (piano face à Pauline)._
 
-## Version courante : v69
+## Version courante : v70
 
-- Lien versionné : `https://raw.githack.com/econbarthelemy/Game-test/main/docs/v69/index.html`
+- Lien versionné : `https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/index.html`
 - Lien canonical : `https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html`
 
-### Contenu v69
+### Contenu v70
 
-Piano tourné de 90° (anti-horaire) et gameplay Worms retravaillé :
+Piano de Pauline tourné de 90° dans le sens horaire (v69 -> v70) :
 
-1. **Piano de Pauline** : corps horizontal, clavier intégré, table enlevée.
-2. **Vies visibles** : panneaux TOI/ADV. avec cœurs + valeur numérique.
-3. **Dégâts de chute** : une chute de trop haut fait perdre une vie
-   (texte flottant "-1 ❤ CHUTE !").
-4. **Visée complète** : de tout en bas à tout en haut (physique refondue,
-   aperçu de trajectoire aligné).
-5. **Jauge de force** : grande jauge colorée avec pourcentage pendant la charge.
-6. **Adversaire** : visée balistique résolue (gravité 400), montée en
-   compétence après 4 tirs, petite erreur résiduelle pour rester battable.
+1. **Corps vertical**, clavier intégré sur la face **gauche**, face à Pauline.
+2. **Pauline inchangée** : sa main glisse le long des touches (jeu naturel).
+3. Touches noires côté corps, notes qui montent, piano dégagé du mur.
+4. Rendu contrôlé par capture du vrai moteur de dessin (node + @napi-rs/canvas).
 
 ### Architecture
 
 - **Deux moteurs synchronisés** :
   - `main.py` (~5220 lignes) : moteur Python/pygame pour PC/local
   - `docs/app.js` (~6560 lignes) : portage PWA web pour iPhone/navigateur
-- **Structure** : `docs/` (racine canonique) + `docs/v69/` (dossier versionné).
+- **Structure** : `docs/` (racine canonique) + `docs/v70/` (dossier versionné).
   Anciens dossiers v45-v62 supprimés.
 - **Constantes clés** : TILE=32, carte 30×34, WIDTH=960, HEIGHT=1152,
   MG_BOTTOM=HEIGHT-170 (ou adapté portrait iPhone), vitesse joueur 3.5
 
-### Tests (tous verts en v69)
+### Tests (tous verts en v70)
 
 ```bash
 node --check docs/app.js           # syntaxe du moteur web
@@ -48,11 +43,12 @@ python test_reachability.py        # BFS : toutes les pièces accessibles
 - GitHub Pages déploie le dossier `docs/` à chaque push sur `main`
 - `.github/workflows/deploy-pages.yml`
 - Vérification de version via `docs/version.json` (fetch dans app.js)
-- Service worker actif : cache `manoir-noel-v69`
+- Service worker actif : cache `manoir-noel-v70`
 
 ### Historique
 
 - **v62** : nettoyage structure (17 dossiers supprimés, ~90K lignes), nommage
   unifié `app.js`, bug arkanoid ARK_EXPLO colonne 11→9.
 - **v68** : retouches (brouillard, portes, piano, Jean, Worms circle∩decor).
-- **v69** (courante) : piano tourné 90°, gameplay Worms (vies, chutes, visée, jauge).
+- **v69** : piano tourné 90° anti-horaire, gameplay Worms (vies, chutes, visée, jauge).
+- **v70** (courante) : piano tourné 90° horaire, clavier face à Pauline.

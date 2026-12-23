@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v69";
+const VERSION = "v70";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -5138,18 +5138,19 @@ function drawSuspectExtra(data, cx, cy) {
     // Clavier sur la face gauche, dans le sens des doigts de Pauline. Notes qui montent.
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      // Piano DROIT tourné de 90° dans le sens anti-horaire : corps HORIZONTAL,
-      // clavier intégré dans le bas du corps (plus de petite table à côté).
-      const pW = 64, pH = 34;
-      const pianoX = cx + 8, pianoY = cy - 24; // coin haut-gauche du corps
+      // Piano DROIT tourné de 90° dans le sens HORAIRE (par rapport à la v70) :
+      // corps VERTICAL, et le clavier intégré sur la face GAUCHE du corps,
+      // bien FACE à Pauline (elle joue dessus, plus sur le côté).
+      const pW = 34, pH = 64;
+      const pianoX = cx + 38, pianoY = cy - 36; // coin haut-gauche du corps
       // ombre au sol
       ctx.fillStyle = "rgba(0,0,0,0.20)";
-      ctx.beginPath(); ctx.ellipse(pianoX + pW / 2, pianoY + pH + 9, pW * 0.55, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(pianoX - 6 + pW / 2, pianoY + pH + 9, pW * 0.9, 6, 0, 0, Math.PI * 2); ctx.fill();
       // pieds
       ctx.fillStyle = "#0a0503";
-      ctx.fillRect(pianoX + 5, pianoY + pH, 6, 9);
-      ctx.fillRect(pianoX + pW - 11, pianoY + pH, 6, 9);
-      // corps du piano (bois noir laqué), horizontal
+      ctx.fillRect(pianoX + 4, pianoY + pH, 6, 9);
+      ctx.fillRect(pianoX + pW - 10, pianoY + pH, 6, 9);
+      // corps du piano (bois noir laqué), vertical
       ctx.fillStyle = "#140d08";
       rr(ctx, pianoX, pianoY, pW, pH, 4); ctx.fill();
       // liseré doré + reflet sur le dessus
@@ -5157,23 +5158,24 @@ function drawSuspectExtra(data, cx, cy) {
       rr(ctx, pianoX + 2, pianoY + 2, pW - 4, pH - 4, 3); ctx.stroke(); ctx.lineWidth = 1;
       ctx.fillStyle = "rgba(255,255,255,0.08)";
       ctx.fillRect(pianoX + 4, pianoY + 4, pW - 8, 7);
-      // CLAVIER intégré dans le bas du corps, face à Pauline
-      const kbX = pianoX + 4, kbY = pianoY + pH - 13, kbW = pW - 8, kbH = 11;
+      // CLAVIER intégré sur la face GAUCHE du corps, tourné vers Pauline :
+      // les touches sont empilées verticalement, les noires côté corps (arrière).
+      const kbW = 12, kbX = pianoX - kbW, kbY = pianoY + 6, kbH = pH - 12;
       ctx.fillStyle = "#fafaf2"; ctx.fillRect(kbX, kbY, kbW, kbH);
       ctx.strokeStyle = "#c8c8c0"; ctx.lineWidth = 1;
       for (let i = 1; i < 10; i++) {
-        ctx.beginPath(); ctx.moveTo(kbX + i * (kbW / 10), kbY); ctx.lineTo(kbX + i * (kbW / 10), kbY + kbH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(kbX, kbY + i * (kbH / 10)); ctx.lineTo(kbX + kbW, kbY + i * (kbH / 10)); ctx.stroke();
       }
-      // touches noires (plus courtes, vers l'arrière = haut du clavier)
+      // touches noires (plus courtes, vers l'arrière = côté droit, contre le corps)
       ctx.fillStyle = "#111";
       for (let i = 0; i < 9; i++) {
         if (i === 2 || i === 6) continue; // pas de noire entre mi-fa ni si-do
-        ctx.fillRect(kbX + (i + 1) * (kbW / 10) - 2, kbY, 4, kbH * 0.55);
+        ctx.fillRect(kbX + kbW * 0.45, kbY + (i + 1) * (kbH / 10) - 2, kbW * 0.55, 4);
       }
       ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 1.5; ctx.strokeRect(kbX, kbY, kbW, kbH); ctx.lineWidth = 1;
-      // bras de Pauline qui joue : main animée sur les touches
-      const handY = kbY + 5 + Math.sin(t * 10) * 2;
-      const handX = kbX + 12 + Math.sin(t * 7) * 5;
+      // bras de Pauline qui joue : sa main glisse le long des touches (de haut en bas)
+      const handY = cy - 2 + Math.sin(t * 7) * 8;
+      const handX = kbX + 4 + Math.sin(t * 10) * 1.5;
       ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(cx + 8, cy - 6); ctx.lineTo(handX, handY); ctx.stroke();
       ctx.lineWidth = 1;
