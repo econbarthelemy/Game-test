@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v72";
+const VERSION = "v73";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -3312,7 +3312,7 @@ function intersects(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
-// ------------------------------------------------------- voiture de la cour (v72)
+// ------------------------------------------------------- voiture de la cour (v73)
 // Une petite voiture garée dans la cour : on monte avec E (?), on conduit vite
 // mais UNIQUEMENT dans la cour (impossible d'entrer dans la maison), et on
 // redescend avec E. Moteur, crissements de pneus au braquage, pouet pouet à
@@ -3580,7 +3580,7 @@ function near(pos, floor) {
 }
 
 function interact() {
-  // Voiture de la cour (v72) : E monte dedans / en descend, prioritaire près d'elle.
+  // Voiture de la cour (v73) : E monte dedans / en descend, prioritaire près d'elle.
   if (game.floor === 0 && game.inCar) { exitCar(); return; }
   if (game.floor === 0 && nearCar()) { enterCar(); return; }
   const [stx, sty] = playerTile();
@@ -4054,7 +4054,7 @@ function sfxScreech() {
   src.start(t0);
   tone(900, 0.26, { type: "sawtooth", vol: 0.07, slide: -350 });
 }
-// ---- bruitages des shows de suspects (v72) ----
+// ---- bruitages des shows de suspects (v73) ----
 function sfxSpell() {
   // sortilège de Louis : arpège magique montant + brillance aiguë
   [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.22, { type: "sine", vol: 0.3, at: i * 0.08 }));
@@ -4999,12 +4999,12 @@ const MG_BOTTOM = TALL_VIEW ? Math.floor(HEIGHT * (WIN_H - 180) / WIN_H) : HEIGH
 const MG_PS = Math.min(2.2, MG_BOTTOM / (PLAT.H * 32));
 
 const INV = {
-  ROWS: 4, COLS: 8, CW: 56, CH: 34, GX: 8, GY: 14, TOP: 110, LEFT: 228,
+  ROWS: 4, COLS: 8, CW: 64, CH: 40, GX: 10, GY: 16, TOP: 120, LEFT: 189,
   LINE: MG_BOTTOM - 170,
 };
 const INV_BONUS = { "0,2": "double", "0,5": "triple", "1,4": "shield" };
 const inv = {
-  p: null, aliens: [], shots: [], bombs: [], drops: [], bunkers: [],
+  p: null, aliens: [], shots: [], bombs: [], drops: [], bunkers: [], bursts: [],
   left: 0, fx: 0, fy: 0, dir: 1, hearts: 3,
   gun: 0, gunT: 0, shield: false, shieldT: 0, cool: 0, hurtT: 0,
   introT: 0, winT: 0,
@@ -5023,9 +5023,9 @@ function initInv() {
     }
   }
   inv.left = inv.aliens.length;
-  inv.p = { x: WIDTH / 2, w: 46 };
+  inv.p = { x: WIDTH / 2, w: 62 };
   inv.fx = 0; inv.fy = 0; inv.dir = 1;
-  inv.shots = []; inv.bombs = []; inv.drops = [];
+  inv.shots = []; inv.bombs = []; inv.drops = []; inv.bursts = [];
   inv.bunkers = [{ x: 180, hp: 6 }, { x: WIDTH / 2, hp: 6 }, { x: WIDTH - 180, hp: 6 }];
   inv.hearts = 3; inv.gun = 0; inv.gunT = 0; inv.shield = false; inv.shieldT = 0;
   inv.cool = 0; inv.hurtT = 0;
@@ -5040,7 +5040,7 @@ function shootInv() {
   if (inv.cool > 0) return;
   inv.cool = 18;
   sfxLaser();
-  const py = MG_BOTTOM - 78;
+  const py = MG_BOTTOM - 100;
   if (inv.gun === 0) {
     inv.shots.push({ x: inv.p.x, y: py, vx: 0 });
   } else if (inv.gun === 1) {
@@ -5057,8 +5057,10 @@ function hitAlien(a, src) {
   a.alive = false;
   inv.left--;
   sfxAlien();
+  const [ax, ay] = alienXY(a);
+  // v73 : la toile ÉCLATE (fils qui se brisent + particules) — meilleur feeling
+  inv.bursts.push({ x: ax + INV.CW / 2, y: ay + INV.CH / 2, t: 0 });
   if (a.bonus) {
-    const [ax, ay] = alienXY(a);
     inv.drops.push({ x: ax + INV.CW / 2, y: ay + INV.CH / 2, kind: a.bonus });
   }
   return true;
@@ -5111,7 +5113,7 @@ function updateInv() {
     for (const a of inv.aliens) {
       if (!a.alive) continue;
       const [ax, ay] = alienXY(a);
-      if (s.x >= ax - 3 && s.x <= ax + INV.CW + 3 && s.y >= ay - 3 && s.y <= ay + INV.CH + 3) {
+      if (s.x >= ax - 6 && s.x <= ax + INV.CW + 6 && s.y >= ay - 6 && s.y <= ay + INV.CH + 6) {
         hitAlien(a, "shot");
         inv.shots.splice(inv.shots.indexOf(s), 1);
         break;
@@ -5126,14 +5128,14 @@ function updateInv() {
     let blocked = false;
     for (const bk of inv.bunkers) {
       if (bk.hp <= 0) continue;
-      const w = 20 + bk.hp * 5, h = 8 + bk.hp * 2.2;
+      const w = 26 + bk.hp * 6, h = 10 + bk.hp * 2.6;
       if (Math.abs(b.x - bk.x) < w && b.y > BY - h && b.y < BY + h) {
         bk.hp--; blocked = true; break;
       }
     }
     if (blocked) { inv.bombs.splice(inv.bombs.indexOf(b), 1); continue; }
-    if (inv.hurtT <= 0 && Math.abs(b.x - inv.p.x) < inv.p.w / 2 + 6 &&
-        b.y > MG_BOTTOM - 92 && b.y < MG_BOTTOM - 40) {
+    if (inv.hurtT <= 0 && Math.abs(b.x - inv.p.x) < inv.p.w / 2 + 8 &&
+        b.y > MG_BOTTOM - 118 && b.y < MG_BOTTOM - 40) {
       if (inv.shield) { inv.shield = false; inv.shieldT = 0; }
       else hitPlayer();
       inv.bombs.splice(inv.bombs.indexOf(b), 1);
@@ -5143,7 +5145,7 @@ function updateInv() {
   for (const d of inv.drops.slice()) {
     d.y += 2.2;
     if (d.y > MG_BOTTOM + 20) { inv.drops.splice(inv.drops.indexOf(d), 1); continue; }
-    if (Math.abs(d.x - inv.p.x) < inv.p.w / 2 + 14 && Math.abs(d.y - (MG_BOTTOM - 58)) < 22) {
+    if (Math.abs(d.x - inv.p.x) < inv.p.w / 2 + 16 && Math.abs(d.y - (MG_BOTTOM - 66)) < 28) {
       if (d.kind === "double") { inv.gun = 1; inv.gunT = 720; }
       else if (d.kind === "triple") { inv.gun = 2; inv.gunT = 720; }
       else if (d.kind === "shield") { inv.shield = true; inv.shieldT = 720; }
@@ -5152,6 +5154,11 @@ function updateInv() {
       game.banner = d.kind === "double" ? "Tir double !"
                   : d.kind === "triple" ? "Tir triple !" : "Bouclier !";
     }
+  }
+  // éclats de toile (v73) : ils vieillissent et disparaissent
+  for (const b2 of inv.bursts.slice()) {
+    b2.t += 1 / 60;
+    if (b2.t > 0.45) inv.bursts.splice(inv.bursts.indexOf(b2), 1);
   }
   // victoire : toile entierement deecharree
   if (inv.left <= 0) { game.state = "invwin"; inv.winT = 0; sfxFanfare(); }
@@ -5193,18 +5200,21 @@ function drawInv(t) {
       g.closePath(); g.stroke();
     }
     g.lineWidth = 1;
-    // petite araignee qui descend au centre
+    // araignee qui descend au centre (v73 : plus grosse, bien visible)
     const sy = cy - 120 + 130 * k;
-    g.strokeStyle = "#c9c2d6";
-    g.beginPath(); g.moveTo(cx, cy - 150); g.lineTo(cx, sy - 9); g.stroke();
+    g.strokeStyle = "#c9c2d6"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(cx, cy - 150); g.lineTo(cx, sy - 13); g.stroke();
     g.fillStyle = "#2c2430";
-    g.beginPath(); g.ellipse(cx, sy, 12, 9, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(cx, sy - 10, 5.5, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "#4a4252"; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(cx, sy, 17, 13, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx, sy - 14, 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ff5a5a";
+    g.beginPath(); g.arc(cx - 3, sy - 15, 2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx + 3, sy - 15, 2, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#4a4252"; g.lineWidth = 2.5;
     for (const s3 of [-2, -1, 1, 2]) {
       g.beginPath(); g.moveTo(cx, sy);
-      g.lineTo(cx + s3 * 10, sy - 7 + Math.abs(s3));
-      g.lineTo(cx + s3 * 16, sy + 8); g.stroke();
+      g.lineTo(cx + s3 * 14, sy - 10 + Math.abs(s3) * 1.5);
+      g.lineTo(cx + s3 * 22, sy + 11); g.stroke();
     }
     g.lineWidth = 1;
     g.textAlign = "center";
@@ -5244,16 +5254,34 @@ function drawInv(t) {
     g.fillStyle = "rgba(255,240,210," + (0.08 + 0.14 * Math.abs(Math.sin(t / 900 + i))) + ")";
     g.fillRect(px, py, 2, 2);
   }
-  // araignees de la toile
+  // grande toile de fond derrière les araignées (v73)
+  const webCx = INV.LEFT + inv.fx + ((INV.COLS - 1) * (INV.CW + INV.GX) + INV.CW) / 2;
+  const webCy = INV.TOP + inv.fy + ((INV.ROWS - 1) * (INV.CH + INV.GY) + INV.CH) / 2;
+  g.strokeStyle = "rgba(230,230,245,0.10)"; g.lineWidth = 1;
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    g.beginPath(); g.moveTo(webCx, webCy);
+    g.lineTo(webCx + Math.cos(a) * 430, webCy + Math.sin(a) * 310); g.stroke();
+  }
+  for (let r2 = 1; r2 <= 5; r2++) {
+    g.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const a = i * Math.PI / 6;
+      const px = webCx + Math.cos(a) * r2 * 86, py = webCy + Math.sin(a) * r2 * 62;
+      if (i) g.lineTo(px, py); else g.moveTo(px, py);
+    }
+    g.stroke();
+  }
+  // araignees de la toile (v73 : bien plus grosses, reine avec couronne)
   for (const a of inv.aliens) {
     if (!a.alive) continue;
     const [ax, ay] = alienXY(a);
-    const s = a.kind === "bebe" ? 0.72 : a.kind === "reine" ? 1.1 : 1;
+    const s = a.kind === "bebe" ? 0.95 : a.kind === "reine" ? 1.6 : 1.4;
     const cx2 = ax + INV.CW / 2, cy2 = ay + INV.CH / 2 + Math.sin(t / 300 + a.cx) * 2;
     g.strokeStyle = "rgba(230,230,240,0.45)";
-    g.beginPath(); g.moveTo(cx2, ay - 12); g.lineTo(cx2, cy2 - 12 * s); g.stroke();
+    g.beginPath(); g.moveTo(cx2, ay - 14); g.lineTo(cx2, cy2 - 12 * s); g.stroke();
     g.strokeStyle = a.kind === "reine" ? "#c99a2e" : "#4a4252";
-    g.lineWidth = 2;
+    g.lineWidth = 2.4;
     for (const leg of [-2, -1, 1, 2]) {
       g.beginPath(); g.moveTo(cx2, cy2);
       g.lineTo(cx2 + leg * 10 * s, cy2 - 7 * s + Math.sin(t / 200 + leg + a.cx) * 2);
@@ -5264,27 +5292,58 @@ function drawInv(t) {
     g.beginPath(); g.ellipse(cx2, cy2 + 3 * s, 13 * s, 10 * s, 0, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.arc(cx2, cy2 - 9 * s, 6 * s, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#ff5a5a";
-    g.beginPath(); g.arc(cx2 - 2.5 * s, cy2 - 10 * s, 1.6, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(cx2 + 2.5 * s, cy2 - 10 * s, 1.6, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx2 - 2.5 * s, cy2 - 10 * s, 1.6 * s, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx2 + 2.5 * s, cy2 - 10 * s, 1.6 * s, 0, Math.PI * 2); g.fill();
+    if (a.kind === "reine") { // petite couronne dorée de la reine
+      g.fillStyle = "#fad250";
+      const cy3 = cy2 - 15 * s;
+      g.beginPath();
+      g.moveTo(cx2 - 8, cy3); g.lineTo(cx2 - 8, cy3 - 7); g.lineTo(cx2 - 4, cy3 - 3);
+      g.lineTo(cx2, cy3 - 8); g.lineTo(cx2 + 4, cy3 - 3); g.lineTo(cx2 + 8, cy3 - 7);
+      g.lineTo(cx2 + 8, cy3); g.closePath(); g.fill();
+    }
     if (a.bonus) {
       g.strokeStyle = a.bonus === "double" ? "#e65a5a" : a.bonus === "triple" ? "#fad250" : "#5ab0e6";
-      g.lineWidth = 2;
-      g.beginPath(); g.arc(cx2, cy2, 21 * s, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(cx2, cy2, 26 * s, 0, Math.PI * 2); g.stroke();
       g.lineWidth = 1;
     }
   }
-  // gouttes de soie
+  // éclats de toile quand on touche une araignée (v73)
+  for (const b2 of inv.bursts) {
+    const k2 = b2.t / 0.45;
+    g.strokeStyle = "rgba(240,240,250," + (0.85 * (1 - k2)).toFixed(2) + ")";
+    g.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.3;
+      g.beginPath();
+      g.moveTo(b2.x + Math.cos(a) * 6, b2.y + Math.sin(a) * 6);
+      g.lineTo(b2.x + Math.cos(a) * (10 + k2 * 34), b2.y + Math.sin(a) * (10 + k2 * 34));
+      g.stroke();
+    }
+    g.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05 + 0.5;
+      g.fillStyle = "rgba(255,255,255," + (0.9 * (1 - k2)).toFixed(2) + ")";
+      g.beginPath();
+      g.arc(b2.x + Math.cos(a) * (8 + k2 * 30), b2.y + Math.sin(a) * (8 + k2 * 30) + k2 * k2 * 20, 2.2, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  // gouttes de soie (v73 : plus grosses)
   for (const b of inv.bombs) {
     g.strokeStyle = "rgba(230,230,240,0.55)";
-    g.beginPath(); g.moveTo(b.x, b.y - 18); g.lineTo(b.x, b.y - 5); g.stroke();
+    g.beginPath(); g.moveTo(b.x, b.y - 26); g.lineTo(b.x, b.y - 8); g.stroke();
     g.fillStyle = "#c9c2d6";
-    g.beginPath(); g.arc(b.x, b.y, 4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(b.x, b.y, 7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(255,255,255,0.6)";
+    g.beginPath(); g.arc(b.x - 2, b.y - 2, 2.4, 0, Math.PI * 2); g.fill();
   }
-  // bunkers de neige
+  // bunkers de neige (v73 : plus grands)
   const BY = MG_BOTTOM - 140;
   for (const bk of inv.bunkers) {
     if (bk.hp <= 0) continue;
-    const w = 20 + bk.hp * 5, h = 8 + bk.hp * 2.2;
+    const w = 26 + bk.hp * 6, h = 10 + bk.hp * 2.6;
     g.fillStyle = "#eef3fa";
     g.beginPath();
     g.moveTo(bk.x - w, BY + h);
@@ -5295,59 +5354,61 @@ function drawInv(t) {
       g.beginPath(); g.moveTo(bk.x - 6, BY - h * 0.4); g.lineTo(bk.x + 2, BY + h * 0.4); g.stroke();
     }
   }
-  // boules de neige
+  // boules de neige (v73 : plus grosses, avec contour)
   for (const s4 of inv.shots) {
     g.fillStyle = "#f6f9ff";
-    g.beginPath(); g.arc(s4.x, s4.y, 4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(s4.x, s4.y, 7, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#b8c8e0"; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(s4.x, s4.y, 7, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1;
     g.fillStyle = "rgba(246,249,255,0.4)";
-    g.beginPath(); g.arc(s4.x - s4.vx, s4.y + 8, 2.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(s4.x - s4.vx, s4.y + 12, 4, 0, Math.PI * 2); g.fill();
   }
   // cadeaux qui tombent
   const dropCols = { double: "#e65a5a", triple: "#d9b23a", shield: "#5ab0e6" };
   for (const d of inv.drops) {
     g.fillStyle = dropCols[d.kind] || "#d9b23a";
-    g.fillRect(d.x - 10, d.y - 8, 20, 16);
+    g.fillRect(d.x - 14, d.y - 11, 28, 22);
     g.fillStyle = "rgba(255,255,255,0.85)";
-    g.fillRect(d.x - 2, d.y - 8, 4, 16);
-    g.fillRect(d.x - 10, d.y - 2, 20, 4);
+    g.fillRect(d.x - 3, d.y - 11, 6, 22);
+    g.fillRect(d.x - 14, d.y - 3, 28, 6);
   }
-  // bonhomme de neige lanceur
-  const px2 = inv.p.x, py2 = MG_BOTTOM - 58;
+  // bonhomme de neige lanceur (v73 : bien plus grand)
+  const px2 = inv.p.x, py2 = MG_BOTTOM - 66;
   if (!(inv.hurtT > 0 && Math.floor(t / 90) % 2)) {
     g.fillStyle = "#8a8578";
-    g.fillRect(px2 - 4, py2 - 48, 8, 16);
+    g.fillRect(px2 - 5, py2 - 62, 10, 20);
     g.fillStyle = "#f2f5fa";
-    g.beginPath(); g.arc(px2, py2, 16, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(px2, py2 - 22, 11, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(px2, py2, 21, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(px2, py2 - 28, 14, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#c0392b";
-    g.beginPath(); g.arc(px2, py2 - 27, 9, Math.PI, 0); g.fill();
-    g.fillRect(px2 - 9, py2 - 28, 18, 4);
+    g.beginPath(); g.arc(px2, py2 - 34, 12, Math.PI, 0); g.fill();
+    g.fillRect(px2 - 12, py2 - 35, 24, 5);
     g.fillStyle = "#20242c";
-    g.beginPath(); g.arc(px2 - 4, py2 - 24, 1.8, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(px2 + 4, py2 - 24, 1.8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(px2 - 5, py2 - 30, 2.4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(px2 + 5, py2 - 30, 2.4, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#e08a3a";
     g.beginPath();
-    g.moveTo(px2, py2 - 21); g.lineTo(px2 + 9, py2 - 19); g.lineTo(px2, py2 - 17);
+    g.moveTo(px2, py2 - 27); g.lineTo(px2 + 12, py2 - 24); g.lineTo(px2, py2 - 21);
     g.closePath(); g.fill();
   }
   if (inv.shield) {
     g.strokeStyle = "rgba(90,176,230,0.85)"; g.lineWidth = 3;
-    g.beginPath(); g.arc(px2, py2 - 16, 36 + Math.sin(t / 150) * 2, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(px2, py2 - 20, 46 + Math.sin(t / 150) * 2, 0, Math.PI * 2); g.stroke();
     g.lineWidth = 1;
   }
-  // HUD : coeurs, toiles restantes, bonus actifs
-  for (let i = 0; i < 3; i++) platHeart(g, 26 + i * 26, 62, 18, i < inv.hearts);
-  g.font = "bold 15px ui-monospace, Menlo, monospace";
+  // HUD : coeurs, toiles restantes, bonus actifs (v73 : plus lisible)
+  for (let i = 0; i < 3; i++) platHeart(g, 28 + i * 32, 66, 24, i < inv.hearts);
+  g.font = "bold 19px ui-monospace, Menlo, monospace";
   g.textAlign = "left";
   g.fillStyle = "#f0e8d8";
-  g.fillText("Toiles : " + inv.left + "/" + (INV.ROWS * INV.COLS), 100, 68);
+  g.fillText("Toiles : " + inv.left + "/" + (INV.ROWS * INV.COLS), 122, 74);
   let bonusTxt = "";
   if (inv.gun === 1) bonusTxt = "Tir double (E)";
   else if (inv.gun === 2) bonusTxt = "Tir triple (E)";
   if (inv.shield) bonusTxt += (bonusTxt ? "  \u00b7  " : "") + "Bouclier !";
   if (bonusTxt) {
     g.textAlign = "right"; g.fillStyle = "#fad250";
-    g.fillText(bonusTxt, WIDTH - 14, 68);
+    g.fillText(bonusTxt, WIDTH - 100, 74); // à gauche du bouton QUITTER
   }
   g.textAlign = "left";
   if (game.state === "invwin") {
@@ -5373,7 +5434,7 @@ function drawInv(t) {
   drawExitButton();
 }
 
-// ------------------------------------------------- shows périodiques des suspects (v72)
+// ------------------------------------------------- shows périodiques des suspects (v73)
 // Louis dit « Allohomora ! » et lance un sort lumineux de sa baguette, Martin se
 // jette par terre toutes les 30 s et tire dans tous les sens, Agathe se met à
 // danser toutes les 30 s, Édouard enfile son masque blanc à grillage et fait de
@@ -5610,7 +5671,7 @@ function drawSuspectExtra(data, cx, cy) {
     // Clavier sur la face gauche, dans le sens des doigts de Pauline. Notes qui montent.
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      // Piano DROIT tourné de 90° dans le sens HORAIRE (par rapport à la v72) :
+      // Piano DROIT tourné de 90° dans le sens HORAIRE (par rapport à la v73) :
       // corps VERTICAL, et le clavier intégré sur la face GAUCHE du corps,
       // bien FACE à Pauline (elle joue dessus, plus sur le côté).
       const pW = 34, pH = 64;
@@ -6238,7 +6299,7 @@ function draw() {
         let lunge = data.lunge && ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) : 0;
         let dance = data.dance ? -Math.abs(Math.sin(tsec * 6)) * 5 : 0;
         let sway = data.dance ? Math.sin(tsec * 6) * 5 : 0;
-        // v72 : mouvements amplifiés pendant les shows
+        // v73 : mouvements amplifiés pendant les shows
         if (key && showActive(key, tsec)) {
           const el = tsec - SHOWS[key].startedAt;
           if (key === "agathe") { dance = -Math.abs(Math.sin(el * 9)) * 16; sway = Math.sin(el * 9) * 14; }
@@ -6638,7 +6699,7 @@ function updateSnow(dt, keys) {
     if (held("ArrowDown") || held("KeyS") || touchHeld.has("ArrowDown")) snow.aim = Math.min(Math.PI / 2 - 0.18, snow.aim + 1.6 * dt);
   }
   if (snow.charging) {
-    // v72 : la jauge OSCILLE en temps réel (0 -> 1 -> 0 -> 1...) tant qu'on
+    // v73 : la jauge OSCILLE en temps réel (0 -> 1 -> 0 -> 1...) tant qu'on
     // maintient : on VOIT le lancer commencer (ça s'anime aussitôt), on dose
     // en relâchant au bon moment, et on voit la fin (flash « TIR ! »).
     const el = snow.t - snow.chargeStart;
@@ -6999,7 +7060,7 @@ function drawSnowGame(t) {
   g.fillText(snow.turn === "me" ? "☃️ TON TOUR" : "Tour adverse…", midX, 27);
   g.fillStyle = "#aac"; g.font = "16px sans-serif";
   g.fillText("💨 vent " + (snow.wind > 0 ? "→" : "←") + " " + Math.abs(Math.round(snow.wind)), midX, 49);
-  // JAUGE DE FORCE animée en TEMPS RÉEL (v72) : au repos elle est estompée,
+  // JAUGE DE FORCE animée en TEMPS RÉEL (v73) : au repos elle est estompée,
   // dès qu'on MAINTIENT elle s'anime (oscillation 0->1->0) avec bordure dorée
   // pulsée et curseur mobile — on voit le lancer COMMENCER — puis au relâchement
   // flash vert « TIR ! » avec la force verrouillée — on voit le lancer FINIR.
