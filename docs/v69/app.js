@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v68";
+const VERSION = "v69";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -5138,43 +5138,42 @@ function drawSuspectExtra(data, cx, cy) {
     // Clavier sur la face gauche, dans le sens des doigts de Pauline. Notes qui montent.
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      const pW = 32, pH = 78;
-      const pianoX = cx + 40, pianoY = cy - 50; // coin haut-gauche du piano droit
+      // Piano DROIT tourné de 90° dans le sens anti-horaire : corps HORIZONTAL,
+      // clavier intégré dans le bas du corps (plus de petite table à côté).
+      const pW = 64, pH = 34;
+      const pianoX = cx + 8, pianoY = cy - 24; // coin haut-gauche du corps
       // ombre au sol
       ctx.fillStyle = "rgba(0,0,0,0.20)";
-      ctx.beginPath(); ctx.ellipse(pianoX + pW / 2, pianoY + pH + 6, pW * 0.7, 6, 0, 0, Math.PI * 2); ctx.fill();
-      // corps du piano droit (bois noir laqué), bien vertical
+      ctx.beginPath(); ctx.ellipse(pianoX + pW / 2, pianoY + pH + 9, pW * 0.55, 6, 0, 0, Math.PI * 2); ctx.fill();
+      // pieds
+      ctx.fillStyle = "#0a0503";
+      ctx.fillRect(pianoX + 5, pianoY + pH, 6, 9);
+      ctx.fillRect(pianoX + pW - 11, pianoY + pH, 6, 9);
+      // corps du piano (bois noir laqué), horizontal
       ctx.fillStyle = "#140d08";
       rr(ctx, pianoX, pianoY, pW, pH, 4); ctx.fill();
-      // panneau supérieur et liseré doré
+      // liseré doré + reflet sur le dessus
       ctx.strokeStyle = "#caa04a"; ctx.lineWidth = 1.5;
       rr(ctx, pianoX + 2, pianoY + 2, pW - 4, pH - 4, 3); ctx.stroke(); ctx.lineWidth = 1;
       ctx.fillStyle = "rgba(255,255,255,0.08)";
-      ctx.fillRect(pianoX + 4, pianoY + 4, pW - 8, 10);
-      // pieds
-      ctx.fillStyle = "#0a0503";
-      ctx.fillRect(pianoX + 3, pianoY + pH, 5, 10);
-      ctx.fillRect(pianoX + pW - 8, pianoY + pH, 5, 10);
-      // CLAVIER à gauche du piano, face à Pauline (dans le sens de ses doigts)
-      const kbX = pianoX - 26, kbY = cy - 2, kbW = 30, kbH = 15;
-      // shelf du clavier
-      ctx.fillStyle = "#2a1a0e";
-      rr(ctx, kbX - 2, kbY + kbH, kbW + 6, 5, 2); ctx.fill();
-      // touches blanches (bandes verticales, du devant vers le piano)
+      ctx.fillRect(pianoX + 4, pianoY + 4, pW - 8, 7);
+      // CLAVIER intégré dans le bas du corps, face à Pauline
+      const kbX = pianoX + 4, kbY = pianoY + pH - 13, kbW = pW - 8, kbH = 11;
       ctx.fillStyle = "#fafaf2"; ctx.fillRect(kbX, kbY, kbW, kbH);
       ctx.strokeStyle = "#c8c8c0"; ctx.lineWidth = 1;
-      for (let i = 1; i < 7; i++) {
-        ctx.beginPath(); ctx.moveTo(kbX + i * (kbW / 7), kbY); ctx.lineTo(kbX + i * (kbW / 7), kbY + kbH); ctx.stroke();
+      for (let i = 1; i < 10; i++) {
+        ctx.beginPath(); ctx.moveTo(kbX + i * (kbW / 10), kbY); ctx.lineTo(kbX + i * (kbW / 10), kbY + kbH); ctx.stroke();
       }
-      // touches noires (plus courtes, vers l'arrière = côté piano, à droite)
+      // touches noires (plus courtes, vers l'arrière = haut du clavier)
       ctx.fillStyle = "#111";
-      for (let i = 0; i < 5; i++) {
-        ctx.fillRect(kbX + 4 + i * (kbW / 7), kbY, 3, kbH * 0.6);
+      for (let i = 0; i < 9; i++) {
+        if (i === 2 || i === 6) continue; // pas de noire entre mi-fa ni si-do
+        ctx.fillRect(kbX + (i + 1) * (kbW / 10) - 2, kbY, 4, kbH * 0.55);
       }
       ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 1.5; ctx.strokeRect(kbX, kbY, kbW, kbH); ctx.lineWidth = 1;
-      // bras de Pauline (sprite à gauche) qui joue : main animée sur les touches
-      const handY = kbY + 5 + Math.sin(t * 10) * 2.5;
-      const handX = kbX + 8 + Math.sin(t * 7) * 4;
+      // bras de Pauline qui joue : main animée sur les touches
+      const handY = kbY + 5 + Math.sin(t * 10) * 2;
+      const handX = kbX + 12 + Math.sin(t * 7) * 5;
       ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(cx + 8, cy - 6); ctx.lineTo(handX, handY); ctx.stroke();
       ctx.lineWidth = 1;
@@ -6120,9 +6119,9 @@ function initSnow() {
   const hm = makeTerrain();
   snow = {
     hm, hm0: Float32Array.from(hm),
-    me:  { x: 95, y: 0, hp: SNOW_HP, face: 1,  dir: 0 },
-    foe: { x: 865, y: 0, hp: SNOW_HP, face: -1, dir: 0 },
-    balls: [], particles: [], foeShots: 0,
+    me:  { x: 95, y: 0, hp: SNOW_HP, face: 1,  dir: 0, vy: 0, fallStart: null },
+    foe: { x: 865, y: 0, hp: SNOW_HP, face: -1, dir: 0, vy: 0, fallStart: null },
+    balls: [], particles: [], floatTexts: [], foeShots: 0,
     aim: -Math.PI / 3, power: 0.3, charging: false, chargeStart: 0,
     turn: "me", t: 0, shotActive: false, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "",
     introT: 0, winT: 0,
@@ -6140,20 +6139,42 @@ function updateSnow(dt, keys) {
   const held = (code) => keys && typeof keys.has === "function" ? keys.has(code) : !!(keys && keys[code]);
   const p = snow.turn === "me" ? snow.me : snow.foe;
   if (snow.turn === "me") {
-    if (held("ArrowLeft") || held("KeyQ") || touchHeld.has("ArrowLeft")) { p.face = -1; snow.aim = -Math.abs(snow.aim); }
-    if (held("ArrowRight") || held("KeyD") || touchHeld.has("ArrowRight")) { p.face = 1; snow.aim = -Math.abs(snow.aim); }
-    if (held("ArrowUp") || held("KeyW") || touchHeld.has("ArrowUp")) snow.aim = Math.max(-Math.PI + 0.15, snow.aim - 1.6 * dt);
-    if (held("ArrowDown") || held("KeyS") || touchHeld.has("ArrowDown")) snow.aim = Math.min(-0.15, snow.aim + 1.6 * dt);
+    if (held("ArrowLeft") || held("KeyQ") || touchHeld.has("ArrowLeft")) p.face = -1;
+    if (held("ArrowRight") || held("KeyD") || touchHeld.has("ArrowRight")) p.face = 1;
+    // Visée de TOUT EN BAS (quasi vertical vers le sol, aim > 0) à TOUT EN HAUT
+    // (zenith aim = -PI/2, et un peu au-delà pour les cloches en arrière).
+    if (held("ArrowUp") || held("KeyW") || touchHeld.has("ArrowUp")) snow.aim = Math.max(-Math.PI / 2 - 0.35, snow.aim - 1.6 * dt);
+    if (held("ArrowDown") || held("KeyS") || touchHeld.has("ArrowDown")) snow.aim = Math.min(Math.PI / 2 - 0.18, snow.aim + 1.6 * dt);
   }
   if (snow.charging) snow.power = Math.min(1, 0.05 + (snow.t - snow.chargeStart) * 1.15);
   for (const pp of [snow.me, snow.foe]) {
     const gy = terrainYAt(snow.hm, pp.x);
     if (pp.y < gy - 1) {
       // chute dans un trou : gravité + poussière à l'atterrissage
+      if (pp.fallStart == null) pp.fallStart = pp.y;
       pp.vy = (pp.vy || 0) + 1100 * dt;
       pp.y = Math.min(pp.y + pp.vy * dt, gy);
-      if (pp.y >= gy) { pp.vy = 0; burst(pp.x, gy, "#ffffff"); burst(pp.x, gy, "#c8d8e8"); snow.shake = Math.max(snow.shake, 0.4); }
-    } else { pp.y = gy; pp.vy = 0; }
+      if (pp.y >= gy) {
+        const fallDist = gy - pp.fallStart;
+        pp.vy = 0; pp.fallStart = null;
+        burst(pp.x, gy, "#ffffff"); burst(pp.x, gy, "#c8d8e8");
+        snow.shake = Math.max(snow.shake, 0.4);
+        // Dégâts de chute : tomber de trop haut fait perdre une vie.
+        if (fallDist > 45 && !snow.over) {
+          pp.hp -= 1;
+          snow.hitFlash = 0.5; snow.shake = 1;
+          burst(pp.x, gy - 30, "#ff6060");
+          sfxHurt();
+          snow.floatTexts.push({ x: pp.x, y: gy - 80, text: "-1 ❤ CHUTE !", life: 1.8, color: "#ff6060" });
+          if (pp.hp <= 0) {
+            snow.over = true; snow.charging = false;
+            snow.winner = pp === snow.me ? "L'ADVERSAIRE GAGNE !" : "TU AS GAGNÉ ! 🎉";
+            if (pp === snow.foe) sfxFanfare(); else sfxHurt();
+            game.state = "snowwin"; snow.winT = 0;
+          }
+        }
+      }
+    } else { pp.y = gy; pp.vy = 0; pp.fallStart = null; }
   }
   if (snow.turn === "foe" && !snow.shotActive) {
     if (!snow._foeThinking) { snow._foeThinking = true; snow._foeAt = snow.t; }
@@ -6197,6 +6218,11 @@ function updateSnow(dt, keys) {
     pp.x += (pp.vx + snow.wind) * dt; pp.y += pp.vy * dt; pp.vy += 450 * dt; pp.life -= dt;
     if (pp.life <= 0) snow.particles.splice(i, 1);
   }
+  for (let i = snow.floatTexts.length - 1; i >= 0; i--) {
+    const ft = snow.floatTexts[i];
+    ft.y -= 34 * dt; ft.life -= dt;
+    if (ft.life <= 0) snow.floatTexts.splice(i, 1);
+  }
 }
 function burst(x, y, color) {
   for (let i = 0; i < 20; i++) {
@@ -6206,11 +6232,12 @@ function burst(x, y, color) {
 }
 function snowFire(p, aim, power) {
   // puissance réglable : on peut envoyer la boule très doucement (petit power)
+  // aim : 0 = horizontal, négatif = vers le haut, positif = vers le bas.
   const sp = 120 + power * 620;
   snow.balls.push({
     x: p.x + p.face * 30 * SNOW_SC, y: p.y - 40 * SNOW_SC,
-    vx: p.face * Math.cos(Math.abs(aim)) * sp,
-    vy: -Math.abs(Math.sin(aim)) * sp - 100,
+    vx: p.face * Math.cos(aim) * sp,
+    vy: Math.sin(aim) * sp,
     r: 15, owner: p === snow.me ? "me" : "foe",
   });
   snow.power = power;
@@ -6243,14 +6270,22 @@ function snowFoeShoot() {
   if (!snow || snow.over || snow.turn !== "foe" || snow.shotActive) return;
   const p = snow.foe;
   snow.foeShots = (snow.foeShots || 0) + 1;
-  const dx = Math.abs(snow.me.x - p.x), dy = p.y - snow.me.y;
+  const dx = Math.max(1, Math.abs(snow.me.x - p.x));
+  const relY = (snow.me.y - 24) - (p.y - 34); // torse du joueur vs main de l'adversaire
   p.face = snow.me.x < p.x ? -1 : 1;
-  let aim = -Math.max(0.35, Math.min(1.25, Math.atan2(dy + 120, Math.max(1, dx))));
-  let power = Math.min(1, Math.max(0.35, Math.hypot(dx, dy) / 700));
-  // Les 4 premiers tirs sont approximatifs ; ensuite l'adversaire s'améliore.
+  // Visée balistique : on résout la trajectoire (gravité 400) pour viser juste.
+  let power = 0.85;
+  const sp = 120 + power * 620;
+  const k = 200 * dx * dx / (sp * sp);
+  const disc = dx * dx - 4 * k * (k - relY);
+  let aim;
+  if (disc >= 0) aim = -Math.atan((dx - Math.sqrt(disc)) / (2 * k)); // trajectoire plate
+  else aim = -Math.PI / 4; // hors de portée : cloche à 45°
+  // Les 4 premiers tirs sont approximatifs ; ensuite l'adversaire s'améliore
+  // (mais garde une petite erreur résiduelle pour rester battable).
   const skill = Math.min(1, Math.max(0, (snow.foeShots - 4) / 4));
-  const errA = 0.5 * (1 - skill);
-  const errP = 0.32 * (1 - skill);
+  const errA = 0.08 + 0.42 * (1 - skill);
+  const errP = 0.06 + 0.26 * (1 - skill);
   aim += (Math.random() - 0.5) * 2 * errA;
   power = Math.max(0.2, Math.min(1, power + (Math.random() - 0.5) * 2 * errP));
   snowFire(p, aim, power);
@@ -6358,7 +6393,8 @@ function drawFighter(g, p, color, isAiming) {
     g.strokeStyle = "#b8c8dc"; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1;
     // preview trajectoire : MEME physique que le vrai tir (dt = 1/60, même gravité)
     const spPrev = 120 + snow.power * 620;
-    let px = hx, py = hy, pvx = p.face * Math.cos(Math.abs(a)) * spPrev, pvy = -Math.abs(Math.sin(a)) * spPrev - 100;
+    let px = x + p.face * 30 * SNOW_SC, py = y - 40 * SNOW_SC;
+    let pvx = p.face * Math.cos(a) * spPrev, pvy = Math.sin(a) * spPrev;
     const pdt = 1 / 60;
     for (let s2 = 0; s2 < 150; s2++) {
       pvy += 400 * pdt; pvx += snow.wind * pdt * 0.3; px += pvx * pdt; py += pvy * pdt;
@@ -6370,16 +6406,29 @@ function drawFighter(g, p, color, isAiming) {
       }
       if (py > terrainYAt(snow.hm, px) || px < 0 || px > WIDTH) break;
     }
-    // jauge de puissance
-    g.fillStyle = "rgba(0,0,0,0.6)"; g.fillRect(x - 55, y - 105, 110, 9);
-    g.fillStyle = snow.power > 0.75 ? "#ff3030" : snow.power > 0.45 ? "#ffd700" : "#50e050";
-    g.fillRect(x - 55, y - 105, 110 * snow.power, 9);
   }
   g.restore();
 }
+function drawHpPanel(g, x, y, w, name, hp, color, active) {
+  // Panneau de vies : nom, cœurs pleins/vides et valeur numérique bien lisible.
+  g.fillStyle = active ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.05)";
+  rr(g, x, y, w, 44, 10); g.fill();
+  g.strokeStyle = active ? color : "rgba(255,255,255,0.18)";
+  g.lineWidth = active ? 2.5 : 1;
+  rr(g, x, y, w, 44, 10); g.stroke(); g.lineWidth = 1;
+  g.textAlign = "left"; g.font = "bold 21px Georgia, serif";
+  g.fillStyle = color; g.fillText(name, x + 12, y + 30);
+  g.font = "bold 23px sans-serif";
+  for (let i = 0; i < SNOW_HP; i++) {
+    g.fillStyle = i < hp ? "#ff4060" : "rgba(255,255,255,0.16)";
+    g.fillText("❤", x + 80 + i * 26, y + 31);
+  }
+  g.fillStyle = "#fff"; g.font = "bold 19px sans-serif";
+  g.fillText(Math.max(0, hp) + "/" + SNOW_HP, x + 80 + SNOW_HP * 26 + 6, y + 30);
+}
 function drawSnowGame(t) {
   if (game.state === "snowintro" || !snow || !snow.me) {
-    drawMiniGameIntro("Bataille de boules de neige", "Vise, charge ton tir et fais tomber ton adversaire");
+    drawMiniGameIntro("Bataille de boules de neige", "Vise de tout en bas à tout en haut, dose ta force… et attention aux chutes !");
     return;
   }
   const g = ctx;
@@ -6439,18 +6488,45 @@ function drawSnowGame(t) {
   g.globalAlpha = 1;
   if (snow.hitFlash > 0) { g.fillStyle = "rgba(255,60,50," + (snow.hitFlash * 0.5).toFixed(2) + ")"; g.fillRect(-20, -20, WIDTH + 40, viewH + 40); }
   g.restore();
-  // HUD
+  // HUD : vies bien visibles (cœurs pleins/vides + valeur numérique)
   g.fillStyle = "rgba(5,8,25,0.8)"; g.fillRect(0, 0, WIDTH, 58);
-  g.textAlign = "center"; g.font = "bold 26px Georgia, serif";
-  g.fillStyle = snow.turn === "me" ? "#ff5050" : "#889";
-  g.fillText("TOI  " + "❤".repeat(Math.max(0, snow.me.hp)), WIDTH * 0.22, 24);
-  g.fillStyle = snow.turn === "foe" ? "#50a0ff" : "#889";
-  g.fillText("ADV.  " + "❤".repeat(Math.max(0, snow.foe.hp)), WIDTH * 0.78, 24);
-  g.fillStyle = "#ffd700"; g.font = "bold 19px sans-serif";
-  g.fillText(snow.turn === "me" ? "☃️ TON TOUR — ◀▶ direction, ▲▼ angle, MAINTENIR ? = charger" : "Tour adverse…", WIDTH / 2, 50);
-  // vent
-  g.textAlign = "right"; g.fillStyle = "#aac"; g.font = "16px sans-serif";
-  g.fillText("💨 vent " + (snow.wind > 0 ? "→" : "←") + " " + Math.abs(Math.round(snow.wind)), WIDTH - 90, 24);
+  const HPW = 286;
+  drawHpPanel(g, 10, 7, HPW, "TOI", snow.me.hp, "#ff5050", snow.turn === "me");
+  drawHpPanel(g, WIDTH - 96 - HPW, 7, HPW, "ADV.", snow.foe.hp, "#50a0ff", snow.turn === "foe");
+  const midX = (10 + HPW + (WIDTH - 96 - HPW)) / 2;
+  g.textAlign = "center";
+  g.font = "bold 19px sans-serif";
+  g.fillStyle = snow.turn === "me" ? "#ffd700" : "#aac";
+  g.fillText(snow.turn === "me" ? "☃️ TON TOUR" : "Tour adverse…", midX, 27);
+  g.fillStyle = "#aac"; g.font = "16px sans-serif";
+  g.fillText("💨 vent " + (snow.wind > 0 ? "→" : "←") + " " + Math.abs(Math.round(snow.wind)), midX, 49);
+  // JAUGE DE FORCE bien visible pendant le tour du joueur
+  if (snow.turn === "me" && !snow.over) {
+    const gw = 440, gh = 26, gx = (WIDTH - gw) / 2, gy = 78;
+    const pw = Math.max(0, Math.min(1, snow.power));
+    g.fillStyle = "rgba(5,8,25,0.85)";
+    rr(g, gx - 5, gy - 5, gw + 10, gh + 10, 12); g.fill();
+    g.strokeStyle = snow.charging ? "#ffd700" : "rgba(255,255,255,0.55)";
+    g.lineWidth = snow.charging ? 3 : 1.5;
+    rr(g, gx - 5, gy - 5, gw + 10, gh + 10, 12); g.stroke(); g.lineWidth = 1;
+    const grad = g.createLinearGradient(gx, 0, gx + gw, 0);
+    grad.addColorStop(0, "#50e050"); grad.addColorStop(0.5, "#ffd700"); grad.addColorStop(1, "#ff3030");
+    g.fillStyle = grad;
+    rr(g, gx, gy, Math.max(8, gw * pw), gh, 8); g.fill();
+    const txt = "FORCE : " + Math.round(pw * 100) + " %" + (snow.charging ? " — relâche pour tirer !" : "");
+    g.font = "bold 18px sans-serif";
+    g.fillStyle = "rgba(0,0,0,0.7)"; g.fillText(txt, WIDTH / 2 + 1, gy + 20);
+    g.fillStyle = "#fff"; g.fillText(txt, WIDTH / 2, gy + 19);
+    g.font = "16px sans-serif"; g.fillStyle = "rgba(255,255,255,0.9)";
+    g.fillText("◀ ▶ direction · ▲ ▼ viser (de tout en bas à tout en haut) · MAINTENIR l'écran pour charger", WIDTH / 2, gy + 52);
+  }
+  // textes flottants (dégâts de chute…)
+  for (const ft of snow.floatTexts) {
+    g.globalAlpha = Math.max(0, Math.min(1, ft.life));
+    g.fillStyle = ft.color; g.font = "bold 26px sans-serif"; g.textAlign = "center";
+    g.fillText(ft.text, ft.x, ft.y);
+  }
+  g.globalAlpha = 1;
   g.textAlign = "left";
   drawExitButton();
 }
