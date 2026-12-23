@@ -55,14 +55,14 @@ globalThis.__G = {
   game, handleKey, pressed, movePlayer, moveAxes, checkStairs, reset,
   SUSPECTS, CLUES, TABLE, SOLUTION, STAIR_UP, STAIR_DOWN, HEIGHT, MG_BOTTOM,
   FLOOR_WALLS, FLOOR_DOORS, FLOOR_ZONES, zoneNameAt, isWallTileF, isDoorTileF, START,
-  CRITTERS, ZOOMS, PLAT, plat, initPlat, updatePlat, finishPlat, startPlatIntro,
-  ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk,
-  INV, INV_BONUS, inv, initInv, updateInv, shootInv, hitAlien, hitPlayer, startInvIntro, finishInv,
+  CRITTERS, ZOOMS, PLAT, PLAT2, plat, initPlat, updatePlat, finishPlat, continuePlat, startPlatIntro, platConfig,
+  ARK, ark, initArk, updateArk, shootArk, hitBrick, startArkIntro, finishArk, continueArk,
+  INV, INV2, INV_BONUS, INV2_BONUS, inv, initInv, updateInv, shootInv, hitAlien, hitPlayer, startInvIntro, finishInv, continueInv,
   HIDDEN_GIFTS, SONGS, setMusic, setMusicFloor, floorSong, sfxBubble, sfxSparkle, toggleSound,
-  SEARCH_SPOTS, PACM, PAC_X0, PAC_Y0, PAC_CELL, PAC_SP, PAC_CAT_SP, pac,
+  SEARCH_SPOTS, PACM, PAC_X0, PAC_Y0, PAC_CELL, PAC_SP, PAC_CAT_SP, PAC_POWER_SPOTS, pac, pacCenter,
   startPacIntro, initPac, updatePac, finishPac,
-  VERSION, draw, mem, initMem, memClick, updateMem,
-  initSnow, updateSnow, snowChargeStart, snowChargeEnd, snowShoot, digCrater, terrainYAt,
+  VERSION, draw, mem, initMem, memClick, updateMem, memCardRect, memRating,
+  initSnow, updateSnow, snowChargeStart, snowChargeEnd, snowShoot, digCrater, terrainYAt, continueSnow, makeTerrain, snowPlayerWon,
   CAR, driveCar, nearCar, enterCar, exitCar, COUR_PX,
   SHOWS, updateShows, showActive, resetShows,
   cuisine, initCuisine, updateCuisine, cuisineHit, CUISINE_STEPS,
@@ -540,7 +540,7 @@ assert(G.PAC_CELL > 18 && G.PAC_X0 >= 0 && G.PAC_Y0 >= 96,
 assert(G.PAC_Y0 + G.PACM.length * G.PAC_CELL <= G.HEIGHT,
        "v53 : le plateau tient dans l'écran");
 
-assert(G.VERSION === "v73", "version canonical v73");
+assert(G.VERSION === "v74", "version canonical v74");
 for (const state of ["memintro", "snowintro", "cuisineintro"]) {
   G.reset();
   G.game.state = state;
@@ -565,9 +565,23 @@ assert(G.game.state === "dialog" && G.game.journal.some(l => l.includes("coffre"
 G.reset(); G.initMem(); G.game.state = "mem";
 assert(G.mem.cards.length === 12 && G.mem.cards.every(c => !c.done && !c.face),
        "Memory : 12 cartes réinitialisées");
+assert(G.mem.preview === 3 && G.mem.elapsed === 0, "Memory v74 : aperçu de 3 secondes avant le chrono");
+const mr = G.memCardRect(0);
+G.memClick(mr.x + mr.w / 2, mr.y + mr.h / 2);
+assert(G.mem.sel.length === 0, "Memory v74 : les cartes ne sont pas cliquables pendant l'aperçu");
+G.updateMem(3.1);
+assert(G.mem.preview === 0, "Memory v74 : l'aperçu se termine automatiquement");
+G.memClick(mr.x + mr.w / 2, mr.y + mr.h / 2);
+G.updateMem(1 / 60);
+assert(G.mem.sel.length === 1 && G.mem.elapsed > 0, "Memory v74 : jeu et chrono actifs après l'aperçu");
 G.mem.cards.forEach(c => { c.done = true; });
 G.updateMem(1 / 60);
-assert(G.game.state === "memwin", "Memory : toutes les paires ouvrent la victoire");
+assert(G.game.state === "memwin" && G.memRating() === 3, "Memory v74 : victoire et évaluation en étoiles");
+let memDrew = true;
+try { G.draw(); } catch (_) { memDrew = false; }
+assert(memDrew, "Memory v74 : écran de victoire dessiné");
+G.handleKey("KeyR");
+assert(G.game.state === "mem" && G.mem.preview === 3 && G.mem.moves === 0, "Memory v74 : R relance une nouvelle partie");
 
 G.reset(); G.initSnow(); G.game.state = "snow";
 const aim0 = G.snow.aim;
@@ -715,5 +729,118 @@ G.reset();
 assert(G.game.zoom === 0 && G.snow === null && G.mem.cards.length === 0 &&
        G.cuisine.step === 0 && G.pressed.size === 0,
        "reset : vue, entrées et tous les mini-jeux sont réinitialisés");
+
+G.reset(); G.initArk(); G.game.state = "arkwin"; G.continueArk();
+assert(G.ark.level === 2 && G.game.state === "ark" && G.ark.bricks.length === 48 && G.ark.total === 48,
+       "Arkanoïd v74 : le niveau 1 débloque un niveau 2 de 48 briques");
+assert(G.ark.bricks.filter(b => b.kind === "a").length === 12 && G.ark.basePad === 100,
+       "Arkanoïd v74 : 12 briques blindées et raquette raccourcie");
+const armor = G.ark.bricks.find(b => b.kind === "a"), armorLeft = G.ark.left;
+G.hitBrick(armor, "shot");
+assert(armor.hp === 1 && G.ark.left === armorLeft, "Arkanoïd v74 : premier impact sur une brique blindée");
+G.hitBrick(armor, "shot");
+assert(G.ark.left === armorLeft - 1, "Arkanoïd v74 : second impact détruit la brique blindée");
+G.game.state = "ark";
+let arkDrew = true;
+try { G.draw(); } catch (e) { arkDrew = false; console.error(e); }
+assert(arkDrew, "Arkanoïd v74 : niveau 2 dessiné");
+G.ark.bricks = []; G.ark.left = 0; G.updateArk();
+assert(G.game.state === "arkwin", "Arkanoïd v74 : le niveau 2 peut être terminé");
+G.continueArk();
+assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS boules")),
+       "Arkanoïd v74 : la victoire du niveau 2 donne le bonus final");
+
+G.reset(); G.initInv(); G.game.state = "invwin"; G.continueInv();
+assert(G.inv.level === 2 && G.game.state === "inv" && G.inv.aliens.length === 40 && G.inv.total === 40,
+       "Invasion v74 : le niveau 2 contient 40 araignées");
+const queen = G.inv.aliens.find(a => a.kind === "reine");
+G.hitAlien(queen, "shot");
+assert(queen.alive && queen.hp === 1 && G.inv.left === 40, "Invasion v74 : la reine résiste au premier tir");
+G.hitAlien(queen, "shot");
+assert(!queen.alive && G.inv.left === 39, "Invasion v74 : la reine tombe au second tir");
+G.game.state = "inv";
+let invDrew = true;
+try { G.draw(); } catch (e) { invDrew = false; console.error(e); }
+assert(invDrew, "Invasion v74 : niveau 2 dessiné");
+G.inv.aliens = []; G.inv.left = 0; G.updateInv();
+assert(G.game.state === "invwin", "Invasion v74 : le niveau 2 peut être terminé");
+G.continueInv();
+assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS toiles")),
+       "Invasion v74 : la victoire du niveau 2 donne le bonus final");
+
+G.reset(); G.initPlat(); G.game.state = "platwin"; G.continuePlat();
+assert(G.plat.level === 2 && G.game.state === "plat" && G.plat.cats.length === 10 && G.plat.gifts.length === 10 && G.platConfig() === G.PLAT2,
+       "Plateforme v74 : second parcours avec 10 chats et 10 cadeaux");
+G.plat.invulnT = 999;
+const cp = G.PLAT2.checkpoint;
+G.plat.p.x = cp[0] * 32; G.plat.p.y = (G.PLAT2.H - 1) * 32 - G.plat.p.h;
+G.plat.p.vx = 0; G.plat.p.vy = 0; G.plat.p.onGround = true;
+G.updatePlat();
+assert(G.plat.checkpoint, "Plateforme v74 : le drapeau active le checkpoint");
+const checkpointX = G.plat.safeX;
+G.plat.invulnT = 0;
+G.plat.p.y = (G.PLAT2.H + 3) * 32; G.plat.p.onGround = false;
+G.updatePlat();
+assert(G.plat.hearts === 2 && G.plat.p.x === checkpointX, "Plateforme v74 : une chute reperd un coeur au checkpoint");
+G.game.state = "plat";
+let platDrew = true;
+try { G.draw(); } catch (e) { platDrew = false; console.error(e); }
+assert(platDrew, "Plateforme v74 : niveau 2 dessiné");
+G.game.state = "platwin"; G.continuePlat();
+assert(G.game.state === "play" && G.game.journal.some(l => l.includes("BONUS etoile")),
+       "Plateforme v74 : la victoire du niveau 2 donne le bonus final");
+G.initPlat(1); G.game.state = "plat"; G.plat.hearts = 2; G.plat.got = 3; G.plat.invulnT = 999;
+const healGift = G.plat.gifts[3];
+G.plat.p.x = healGift.tx * 32 + 6; G.plat.p.y = healGift.ty * 32 + 10; G.plat.p.vy = 0;
+G.updatePlat();
+assert(G.plat.got === 4 && G.plat.hearts === 3, "Plateforme v74 : chaque tranche de 4 cadeaux peut rendre un coeur");
+G.reset(); G.initPlat(2); G.game.state = "plat"; G.plat.invulnT = 99999;
+G.pressed.add("ArrowRight");
+let platformFrames = 0;
+for (; platformFrames < 2000 && G.game.state === "plat"; platformFrames++) {
+  if (G.plat.p.onGround && platformFrames % 10 === 0) G.pressed.add("ArrowUp");
+  G.updatePlat(); G.pressed.delete("ArrowUp");
+}
+G.pressed.clear();
+assert(G.game.state === "platwin" && G.plat.p.x >= G.PLAT2.star[0] * 32 - 34,
+       "Plateforme v74 : le parcours complet du niveau 2 est terminable (" + platformFrames + " frames)");
+
+G.reset(); G.initPac(); G.game.state = "pac"; G.pac.freeze = 0; G.pac.cat.x = -999; G.pac.cat.y = -999;
+assert(G.pac.powerUps.length === 3, "Nage v74 : 3 super-bulles dans le labyrinthe");
+const power = G.pac.powerUps[0], powerPos = G.pacCenter(power.cx, power.cy);
+G.pac.p.x = powerPos.x; G.pac.p.y = powerPos.y;
+G.updatePac();
+assert(power.got && G.pac.power > 300 && G.pac.score >= 50, "Nage v74 : une super-bulle active la fuite de Moustache");
+G.pac.cat.x = G.pac.p.x; G.pac.cat.y = G.pac.p.y; G.pac.catFreeze = 0;
+G.updatePac();
+assert(G.pac.score >= 350 && G.pac.catFreeze > 0 && G.pac.hearts === 3 && G.pac.power === 0,
+       "Nage v74 : capturer Moustache pendant la super-bulle marque 300 points sans perte");
+let pacDrew = true;
+try { G.draw(); } catch (e) { pacDrew = false; console.error(e); }
+assert(pacDrew, "Nage v74 : super-bulles et score dessinés");
+
+G.reset();
+const terrain1 = G.makeTerrain(1), terrain2 = G.makeTerrain(2);
+assert(terrain1.some((v, i) => v !== terrain2[i]), "Neige v74 : le niveau 2 a un relief différent");
+G.initSnow(); G.game.state = "snowwin"; G.snow.winner = "TU AS GAGNÉ ! 🎉";
+assert(G.snowPlayerWon(), "Neige v74 : la victoire du joueur est reconnue");
+let snowWinDrew = true;
+try { G.draw(); } catch (e) { snowWinDrew = false; console.error(e); }
+assert(snowWinDrew, "Neige v74 : écran de passage au niveau 2 dessiné");
+G.continueSnow();
+assert(G.snow.level === 2 && G.snow.maxHp === 4 && G.snow.me.hp === 4 && G.game.state === "snow",
+       "Neige v74 : la tempête commence avec 4 coeurs");
+G.snow.turn = "foe"; G.snow.shotActive = false; G.snow._foeThinking = true; G.snow._foeAt = G.snow.t - 0.8;
+G.updateSnow(1 / 60, G.pressed);
+assert(G.snow.balls.some(b => b.owner === "foe"), "Neige v74 : l'adversaire du niveau 2 réfléchit plus vite");
+G.game.state = "snow";
+let snowDrew = true;
+try { G.draw(); } catch (e) { snowDrew = false; console.error(e); }
+assert(snowDrew, "Neige v74 : tempête dessinée");
+G.game.state = "snowwin"; G.snow.winner = "TU AS GAGNÉ ! 🎉"; G.continueSnow();
+assert(G.game.state === "play", "Neige v74 : gagner la tempête termine le duel");
+G.initSnow(2); G.game.state = "snowwin"; G.snow.winner = "L'ADVERSAIRE GAGNE !"; G.continueSnow();
+assert(G.game.state === "snow" && G.snow.level === 2 && G.snow.me.hp === 4,
+       "Neige v74 : une défaite relance le même niveau");
 
 console.log(`\nOK: ${n} assertions passées`);
