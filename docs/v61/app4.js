@@ -4932,11 +4932,9 @@ function drawInv(t) {
 
 // ------------------------------------------------------------- boucle
 
-function drawSuspects() {
-  for (const data of Object.values(SUSPECTS)) {
-    if (data.floor !== game.floor) continue;
-    const cx = data.pos[0] * TILE + 16, cy = data.pos[1] * TILE + 16;
-    drawCharacter(ctx, cx, cy, data.look, 0);
+function drawSuspectExtra(data, cx, cy) {
+  {
+    if (data.floor !== game.floor) return;
     // Pauline : assise au piano avec notes qui volent
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
@@ -5621,8 +5619,10 @@ function draw() {
         const lunge = data.lunge && ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) : 0;
         const dance = data.dance ? -Math.abs(Math.sin(tsec * 6)) * 5 : 0;
         const sway = data.dance ? Math.sin(tsec * 6) * 5 : 0;
-        drawCharacter(ctx, p[0] * TILE + 16 + lunge * 8 + sway, p[1] * TILE + 16 + dance, data.look, 0, lunge);
+        const scx = p[0] * TILE + 16 + lunge * 8 + sway, scy = p[1] * TILE + 16 + dance;
+        drawCharacter(ctx, scx, scy, data.look, 0, lunge);
         if (data.sing) drawSingNotes(ctx, p[0] * TILE + 16, p[1] * TILE + 16 + dance, t);
+        drawSuspectExtra(data, scx, scy);
       } else drawPlayer(ctx, game.player, game.facing);
     }
   }
