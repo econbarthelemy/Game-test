@@ -63,6 +63,6 @@
     </div>
   </div>
   <script src="app.js?v=61"></script>
-<script>if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));localStorage.clear();sessionStorage.clear();caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)));}</script>
+<script>try{if(navigator.serviceWorker){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});}).catch(function(){});}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});}).catch(function(){});}try{localStorage.clear();}catch(e){}try{sessionStorage.clear();}catch(e){}}catch(e){}</script>
 </body>
 </html>
