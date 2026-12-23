@@ -62,7 +62,7 @@ globalThis.__G = {
   SEARCH_SPOTS, PACM, PAC_X0, PAC_Y0, PAC_CELL, PAC_SP, PAC_CAT_SP, pac,
   startPacIntro, initPac, updatePac, finishPac,
   VERSION, draw, mem, initMem, memClick, updateMem,
-  initSnow, updateSnow, snowChargeStart, snowChargeEnd, snowShoot,
+  initSnow, updateSnow, snowChargeStart, snowChargeEnd, snowShoot, digCrater, terrainYAt,
   cuisine, initCuisine, updateCuisine, cuisineHit, CUISINE_STEPS,
   get snow() { return snow; },
 };`;
@@ -528,7 +528,7 @@ assert(G.PAC_CELL > 18 && G.PAC_X0 >= 0 && G.PAC_Y0 >= 96,
 assert(G.PAC_Y0 + G.PACM.length * G.PAC_CELL <= G.HEIGHT,
        "v53 : le plateau tient dans l'écran");
 
-assert(G.VERSION === "v68", "version canonical v68");
+assert(G.VERSION === "v69", "version canonical v69");
 for (const state of ["memintro", "snowintro", "cuisineintro"]) {
   G.reset();
   G.game.state = state;
@@ -587,6 +587,23 @@ G.reset(); G.initSnow(); G.game.state = "snow";
 G.snowChargeStart();
 canvas.listeners.pointercancel[0]({ pointerId: 1 });
 assert(!G.snow.charging && G.snow.balls.length === 0, "bataille de neige : une annulation ne tire pas");
+
+// ---------------------------------------------- v69 : gameplay neige amélioré
+G.reset(); G.initSnow(); G.game.state = "snow";
+G.pressed.add("ArrowDown");
+for (let i = 0; i < 200; i++) G.updateSnow(1 / 60, G.pressed);
+G.pressed.clear();
+assert(G.snow.aim > 1.2, "neige v69 : on peut viser tout en bas");
+G.reset(); G.initSnow(); G.game.state = "snow";
+G.pressed.add("ArrowUp");
+for (let i = 0; i < 200; i++) G.updateSnow(1 / 60, G.pressed);
+G.pressed.clear();
+assert(G.snow.aim < -1.5, "neige v69 : on peut viser tout en haut");
+G.reset(); G.initSnow(); G.game.state = "snow";
+const hpAvantChute = G.snow.me.hp;
+for (let k = 0; k < 4; k++) G.digCrater(G.snow.hm, G.snow.me.x, G.terrainYAt(G.snow.hm, G.snow.me.x) + 10, 62);
+for (let i = 0; i < 240; i++) G.updateSnow(1 / 60, G.pressed);
+assert(G.snow.me.hp === hpAvantChute - 1, "neige v69 : une chute de trop haut fait perdre une vie");
 
 G.reset(); G.initCuisine(); G.game.state = "cuisine";
 G.cuisine.line1.pos = 0.5; G.cuisine.line2.pos = 0;

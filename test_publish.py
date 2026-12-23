@@ -14,11 +14,11 @@ def local_references(path):
 
 
 def main():
-    assert (DOCS / "app.js").read_bytes() == (DOCS / "v68/app.js").read_bytes()
-    assert (DOCS / "style.css").read_bytes() == (DOCS / "v68/style.css").read_bytes()
-    assert 'const VERSION = "v68";' in (DOCS / "app.js").read_text()
-    assert json.loads((DOCS / "version.json").read_text()) == {"v": "v68"}
-    assert json.loads((DOCS / "v68/version.json").read_text()) == {"v": "v68"}
+    assert (DOCS / "app.js").read_bytes() == (DOCS / "v69/app.js").read_bytes()
+    assert (DOCS / "style.css").read_bytes() == (DOCS / "v69/style.css").read_bytes()
+    assert 'const VERSION = "v69";' in (DOCS / "app.js").read_text()
+    assert json.loads((DOCS / "version.json").read_text()) == {"v": "v69"}
+    assert json.loads((DOCS / "v69/version.json").read_text()) == {"v": "v69"}
 
     pages = [DOCS / "index.html", *sorted(DOCS.glob("v*/index.html")),
              *sorted(DOCS.glob("v*/debug.html"))]
@@ -41,7 +41,7 @@ def main():
             target = (worker.parent / ref.split("?")[0]).resolve()
             assert target.exists(), f"{worker.relative_to(ROOT)}: ressource absente {ref}"
 
-    for page in (DOCS / "index.html", DOCS / "v68/index.html"):
+    for page in (DOCS / "index.html", DOCS / "v69/index.html"):
         text = page.read_text()
         assert "localStorage.clear" not in text
         assert "sessionStorage.clear" not in text
