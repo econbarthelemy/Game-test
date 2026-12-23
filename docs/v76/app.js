@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v74";
+const VERSION = "v76";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -2672,6 +2672,7 @@ const game = {
   stepT: 0,
   facing: 1,
   inCar: false,
+  onSkis: false,
   room: null,
   roomFloor: 0,
   roomSwitch: 0,
@@ -3204,9 +3205,11 @@ function reset() {
   game.fishFound = false;
   game.searched = new Set();
   game.facing = 1;
-  game.inCar = false;
+  game.inCar = false; game.onSkis = false;
   CAR.x = CAR.homeX; CAR.y = CAR.homeY; CAR.angle = CAR.homeAngle; CAR.speed = 0;
-  engineStop();
+  SKIS.x = SKIS.homeX; SKIS.y = SKIS.homeY; SKIS.angle = SKIS.homeAngle;
+  SKIS.vx = 0; SKIS.vy = 0; SKIS.speed = 0; SKIS.lastSound = 0; SKIS.trackT = 0; SKIS.tracks = [];
+  engineStop(); skiSilence();
   resetShows(Date.now() / 1000);
   game.room = null;
   game.roomFloor = 0;
@@ -3365,7 +3368,8 @@ function engineStop() {
 }
 
 function enterCar() {
-  game.inCar = true;
+  game.inCar = true; game.onSkis = false;
+  skiSilence();
   CAR.speed = 0;
   game.banner = "En voiture ! Flèches pour conduire (ça va vite), ? pour descendre. Pas dans la maison !";
   sfxHorn();       // pouet pouet !
@@ -3485,6 +3489,130 @@ function drawCar(g) {
   }
 }
 
+const SKIS = {
+  x: 14 * TILE + 16, y: 26 * TILE + 16,
+  homeX: 14 * TILE + 16, homeY: 26 * TILE + 16,
+  angle: -0.2, homeAngle: -0.2,
+  vx: 0, vy: 0, speed: 0, lastSound: 0, trackT: 0, tracks: [],
+};
+const SKIS_MAX = 8.6;
+const SKIS_CLEARANCE = 38;
+
+function nearSkis() {
+  if (game.floor !== 0) return false;
+  const px = game.player.x + 10, py = game.player.y + 10;
+  return skisCanBe(px, py) && Math.abs(px - SKIS.x) < 54 && Math.abs(py - SKIS.y) < 48;
+}
+function skisCanBe(x, y) {
+  return [[x - SKIS_CLEARANCE, y - SKIS_CLEARANCE], [x + SKIS_CLEARANCE, y - SKIS_CLEARANCE],
+    [x - SKIS_CLEARANCE, y + SKIS_CLEARANCE], [x + SKIS_CLEARANCE, y + SKIS_CLEARANCE]]
+    .every(([px, py]) => zoneNameAt(0, Math.floor(px / TILE), Math.floor(py / TILE)) === "Jardin");
+}
+function skiSilence() {
+  if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+}
+function enterSkis() {
+  if (!skisCanBe(game.player.x + 10, game.player.y + 10)) {
+    game.banner = "On ne peut chausser les skis que dans le jardin !";
+    return;
+  }
+  game.onSkis = true; game.inCar = false;
+  engineStop(); skiSilence();
+  SKIS.x = game.player.x + 10; SKIS.y = game.player.y + 10;
+  SKIS.vx = 0; SKIS.vy = 0; SKIS.speed = 0; SKIS.tracks = [];
+  game.banner = "Waou !! Skis aux pieds ! Flèches pour glisser, ? pour les retirer. Jardin uniquement !";
+  skiCry();
+  fxPuff(SKIS.x, SKIS.y + 10, "235,240,250", 8);
+}
+function exitSkis() {
+  game.onSkis = false;
+  SKIS.vx = 0; SKIS.vy = 0; SKIS.speed = 0;
+  skiSilence();
+  let placed = false;
+  for (const side of [34, -34, 0]) {
+    const px = SKIS.x + side, py = SKIS.y;
+    if (skisCanBe(px, py)) {
+      game.player.x = px - 10; game.player.y = py - 10; placed = true; break;
+    }
+  }
+  if (!placed) { game.player.x = SKIS.x - 10; game.player.y = SKIS.y - 10; }
+  game.banner = "Vous retirez les skis. Ils restent ici pour une prochaine glissade !";
+  sfxDoor();
+}
+function driveSkis(dx, dy) {
+  const moving = dx !== 0 || dy !== 0, len = Math.hypot(dx, dy) || 1;
+  const targetX = moving ? dx / len * SKIS_MAX : 0, targetY = moving ? dy / len * SKIS_MAX : 0;
+  const blend = moving ? 0.11 : 0.055;
+  SKIS.vx += (targetX - SKIS.vx) * blend;
+  SKIS.vy += (targetY - SKIS.vy) * blend;
+  if (!moving && Math.hypot(SKIS.vx, SKIS.vy) < 0.06) { SKIS.vx = 0; SKIS.vy = 0; }
+  const nx = SKIS.x + SKIS.vx;
+  if (skisCanBe(nx, SKIS.y)) SKIS.x = nx; else SKIS.vx *= 0.18;
+  const ny = SKIS.y + SKIS.vy;
+  if (skisCanBe(SKIS.x, ny)) SKIS.y = ny; else SKIS.vy *= 0.18;
+  SKIS.speed = Math.hypot(SKIS.vx, SKIS.vy);
+  if (SKIS.speed > 0.15) {
+    const targetAngle = Math.atan2(SKIS.vy, SKIS.vx);
+    let d = targetAngle - SKIS.angle;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    SKIS.angle += d * 0.18;
+  }
+  game.player.x = SKIS.x - 10; game.player.y = SKIS.y - 10;
+  if (dx !== 0) game.facing = dx;
+  const now = Date.now();
+  if (SKIS.speed > 1) {
+    const interval = Math.max(180, 520 - SKIS.speed * 35);
+    if (now - SKIS.lastSound > interval) { SKIS.lastSound = now; sfxSki(SKIS.speed / SKIS_MAX); }
+    SKIS.trackT -= 1 / 60;
+    if (SKIS.trackT <= 0) {
+      const backX = -Math.cos(SKIS.angle) * 20, backY = -Math.sin(SKIS.angle) * 20;
+      const sideX = -Math.sin(SKIS.angle) * 5, sideY = Math.cos(SKIS.angle) * 5;
+      SKIS.tracks.push(
+        { x: SKIS.x + backX + sideX, y: SKIS.y + backY + sideY, life: 1 },
+        { x: SKIS.x + backX - sideX, y: SKIS.y + backY - sideY, life: 1 }
+      );
+      if (SKIS.tracks.length > 80) SKIS.tracks.splice(0, SKIS.tracks.length - 80);
+      SKIS.trackT = 0.055;
+    }
+  }
+  for (const tr of SKIS.tracks) tr.life -= 0.006;
+  SKIS.tracks = SKIS.tracks.filter(tr => tr.life > 0);
+}
+function drawSkis(g) {
+  for (const tr of SKIS.tracks) {
+    g.globalAlpha = tr.life * 0.35;
+    g.fillStyle = "#8aa4c0";
+    g.fillRect(tr.x, tr.y, 2.2, 2.2);
+  }
+  g.globalAlpha = 1;
+  const cx = SKIS.x, cy = SKIS.y;
+  g.save(); g.translate(cx, cy); g.rotate(SKIS.angle);
+  g.fillStyle = "rgba(0,0,0,0.22)";
+  g.beginPath(); g.ellipse(-2, 5, 34, 13, 0, 0, Math.PI * 2); g.fill();
+  for (const sy of [-6, 6]) {
+    g.fillStyle = sy < 0 ? "#d83a3a" : "#2e8b57";
+    rr(g, -30, sy - 2, 58, 4, 2); g.fill();
+    g.beginPath(); g.moveTo(28, sy - 2); g.quadraticCurveTo(36, sy - 2, 33, sy - 8);
+    g.lineTo(29, sy - 8); g.quadraticCurveTo(31, sy - 4, 28, sy + 2); g.closePath(); g.fill();
+    g.fillStyle = "#2a2a30"; rr(g, -5, sy - 3, 11, 6, 2); g.fill();
+  }
+  g.strokeStyle = "#e8d5a0"; g.lineWidth = 2;
+  for (const side of [-1, 1]) {
+    g.beginPath(); g.moveTo(4, side * 10); g.lineTo(-30, side * 18); g.stroke();
+    g.beginPath(); g.arc(-30, side * 18, 3, 0, Math.PI * 2); g.stroke();
+  }
+  g.lineWidth = 1; g.restore();
+  if (!game.onSkis && nearSkis()) {
+    g.fillStyle = "rgba(8,12,24,0.88)";
+    rr(g, cx - 95, cy - 50, 190, 24, 7); g.fill();
+    g.strokeStyle = "#8ad8ff"; g.lineWidth = 1.5;
+    rr(g, cx - 95, cy - 50, 190, 24, 7); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = "#fff"; g.font = "bold 13px ui-monospace, monospace"; g.textAlign = "center";
+    g.fillText("E · chausser les skis", cx, cy - 34); g.textAlign = "left";
+  }
+}
+
 function movePlayer(dx, dy) {
   const solids = solidsF[game.floor];
   const p = game.player;
@@ -3580,6 +3708,8 @@ function near(pos, floor) {
 }
 
 function interact() {
+  if (game.floor === 0 && game.onSkis) { exitSkis(); return; }
+  if (game.floor === 0 && nearSkis()) { enterSkis(); return; }
   // Voiture de la cour (v73) : E monte dedans / en descend, prioritaire près d'elle.
   if (game.floor === 0 && game.inCar) { exitCar(); return; }
   if (game.floor === 0 && nearCar()) { enterCar(); return; }
@@ -3770,6 +3900,7 @@ function handleKey(code) {
     if (code === "KeyE" || code === "Enter") interact();
     else if (code === "KeyB") {
       if (game.inCar) { game.banner = "Descendez de la voiture pour utiliser le balai !"; return; }
+      if (game.onSkis) { game.banner = "Retirez les skis pour utiliser le balai !"; return; }
       fxSweep();
       if (!chaseCritter()) game.banner = "Aucun animal à portée du balai.";
     }
@@ -3819,6 +3950,8 @@ const touchCtl = document.getElementById("touch");
 if (touchCtl && game.state === "title") touchCtl.style.display = "none";
 const initialSoundBtn = document.querySelector('[data-key="Sound"]');
 if (initialSoundBtn) initialSoundBtn.textContent = game.muted ? "🔇" : "🔊";
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("selectstart", (e) => e.preventDefault());
 let lastPlayTap = 0;
 if (btnPlay) {
   const playTap = (e) => {
@@ -3989,6 +4122,7 @@ function toggleSound() {
     if (game.state !== "title") setMusicFloor(game.floor); // on relance l'ambiance
     game.banner = "Son activé !";
   } else {
+    skiSilence();
     game.banner = "Son coupé (bouton Son pour réactiver)";
   }
 }
@@ -4040,6 +4174,19 @@ function sfxChime() { tone(659, 0.16, { type: "sine", vol: 0.5 }); tone(988, 0.2
 function sfxPiano() { [523, 659, 784, 880, 784, 659].forEach((f, i) => tone(f, 0.35, { type: "triangle", vol: 0.4, at: i * 0.12 })); }
 function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: "square", vol: 0.36, at: i * 0.14 })); }
 function sfxSnow() { noiseHit(0.12, 0.28, 0, 340); }
+function sfxSki(ratio) {
+  const r = Math.max(0, Math.min(1, ratio || 0));
+  noiseHit(0.16, 0.12 + r * 0.12, 0, 1500 + r * 1800);
+  tone(220 + r * 180, 0.13, { type: "sine", vol: 0.05, slide: 100 + r * 80 });
+}
+function skiCry() {
+  tone(300, 0.34, { type: "sine", vol: 0.18, slide: 500 });
+  tone(650, 0.28, { type: "triangle", vol: 0.12, at: 0.18, slide: -180 });
+  if (game.muted || typeof window === "undefined" || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  const utterance = new window.SpeechSynthesisUtterance("Waou !!");
+  utterance.lang = "fr-FR"; utterance.rate = 1.08; utterance.pitch = 1.45; utterance.volume = 1;
+  window.speechSynthesis.cancel(); window.speechSynthesis.speak(utterance);
+}
 function sfxHorn() {
   // pouet pouet ! (double ton de klaxon, deux coups)
   for (const at of [0, 0.24]) {
@@ -5914,7 +6061,9 @@ function drawHud() {
   ctx.font = "11px ui-monospace, Menlo, monospace";
   ctx.fillStyle = "#9a94a8";
   let hint = "E fouiller · B balai · J journal";
-  if (game.floor === 2 && zn === "Salle de jeux") hint += "  🎴 E = Memory";
+  if (game.onSkis) hint = "🎿 Skis aux pieds · E pour les retirer · jardin uniquement";
+  else if (nearSkis()) hint = "🎿 E = chausser les skis";
+  else if (game.floor === 2 && zn === "Salle de jeux") hint += "  🎴 E = Memory";
   else if (game.floor === 0 && (zn === "Cour" || zn === "Jardin")) hint += "  ☃️ E = Bataille de neige";
   else if (game.floor === 0 && zn === "Cuisine") hint += "  🎂 E = Cuisine";
   ctx.fillText(hint, 10, 36);
@@ -5940,8 +6089,8 @@ function drawHud() {
 
 // ---- Niveau bonus « Memory de Noël » (v63) --------------------------------
 const MEM_CARDS = ["sapin", "cadeau", "bougie", "poisson", "etoile", "bonhomme"];
-const MEM_COLS = 4, MEM_ROWS = 3;
-const MEM_CARD_W = 110, MEM_CARD_H = 130;
+const MEM_COLS = 3, MEM_ROWS = 4;
+const MEM_CARD_W = 240, MEM_CARD_H = 170, MEM_GAP = 16, MEM_ICON_SCALE = 3;
 
 // ---- Niveau bonus « Bataille de boules de neige » (v63) --------------------
 const SNOW_TARGETS = 8;
@@ -6425,6 +6574,7 @@ function draw() {
     }
   }
   drawCritters(ctx, t);
+  if (game.floor === 0) drawSkis(ctx);
   // suspects + enquêteur dessinés du plus au moins profond (tri en y)
   {
     const cast = [];
@@ -6595,7 +6745,9 @@ function loop() {
     cuisine.winT += 1 / 60;
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
-    if (game.inCar) {
+    if (game.onSkis) {
+      driveSkis(dx, dy);
+    } else if (game.inCar) {
       driveCar(dx, dy);
     } else {
       movePlayer(dx, dy);
@@ -6650,11 +6802,11 @@ function initMem() {
 }
 function memCardRect(i) {
   const col = i % MEM_COLS, row = Math.floor(i / MEM_COLS);
-  const totalW = MEM_COLS * MEM_CARD_W + (MEM_COLS - 1) * 12;
-  const totalH = MEM_ROWS * MEM_CARD_H + (MEM_ROWS - 1) * 12;
+  const totalW = MEM_COLS * MEM_CARD_W + (MEM_COLS - 1) * MEM_GAP;
+  const totalH = MEM_ROWS * MEM_CARD_H + (MEM_ROWS - 1) * MEM_GAP;
   const x0 = Math.floor((WIDTH - totalW) / 2);
-  const y0 = Math.max(80, Math.floor((MG_BOTTOM - totalH) / 2));
-  return { x: x0 + col * (MEM_CARD_W + 12), y: y0 + row * (MEM_CARD_H + 12), w: MEM_CARD_W, h: MEM_CARD_H };
+  const y0 = Math.max(110, Math.floor((MG_BOTTOM - totalH) / 2));
+  return { x: x0 + col * (MEM_CARD_W + MEM_GAP), y: y0 + row * (MEM_CARD_H + MEM_GAP), w: MEM_CARD_W, h: MEM_CARD_H };
 }
 function memClick(mx, my) {
   if (game.state !== "mem" || !mem.cards.length || mem.lock > 0 || mem.preview > 0) return;
@@ -6710,22 +6862,26 @@ function drawMiniGameIntro(title, instruction) {
   drawExitButton();
 }
 function drawMemIcon(g, typ, cx, cy, s) {
-  const sc = 28 * (s || 1);
-  g.save(); g.translate(cx, cy);
+  const sc = 28, k = MEM_ICON_SCALE * (s || 1);
+  g.save(); g.translate(cx, cy); g.scale(k, k);
   if (typ === "sapin") {
     g.fillStyle = "#227832";
     g.beginPath(); g.moveTo(0, -sc); g.lineTo(-sc / 2, 0); g.lineTo(sc / 2, 0); g.fill();
     g.beginPath(); g.moveTo(0, -sc / 2); g.lineTo(-sc * 0.7, sc / 2); g.lineTo(sc * 0.7, sc / 2); g.fill();
     g.fillStyle = "#5a3c1e"; g.fillRect(-4, sc / 2, 8, 6);
+    g.fillStyle = "#fad250"; g.beginPath(); g.arc(0, -sc, 3, 0, Math.PI * 2); g.fill();
   } else if (typ === "cadeau") {
     g.fillStyle = "#d23c3c"; g.fillRect(-sc / 2, -sc / 3, sc, sc * 2 / 3);
     g.fillStyle = "#fad250"; g.fillRect(-3, -sc / 3, 6, sc * 2 / 3); g.fillRect(-sc / 2, -2, sc, 4);
   } else if (typ === "bougie") {
     g.fillStyle = "#f5f0dc"; g.fillRect(-5, -2, 10, sc / 2 + 4);
+    g.strokeStyle = "#9a7b4f"; g.lineWidth = 1.2; g.strokeRect(-5, -2, 10, sc / 2 + 4);
+    g.fillStyle = "#d9b23a"; g.fillRect(-5, 5, 10, 2);
     g.fillStyle = "#ffc850"; g.beginPath(); g.ellipse(0, -sc / 2 - 2, 4, 6, 0, 0, Math.PI * 2); g.fill();
   } else if (typ === "poisson") {
     g.fillStyle = "#e65a3c"; g.beginPath(); g.ellipse(0, 0, sc / 2, sc / 4, 0, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#bc3c28"; g.beginPath(); g.moveTo(-sc / 2, 0); g.lineTo(-sc / 2 - 6, -5); g.lineTo(-sc / 2 - 6, 5); g.fill();
+    g.fillStyle = "#382c2a"; g.beginPath(); g.arc(sc * 0.22, -2, 1.6, 0, Math.PI * 2); g.fill();
   } else if (typ === "etoile") {
     g.fillStyle = "#fad25a"; g.beginPath();
     for (let k = 0; k < 10; k++) {
@@ -6734,9 +6890,14 @@ function drawMemIcon(g, typ, cx, cy, s) {
     }
     g.fill();
   } else if (typ === "bonhomme") {
-    g.fillStyle = "#fafafa";
-    g.beginPath(); g.arc(0, -sc / 3, sc / 3, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(0, sc / 4, sc / 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fafafa"; g.strokeStyle = "#7b8794"; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(0, -sc / 3, sc / 3, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.arc(0, sc / 4, sc / 4, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#33343c";
+    g.beginPath(); g.arc(-3, -sc / 3 - 2, 1.3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(3, -sc / 3 - 2, 1.3, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, sc / 4 - 2, 1.4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, sc / 4 + 4, 1.4, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#f08c28"; g.beginPath(); g.moveTo(0, -sc / 3); g.lineTo(6, -sc / 3 - 3); g.lineTo(0, -sc / 3 - 6); g.fill();
   }
   g.restore();
@@ -6756,15 +6917,18 @@ function drawMem(t) {
   for (let i = 0; i < mem.cards.length; i++) {
     const c = mem.cards[i], r = memCardRect(i);
     if (c.face || c.done || preview) {
-      g.fillStyle = "#f0ebdc"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
+      g.fillStyle = "#f0ebdc"; rr(g, r.x, r.y, r.w, r.h, 12); g.fill();
       g.strokeStyle = c.done ? "#b43c3c" : preview ? "#d9b23a" : "#5a6ea0";
-      g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
-      drawMemIcon(g, c.type, r.x + r.w / 2, r.y + r.h / 2, c.done ? 1 : 0.85);
+      g.lineWidth = 4; rr(g, r.x, r.y, r.w, r.h, 12); g.stroke();
+      const iconX = r.x + r.w / 2, iconY = r.y + r.h / 2;
+      g.fillStyle = c.done ? "#d7ead7" : "#dce8f5";
+      g.beginPath(); g.arc(iconX, iconY, 62, 0, Math.PI * 2); g.fill();
+      drawMemIcon(g, c.type, iconX, iconY, 1);
     } else {
-      g.fillStyle = "#3c508c"; rr(g, r.x, r.y, r.w, r.h, 8); g.fill();
-      g.strokeStyle = "#648cc8"; g.lineWidth = 3; rr(g, r.x, r.y, r.w, r.h, 8); g.stroke();
-      g.fillStyle = "#c8dcff"; g.font = "36px serif";
-      g.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 12);
+      g.fillStyle = "#3c508c"; rr(g, r.x, r.y, r.w, r.h, 12); g.fill();
+      g.strokeStyle = "#648cc8"; g.lineWidth = 4; rr(g, r.x, r.y, r.w, r.h, 12); g.stroke();
+      g.fillStyle = "#c8dcff"; g.font = "bold 64px Georgia, serif";
+      g.fillText("?", r.x + r.w / 2, r.y + r.h / 2 + 22);
     }
   }
   g.fillStyle = "#9696aa"; g.font = "16px ui-monospace, monospace";
@@ -7145,8 +7309,11 @@ function drawFighter(g, p, color, isAiming) {
   }
   g.restore();
 }
+function hpBarColor(ratio) {
+  return ratio > 0.5 ? "#50e050" : ratio > 0.25 ? "#ffd700" : "#ff4060";
+}
 function drawHpPanel(g, x, y, w, name, hp, color, active, maxHp) {
-  const hearts = maxHp || SNOW_HP;
+  const hearts = maxHp || SNOW_HP, ratio = Math.max(0, Math.min(1, hp / hearts));
   g.fillStyle = active ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.05)";
   rr(g, x, y, w, 44, 10); g.fill();
   g.strokeStyle = active ? color : "rgba(255,255,255,0.18)";
@@ -7156,11 +7323,18 @@ function drawHpPanel(g, x, y, w, name, hp, color, active, maxHp) {
   g.fillStyle = color; g.fillText(name, x + 12, y + 30);
   g.font = "bold 23px sans-serif";
   for (let i = 0; i < hearts; i++) {
-    g.fillStyle = i < hp ? "#ff4060" : "rgba(255,255,255,0.16)";
+    g.fillStyle = i < hp ? hpBarColor(ratio) : "rgba(255,255,255,0.16)";
     g.fillText("❤", x + 80 + i * 26, y + 31);
   }
   g.fillStyle = "#fff"; g.font = "bold 19px sans-serif";
   g.fillText(Math.max(0, hp) + "/" + hearts, x + 80 + hearts * 26 + 6, y + 30);
+  const bx = x + 80, by = y + 37, bw = w - 96;
+  g.fillStyle = "rgba(255,255,255,0.14)";
+  rr(g, bx, by, bw, 5, 2); g.fill();
+  if (ratio > 0) {
+    g.fillStyle = hpBarColor(ratio);
+    rr(g, bx, by, Math.max(4, bw * ratio), 5, 2); g.fill();
+  }
 }
 function drawSnowGame(t) {
   if (game.state === "snowintro" || !snow || !snow.me) {
