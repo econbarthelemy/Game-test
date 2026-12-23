@@ -5905,58 +5905,52 @@ function drawMemWin(t) {
 // ---- Bataille de boules de neige ----
 // ---- Bataille de boules de neige : duel haut/bas style combat ----
 // ---- Bataille de boules de neige : style WORMS, terrain montagne destructible ----
+// ---- Bataille de neige style WORMS : 2 collines, Alpes, vent, puissance chargee ----
 const SNOW_HP = 5;
-const TERRAIN_W = 960; // résolution du heightmap
+const TERRAIN_W = 960;
 let snow = null;
+
+// Sol remonté au-dessus des touches (MG_BOTTOM = zone des flèches, on prend -230)
+const SNOW_GROUND = () => MG_BOTTOM - 230;
+
 function makeTerrain() {
-  // heightmap : hauteur de la montagne par colonne x (0..TERRAIN_W-1)
   const h = new Float32Array(TERRAIN_W);
   for (let x = 0; x < TERRAIN_W; x++) {
     const nx = x / TERRAIN_W;
-    // montagne : plusieurs pics gaussiens + bruit
-    let y = 0.45
-      + 0.18 * Math.exp(-Math.pow((nx - 0.25) / 0.12, 2))
-      + 0.22 * Math.exp(-Math.pow((nx - 0.55) / 0.15, 2))
-      + 0.15 * Math.exp(-Math.pow((nx - 0.82) / 0.10, 2))
-      + 0.05 * Math.sin(nx * 40) * Math.sin(nx * 13 + 2)
-      + 0.03 * Math.sin(nx * 90 + 5);
-    h[x] = Math.max(0.15, Math.min(0.85, y));
+    // 2 collines distinctes pour les 2 persos + relief ondulé
+    let y = 0.55
+      + 0.28 * Math.exp(-Math.pow((nx - 0.15) / 0.10, 2))   // colline gauche (joueur)
+      + 0.30 * Math.exp(-Math.pow((nx - 0.85) / 0.10, 2))   // colline droite (adversaire)
+      + 0.08 * Math.sin(nx * 25) * Math.sin(nx * 7 + 1)
+      + 0.04 * Math.sin(nx * 60 + 3);
+    h[x] = Math.max(0.2, Math.min(0.9, y));
   }
   return h;
 }
 function terrainYAt(hm, x) {
   const xi = Math.max(0, Math.min(TERRAIN_W - 1, Math.round(x)));
-  return (1 - hm[xi]) * MG_BOTTOM; // y écran = bas - hauteur
+  return SNOW_GROUND() - hm[xi] * (SNOW_GROUND() * 0.7);
 }
 function digCrater(hm, cx, cy, r) {
-  // détruit un cercle de terrain (style Worms)
   for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
     if (x < 0 || x >= TERRAIN_W) continue;
     const dx = x - cx;
     const dyMax = Math.sqrt(Math.max(0, r * r - dx * dx));
-    const yTop = cy - dyMax, yBot = cy + dyMax;
     const curY = terrainYAt(hm, x);
-    // si le cratère touche la colonne, on abaisse le terrain
-    if (yBot >= curY - 5) {
-      const newTop = Math.max(yTop, curY - r * 0.3);
-      hm[x] = Math.max(0.08, 1 - (newTop / MG_BOTTOM));
+    if (cy + dyMax >= curY - 3) {
+      hm[x] = Math.max(0.05, hm[x] - (r / (SNOW_GROUND() * 0.7)) * (1 - Math.abs(dx) / r));
     }
-  }
-  // personnages qui tombent si le sol a disparu sous eux
-  for (const p of [snow.me, snow.foe]) {
-    const gy = terrainYAt(hm, p.x);
-    if (p.y < gy - 2) p.y = Math.min(p.y + 200 * (1/60), gy);
   }
 }
 function initSnow() {
   const hm = makeTerrain();
   snow = {
     hm,
-    me: { x: 150, y: 0, hp: SNOW_HP, face: 1, cd: 0 },
-    foe: { x: 810, y: 0, hp: SNOW_HP, face: -1, cd: 0 },
+    me:  { x: 140, y: 0, hp: SNOW_HP, face: 1,  dir: 0 },
+    foe: { x: 820, y: 0, hp: SNOW_HP, face: -1, dir: 0 },
     balls: [], particles: [],
-    aim: -Math.PI / 3, power: 0.5, charging: false, chargeT: 0,
-    turn: "me", t: 0, shake: 0, hitFlash: 0, over: false, winner: "",
+    aim: -Math.PI / 3, power: 0.3, charging: false, chargeStart: 0,
+    turn: "me", t: 0, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "",
     introT: 0, winT: 0,
   };
   snow.me.y = terrainYAt(hm, snow.me.x);
@@ -5966,266 +5960,260 @@ function initSnow() {
 function updateSnow(dt, keys) {
   if (!snow || snow.over) return;
   snow.t += dt;
+  snow.wind = Math.sin(snow.t / 3) * 40 + Math.sin(snow.t / 7) * 20; // vent variable
   if (snow.shake > 0) snow.shake -= dt * 3;
   if (snow.hitFlash > 0) snow.hitFlash -= dt;
   const p = snow.turn === "me" ? snow.me : snow.foe;
-  p.cd -= dt;
-  // ajuster angle et puissance avec les flèches (tour du joueur humain)
+
+  // direction gauche/droite (change le côté vers lequel on tire)
   if (snow.turn === "me") {
-    if (keys["ArrowLeft"] || keys["KeyQ"] || touchHeld.has("ArrowLeft")) snow.aim -= 1.5 * dt;
-    if (keys["ArrowRight"] || keys["KeyD"] || touchHeld.has("ArrowRight")) snow.aim += 1.5 * dt;
-    if (keys["ArrowUp"] || keys["KeyW"] || touchHeld.has("ArrowUp")) snow.power = Math.min(1, snow.power + 0.8 * dt);
-    if (keys["ArrowDown"] || keys["KeyS"] || touchHeld.has("ArrowDown")) snow.power = Math.max(0.1, snow.power - 0.8 * dt);
-    snow.aim = Math.max(-Math.PI + 0.1, Math.min(-0.1, snow.aim));
+    if (keys["ArrowLeft"] || keys["KeyQ"] || touchHeld.has("ArrowLeft")) { p.face = -1; snow.aim = Math.min(-0.15, Math.abs(snow.aim) * -1); }
+    if (keys["ArrowRight"] || keys["KeyD"] || touchHeld.has("ArrowRight")) { p.face = 1; snow.aim = -Math.abs(snow.aim); }
+    // haut/bas = angle
+    if (keys["ArrowUp"] || keys["KeyW"] || touchHeld.has("ArrowUp")) snow.aim = Math.max(-Math.PI + 0.15, snow.aim - 1.6 * dt);
+    if (keys["ArrowDown"] || keys["KeyS"] || touchHeld.has("ArrowDown")) snow.aim = Math.min(-0.15, snow.aim + 1.6 * dt);
   }
-  // gravité sur les persos (ils suivent le terrain qui peut s'effondrer)
+  // les persos suivent le sol (tombent si le décor est cassé)
   for (const pp of [snow.me, snow.foe]) {
     const gy = terrainYAt(snow.hm, pp.x);
-    if (pp.y < gy) pp.y = Math.min(pp.y + 400 * dt, gy);
+    if (pp.y < gy - 1) pp.y = Math.min(pp.y + 500 * dt, gy);
+    else pp.y = gy;
   }
-  // IA adversaire : vise et tire après un délai
-  if (snow.turn === "foe" && p.cd <= 0) {
-    p.cd = 1.5;
-    const dx = snow.me.x - snow.foe.x;
-    const dy = snow.me.y - snow.foe.y;
-    snow.aim = Math.atan2(-dy, Math.abs(dx)) * (dx > 0 ? 1 : -1);
-    if (dx < 0) snow.aim = Math.PI - Math.atan2(-dy, Math.abs(dx));
-    snow.aim = Math.max(-Math.PI + 0.2, Math.min(-0.2, snow.aim));
-    snow.power = Math.min(1, Math.max(0.3, Math.hypot(dx, dy) / 700));
-    snowShoot();
+  // IA
+  if (snow.turn === "foe" && snow.t > 1.5) {
+    if (!snow._foeThinking) { snow._foeThinking = true; snow._foeAim = Math.atan2(-(snow.me.y - snow.foe.y), Math.abs(snow.me.x - snow.foe.x)); snow._foePower = Math.min(1, Math.hypot(snow.me.x-snow.foe.x, snow.me.y-snow.foe.y)/600); }
+    if (snow.t > 3.0) { snow.turn = "me"; snow._foeThinking = false; snowShoot(); }
   }
-  // boules en vol
+  // boules
   for (let i = snow.balls.length - 1; i >= 0; i--) {
     const b = snow.balls[i];
-    b.vy += 420 * dt; // gravité
+    b.vy += 400 * dt;
+    b.vx += snow.wind * dt * 0.3; // le vent dévie la boule
     b.x += b.vx * dt; b.y += b.vy * dt;
-    // collision terrain
-    const gy = terrainYAt(snow.hm, b.x);
-    if (b.y >= gy - b.r) {
-      // IMPACT : creuser le cratère
-      digCrater(snow.hm, b.x, b.y, 45);
-      burst(b.x, b.y, "#ffffff");
-      burst(b.x, b.y, "#c8d8e8");
-      snow.shake = 0.8;
-      sfxBoom();
-      // dégâts aux persos proches
-      for (const pp of [snow.me, snow.foe]) {
-        const d = Math.hypot(b.x - pp.x, b.y - (pp.y - 20));
-        if (d < 70) {
-          pp.hp -= Math.max(1, Math.round((70 - d) / 15));
-          snow.hitFlash = 0.4;
-          if (pp.hp <= 0) { snow.over = true; snow.winner = pp === snow.me ? "L'ADVERSAIRE GAGNE !" : "TU AS GAGNÉ ! 🎉"; if (pp === snow.foe) sfxFanfare(); else sfxHurt(); game.state = "snowwin"; snow.winT = 0; }
-        }
+    // touche un perso ?
+    for (const pp of [snow.me, snow.foe]) {
+      if (Math.abs(b.x - pp.x) < 28 && Math.abs(b.y - (pp.y - 35)) < 45) {
+        pp.hp--; snow.hitFlash = 0.5; snow.shake = 1;
+        burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#ff6060");
+        sfxBoom();
+        if (pp.hp <= 0) { snow.over = true; snow.winner = pp === snow.me ? "L'ADVERSAIRE GAGNE !" : "TU AS GAGNÉ ! 🎉"; pp === snow.foe ? sfxFanfare() : sfxHurt(); game.state = "snowwin"; snow.winT = 0; }
+        snow.balls.splice(i, 1);
+        if (!snow.over) snow.turn = snow.turn === "me" ? "foe" : "me";
+        i = -1; break;
       }
+    }
+    if (i < 0) continue;
+    // touche le sol ? -> cratère
+    const gy = terrainYAt(snow.hm, b.x);
+    if (b.y >= gy) {
+      digCrater(snow.hm, b.x, b.y, 50);
+      burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#c8d8e8"); burst(b.x, b.y, "#8a6a4a");
+      snow.shake = 0.7; sfxBoom();
       snow.balls.splice(i, 1);
-      // changement de tour
-      if (!snow.over) { snow.turn = snow.turn === "me" ? "foe" : "me"; p.cd = 1.0; snow.aim = -Math.PI / 3; snow.power = 0.5; }
+      if (!snow.over) snow.turn = snow.turn === "me" ? "foe" : "me";
       continue;
     }
-    // hors écran
-    if (b.x < -40 || b.x > WIDTH + 40 || b.y > MG_BOTTOM + 60) {
-      snow.balls.splice(i, 1);
-      if (!snow.over) { snow.turn = snow.turn === "me" ? "foe" : "me"; p.cd = 1.0; }
-    }
+    // la boule traverse tout l'écran (pas de limite horizontale qui la tue)
+    if (b.y > MG_BOTTOM + 200) snow.balls.splice(i, 1);
   }
-  // particules
   for (let i = snow.particles.length - 1; i >= 0; i--) {
     const pp = snow.particles[i];
-    pp.x += pp.vx * dt; pp.y += pp.vy * dt; pp.vy += 500 * dt; pp.life -= dt;
+    pp.x += (pp.vx + snow.wind) * dt; pp.y += pp.vy * dt; pp.vy += 450 * dt; pp.life -= dt;
     if (pp.life <= 0) snow.particles.splice(i, 1);
   }
 }
 function burst(x, y, color) {
-  for (let i = 0; i < 18; i++) {
-    const a = Math.random() * Math.PI * 2, s = 80 + Math.random() * 220;
-    snow.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 100, life: 0.4 + Math.random() * 0.5, r: 2 + Math.random() * 6, color });
+  for (let i = 0; i < 20; i++) {
+    const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 240;
+    snow.particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 120, life: 0.4 + Math.random()*0.6, r: 2 + Math.random()*6, color });
   }
 }
-function snowShoot() {
-  if (!snow || snow.over) return;
-  const p = snow.turn === "me" ? snow.me : snow.foe;
-  const dir = p.face;
-  const sp = 300 + snow.power * 550;
+// tir chargé : plus on reste appuyé, plus c'est puissant
+function snowChargeStart() { if (snow && !snow.over && snow.turn === "me") { snow.charging = true; snow.power = 0.15; } }
+function snowChargeEnd() {
+  if (!snow || !snow.charging) return;
+  snow.charging = false;
+  const p = snow.me;
+  const sp = 250 + snow.power * 650;
   snow.balls.push({
-    x: p.x + Math.cos(snow.aim) * dir * 30,
-    y: p.y - 35 + Math.sin(snow.aim) * 30,
-    vx: Math.cos(snow.aim) * sp * dir,
-    vy: Math.sin(snow.aim) * sp,
-    r: 14,
+    x: p.x + p.face * 30, y: p.y - 40,
+    vx: Math.cos(-Math.abs(snow.aim)) * sp * p.face, vy: Math.sin(snow.aim) * sp - Math.abs(Math.sin(snow.aim)) * sp * 0,
+    r: 15,
   });
+  // vy négatif = vers le haut
+  snow.balls[snow.balls.length-1].vy = -Math.abs(Math.sin(snow.aim)) * sp - 100;
+  snow.balls[snow.balls.length-1].vx = p.face * Math.cos(Math.abs(snow.aim)) * sp;
   sfxSnow();
 }
+function snowShoot() { if (snow && snow.turn === "me") { snow.power = 0.5; snowChargeEnd(); } }
 function drawTerrain(g, hm, t) {
-  // montagne de neige avec herbe/roche en dessous
-  const step = 4;
-  // couche roche (sous la neige)
-  g.fillStyle = "#4a3a2e";
-  g.beginPath(); g.moveTo(0, MG_BOTTOM);
-  for (let x = 0; x < TERRAIN_W; x += step) g.lineTo(x, terrainYAt(hm, x) + 25);
-  g.lineTo(WIDTH, MG_BOTTOM); g.closePath(); g.fill();
-  // couche neige par-dessus
-  g.fillStyle = "#eef4fc";
-  g.beginPath(); g.moveTo(0, MG_BOTTOM);
-  for (let x = 0; x < TERRAIN_W; x += step) g.lineTo(x, terrainYAt(hm, x));
-  g.lineTo(WIDTH, MG_BOTTOM); g.closePath(); g.fill();
-  // reflets bleutés dans les creux
-  g.fillStyle = "rgba(160,190,230,0.4)";
-  g.beginPath(); g.moveTo(0, MG_BOTTOM);
-  for (let x = 0; x < TERRAIN_W; x += step) g.lineTo(x, terrainYAt(hm, x) + 8);
-  g.lineTo(WIDTH, MG_BOTTOM); g.closePath(); g.fill();
-  // sapins sur la montagne
-  for (const tx of [60, 300, 480, 650, 900]) {
-    const ty = terrainYAt(hm, tx);
-    g.fillStyle = "#3a2410"; g.fillRect(tx - 3, ty - 8, 6, 10);
-    for (let l = 0; l < 3; l++) {
-      const lw = 22 - l * 6, ly = ty - 8 - l * 12;
-      g.fillStyle = "#1e5a2e";
-      g.beginPath(); g.moveTo(tx, ly - 14); g.lineTo(tx - lw, ly); g.lineTo(tx + lw, ly); g.fill();
-      g.fillStyle = "rgba(255,255,255,0.85)";
-      g.beginPath(); g.moveTo(tx, ly - 14); g.lineTo(tx - lw * 0.4, ly - 6); g.lineTo(tx + lw * 0.4, ly - 6); g.fill();
+  const ground = SNOW_GROUND();
+  // roche sombre sous la neige
+  g.fillStyle = "#3a2e22";
+  g.beginPath(); g.moveTo(0, ground + 50);
+  for (let x = 0; x < TERRAIN_W; x += 3) g.lineTo(x, terrainYAt(hm, x) + 35);
+  g.lineTo(WIDTH, ground + 50); g.closePath(); g.fill();
+  // neige épaisse
+  g.fillStyle = "#f4f8ff";
+  g.beginPath(); g.moveTo(0, ground + 50);
+  for (let x = 0; x < TERRAIN_W; x += 3) g.lineTo(x, terrainYAt(hm, x));
+  g.lineTo(WIDTH, ground + 50); g.closePath(); g.fill();
+  // ombre bleutée dans les creux
+  g.fillStyle = "rgba(150,180,225,0.35)";
+  g.beginPath(); g.moveTo(0, ground + 50);
+  for (let x = 0; x < TERRAIN_W; x += 3) g.lineTo(x, terrainYAt(hm, x) + 10);
+  g.lineTo(WIDTH, ground + 50); g.closePath(); g.fill();
+}
+function drawAlps(g, t, viewH) {
+  // chaîne des Alpes en arrière-plan avec glaciers
+  const layers = [
+    { col: "rgba(120,140,180,0.45)", base: viewH * 0.42, amp: 90, freq: 0.008 },
+    { col: "rgba(160,180,210,0.6)",  base: viewH * 0.52, amp: 70, freq: 0.012 },
+    { col: "rgba(210,225,245,0.9)",  base: viewH * 0.62, amp: 55, freq: 0.018 },
+  ];
+  for (const L of layers) {
+    g.fillStyle = L.col;
+    g.beginPath(); g.moveTo(0, viewH);
+    for (let x = 0; x <= WIDTH; x += 8) {
+      const y = L.base - Math.abs(Math.sin(x * L.freq + L.base)) * L.amp - Math.sin(x * L.freq * 3) * L.amp * 0.3;
+      g.lineTo(x, y);
     }
+    g.lineTo(WIDTH, viewH); g.closePath(); g.fill();
+    // neige sur les sommets (couche blanche)
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.beginPath(); g.moveTo(0, viewH);
+    for (let x = 0; x <= WIDTH; x += 8) {
+      const y = L.base - Math.abs(Math.sin(x * L.freq + L.base)) * L.amp - Math.sin(x * L.freq * 3) * L.amp * 0.3;
+      if (y < L.base - L.amp * 0.5) g.lineTo(x, y); else g.lineTo(x, L.base);
+    }
+    g.lineTo(WIDTH, viewH); g.closePath(); g.fill();
   }
 }
 function drawFighter(g, p, color, isAiming) {
-  // perso posé sur le terrain
   const x = p.x, y = p.y;
-  g.fillStyle = "rgba(0,0,0,0.25)";
-  g.beginPath(); g.ellipse(x, y + 2, 26, 6, 0, 0, Math.PI * 2); g.fill();
-  // jambes
+  // ombre portée
+  g.fillStyle = "rgba(0,0,0,0.3)";
+  g.beginPath(); g.ellipse(x, y + 3, 24, 6, 0, 0, Math.PI * 2); g.fill();
+  // corps (bonhomme de neige style bonhomme = 2 boules) ou perso habillé ? -> perso avec bonnet
   g.fillStyle = "#2a3a6a";
-  g.fillRect(x - 14, y - 22, 11, 22);
-  g.fillRect(x + 3, y - 22, 11, 22);
-  // corps
+  g.fillRect(x - 13, y - 20, 10, 20); g.fillRect(x + 3, y - 20, 10, 20);
   g.fillStyle = color;
-  rr(g, x - 22, y - 62, 44, 44, 12); g.fill();
-  g.fillStyle = "rgba(255,255,255,0.25)";
-  rr(g, x - 22, y - 62, 44, 12, 12); g.fill();
-  // tête
+  rr(g, x - 20, y - 58, 40, 42, 11); g.fill();
+  g.fillStyle = "rgba(255,255,255,0.3)";
+  rr(g, x - 20, y - 58, 40, 10, 11); g.fill();
   g.fillStyle = "#e8b98a";
-  g.beginPath(); g.arc(x, y - 72, 16, 0, Math.PI * 2); g.fill();
-  // bonnet
+  g.beginPath(); g.arc(x, y - 68, 15, 0, Math.PI * 2); g.fill();
   g.fillStyle = color;
-  g.beginPath(); g.arc(x, y - 76, 16, Math.PI, 0); g.fill();
-  g.beginPath(); g.arc(x, y - 90, 6, 0, Math.PI * 2); g.fill();
-  // yeux
+  g.beginPath(); g.arc(x, y - 72, 15, Math.PI, 0); g.fill();
+  g.beginPath(); g.arc(x, y - 86, 5.5, 0, Math.PI * 2); g.fill();
   g.fillStyle = "#222";
-  g.beginPath(); g.arc(x - 5 * p.face, y - 72, 2.5, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(x + 5 * p.face, y - 72, 2.5, 0, Math.PI * 2); g.fill();
-  // bras + trajectoire de visée
-  if (isAiming) {
-    const a = snow.aim, dir = p.face;
-    const hx = x + Math.cos(a) * dir * 35, hy = y - 40 + Math.sin(a) * 35;
-    g.strokeStyle = color; g.lineWidth = 8;
-    g.beginPath(); g.moveTo(x + 8 * p.face, y - 48); g.lineTo(hx, hy); g.stroke();
-    g.lineWidth = 1;
-    // boule en main
+  g.beginPath(); g.arc(x - 5 * p.face, y - 68, 2.3, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(x + 5 * p.face, y - 68, 2.3, 0, Math.PI * 2); g.fill();
+  if (isAiming && snow) {
+    // bras + boule
+    const sp = 250 + snow.power * 650;
+    const a = snow.aim;
+    const hx = x + p.face * 32, hy = y - 38;
+    g.strokeStyle = color; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(x + 6 * p.face, y - 44); g.lineTo(hx, hy); g.stroke(); g.lineWidth = 1;
     g.fillStyle = "#fff";
     g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "#c8d2e6"; g.lineWidth = 2;
-    g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = 1;
-    // trajectoire pointillée (parabole preview)
-    const sp = 300 + snow.power * 550;
-    let px = hx, py = hy, pvx = Math.cos(a) * sp * dir, pvy = Math.sin(a) * sp;
-    g.fillStyle = "rgba(255,255,255,0.55)";
-    for (let s = 0; s < 40; s++) {
-      pvy += 420 * 0.03; px += pvx * 0.03; py += pvy * 0.03;
-      if (s % 3 === 0) { g.beginPath(); g.arc(px, py, 2.5, 0, Math.PI * 2); g.fill(); }
-      if (py > terrainYAt(snow.hm, px)) break;
+    g.strokeStyle = "#b8c8dc"; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1;
+    // preview trajectoire
+    let px = hx, py = hy, pvx = p.face * Math.cos(Math.abs(a)) * sp, pvy = -Math.abs(Math.sin(a)) * sp - 100;
+    g.fillStyle = "rgba(255,255,255,0.5)";
+    for (let s2 = 0; s2 < 50; s2++) {
+      pvy += 400 * 0.04; pvx += snow.wind * 0.3 * 0.04; px += pvx * 0.04; py += pvy * 0.04;
+      if (s2 % 3 === 0) { g.beginPath(); g.arc(px, py, 2.2, 0, Math.PI * 2); g.fill(); }
+      if (py > terrainYAt(snow.hm, px) || px < 0 || px > WIDTH) break;
     }
-    // indicateur de puissance
-    const pw = 120 * snow.power;
-    g.fillStyle = "rgba(0,0,0,0.5)"; g.fillRect(x - 60, y - 110, 120, 10);
-    g.fillStyle = snow.power > 0.7 ? "#ff4040" : snow.power > 0.4 ? "#ffd700" : "#60e060";
-    g.fillRect(x - 60, y - 110, pw, 10);
+    // jauge de puissance
+    g.fillStyle = "rgba(0,0,0,0.6)"; g.fillRect(x - 55, y - 105, 110, 9);
+    g.fillStyle = snow.power > 0.75 ? "#ff3030" : snow.power > 0.45 ? "#ffd700" : "#50e050";
+    g.fillRect(x - 55, y - 105, 110 * snow.power, 9);
   }
 }
 function drawSnowGame(t) {
   if (!snow) return;
   const g = ctx;
   const viewH = MG_BOTTOM;
-  const shkX = snow.shake > 0 ? Math.sin(t * 60) * 10 * snow.shake : 0;
-  const shkY = snow.shake > 0 ? Math.cos(t * 55) * 7 * snow.shake : 0;
-  g.save(); g.translate(shkX, shkY);
-  // ciel crépuscule hiver
+  const shkX = snow.shake > 0 ? Math.sin(t * 60) * 9 * snow.shake : 0;
+  g.save(); g.translate(shkX, 0);
+  // ciel alpin crépuscule
   const sky = g.createLinearGradient(0, 0, 0, viewH);
-  sky.addColorStop(0, "#0a1030"); sky.addColorStop(0.5, "#3a5a9a"); sky.addColorStop(0.85, "#e8a060"); sky.addColorStop(1, "#f8d8a0");
+  sky.addColorStop(0, "#0a1535"); sky.addColorStop(0.45, "#3a6aaa"); sky.addColorStop(0.75, "#c8d8f0"); sky.addColorStop(1, "#eef4ff");
   g.fillStyle = sky; g.fillRect(-20, -20, WIDTH + 40, viewH + 40);
-  // soleil couchant
-  const sunGrad = g.createRadialGradient(WIDTH * 0.7, viewH * 0.75, 0, WIDTH * 0.7, viewH * 0.75, 90);
-  sunGrad.addColorStop(0, "rgba(255,240,200,0.9)");
-  sunGrad.addColorStop(0.4, "rgba(255,200,120,0.4)");
-  sunGrad.addColorStop(1, "rgba(255,180,100,0)");
-  g.fillStyle = sunGrad;
-  g.beginPath(); g.arc(WIDTH * 0.7, viewH * 0.75, 90, 0, Math.PI * 2); g.fill();
+  // soleil
+  const sun = g.createRadialGradient(WIDTH * 0.75, viewH * 0.3, 0, WIDTH * 0.75, viewH * 0.3, 70);
+  sun.addColorStop(0, "rgba(255,250,230,0.95)"); sun.addColorStop(0.4, "rgba(255,230,170,0.4)"); sun.addColorStop(1, "rgba(255,220,150,0)");
+  g.fillStyle = sun; g.beginPath(); g.arc(WIDTH * 0.75, viewH * 0.3, 70, 0, Math.PI * 2); g.fill();
   // étoiles hautes
-  for (let i = 0; i < 50; i++) {
-    const sx = (Math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH;
-    const sy = (Math.sin(i * 37.3) * 0.5 + 0.5) * viewH * 0.35;
+  for (let i = 0; i < 40; i++) {
     g.fillStyle = "rgba(255,255,255," + (0.3 + 0.6 * Math.abs(Math.sin(t / 700 + i))).toFixed(2) + ")";
-    g.fillRect(sx, sy, 2, 2);
+    g.fillRect((Math.sin(i * 91.7) * 0.5 + 0.5) * WIDTH, (Math.sin(i * 37.3) * 0.5 + 0.5) * viewH * 0.3, 2, 2);
   }
-  // montagnes lointaines
-  g.fillStyle = "rgba(80,100,150,0.5)";
-  g.beginPath(); g.moveTo(0, viewH * 0.55);
-  for (let x = 0; x <= WIDTH; x += 60) g.lineTo(x, viewH * 0.55 - 40 - Math.sin(x / 100) * 30);
-  g.lineTo(WIDTH, viewH); g.lineTo(0, viewH); g.fill();
-  // neige qui tombe
-  for (let i = 0; i < 60; i++) {
-    const fx = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH + Math.sin(t / 900 + i) * 20;
-    const fy = ((Math.sin(i * 23.7) * 0.5 + 0.5) * viewH + t * (0.6 + (i % 4) * 0.3)) % viewH;
-    g.fillStyle = "rgba(255,255,255,0.8)";
-    g.beginPath(); g.arc(fx, fy, 1.5 + (i % 3) * 0.7, 0, Math.PI * 2); g.fill();
+  // ALPES en arrière-plan
+  drawAlps(g, t, viewH);
+  // NEIGE QUI TOMBE + VENT (les flocons dérivent selon le vent)
+  for (let i = 0; i < 120; i++) {
+    const baseX = (Math.sin(i * 57.3) * 0.5 + 0.5) * WIDTH;
+    const fx = (baseX + t * (snow.wind * 0.8 + 15) + Math.sin(t / 800 + i) * 25) % WIDTH;
+    const fy = ((Math.sin(i * 23.7) * 0.5 + 0.5) * viewH + t * (40 + (i % 5) * 15)) % viewH;
+    g.fillStyle = "rgba(255,255,255," + (0.5 + 0.5 * ((i % 3) / 3)).toFixed(2) + ")";
+    g.beginPath(); g.arc((fx + WIDTH) % WIDTH, fy, 1.5 + (i % 3) * 0.7, 0, Math.PI * 2); g.fill();
   }
-  // TERRAIN (montagne destructible)
+  // terrain
   drawTerrain(g, snow.hm, t);
-  // personnages
-  drawFighter(g, snow.me, "#c83232", snow.turn === "me" && !snow.over);
-  drawFighter(g, snow.foe, "#2860c8", snow.turn === "foe" && !snow.over);
-  // boules en vol
+  // sapins
+  for (const tx of [50, 260, 480, 700, 910]) {
+    const ty = terrainYAt(snow.hm, tx);
+    g.fillStyle = "#3a2410"; g.fillRect(tx - 3, ty - 6, 6, 8);
+    for (let l = 0; l < 3; l++) {
+      const lw = 20 - l * 5, ly = ty - 6 - l * 11;
+      g.fillStyle = "#1a4a28";
+      g.beginPath(); g.moveTo(tx, ly - 13); g.lineTo(tx - lw, ly); g.lineTo(tx + lw, ly); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.9)";
+      g.beginPath(); g.moveTo(tx, ly - 13); g.lineTo(tx - lw * 0.4, ly - 5); g.lineTo(tx + lw * 0.4, ly - 5); g.fill();
+    }
+  }
+  // persos (bien visibles sur leurs collines)
+  drawFighter(g, snow.me, "#d82828", snow.turn === "me" && !snow.over);
+  drawFighter(g, snow.foe, "#2060d8", snow.turn === "foe" && !snow.over);
+  // boules
   for (const b of snow.balls) {
-    g.fillStyle = "#fff";
-    g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "#b8c8dc"; g.lineWidth = 2;
-    g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.stroke();
-    g.lineWidth = 1;
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#b0c0d8"; g.lineWidth = 2; g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1;
   }
   // particules
   for (const p of snow.particles) {
     g.globalAlpha = Math.max(0, p.life * 1.8);
-    g.fillStyle = p.color;
-    g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
   }
   g.globalAlpha = 1;
-  // flash
-  if (snow.hitFlash > 0) {
-    g.fillStyle = "rgba(255,80,60," + (snow.hitFlash * 0.6).toFixed(2) + ")";
-    g.fillRect(-20, -20, WIDTH + 40, viewH + 40);
-  }
+  if (snow.hitFlash > 0) { g.fillStyle = "rgba(255,60,50," + (snow.hitFlash * 0.5).toFixed(2) + ")"; g.fillRect(-20, -20, WIDTH + 40, viewH + 40); }
   g.restore();
-  // --- HUD ---
-  g.fillStyle = "rgba(5,5,25,0.75)"; g.fillRect(0, 0, WIDTH, 60);
-  g.textAlign = "center";
-  g.font = "bold 28px Georgia, serif";
-  g.fillStyle = snow.turn === "me" ? "#ff6060" : "#888";
-  g.fillText("TOI  " + "❤".repeat(Math.max(0, snow.me.hp)), WIDTH * 0.25, 26);
-  g.fillStyle = snow.turn === "foe" ? "#60a0ff" : "#888";
-  g.fillText("ADV.  " + "❤".repeat(Math.max(0, snow.foe.hp)), WIDTH * 0.75, 26);
-  g.fillStyle = "#ffd700"; g.font = "bold 20px sans-serif";
-  g.fillText("☃️ " + (snow.turn === "me" ? "À TON TOUR !" : "Tour adverse..."), WIDTH / 2, 52);
-  // aide en bas
-  g.fillStyle = "rgba(5,5,25,0.7)"; g.fillRect(0, viewH - 55, WIDTH, 55);
-  g.fillStyle = "#fff"; g.font = "bold 20px sans-serif"; g.textAlign = "center";
-  g.fillText("◀ ▶ angle   ▲ ▼ puissance   TOUCHER = lancer !", WIDTH / 2, viewH - 20);
+  // HUD
+  g.fillStyle = "rgba(5,8,25,0.8)"; g.fillRect(0, 0, WIDTH, 58);
+  g.textAlign = "center"; g.font = "bold 26px Georgia, serif";
+  g.fillStyle = snow.turn === "me" ? "#ff5050" : "#889";
+  g.fillText("TOI  " + "❤".repeat(Math.max(0, snow.me.hp)), WIDTH * 0.22, 24);
+  g.fillStyle = snow.turn === "foe" ? "#50a0ff" : "#889";
+  g.fillText("ADV.  " + "❤".repeat(Math.max(0, snow.foe.hp)), WIDTH * 0.78, 24);
+  g.fillStyle = "#ffd700"; g.font = "bold 19px sans-serif";
+  g.fillText(snow.turn === "me" ? "☃️ TON TOUR — ◀▶ direction, ▲▼ angle, MAINTENIR ? = charger" : "Tour adverse…", WIDTH / 2, 50);
+  // vent
+  g.textAlign = "right"; g.fillStyle = "#aac"; g.font = "16px sans-serif";
+  g.fillText("💨 vent " + (snow.wind > 0 ? "→" : "←") + " " + Math.abs(Math.round(snow.wind)), WIDTH - 90, 24);
+  g.textAlign = "left";
   drawExitButton();
 }
 function drawSnowWin(t) {
   drawSnowGame(t);
   ctx.fillStyle = "rgba(0,0,20,0.75)"; ctx.fillRect(0, 0, WIDTH, MG_BOTTOM);
   ctx.fillStyle = snow.winner.includes("GAGNÉ") ? "#ffd700" : "#ff6060";
-  ctx.font = "bold 56px Georgia, serif"; ctx.textAlign = "center";
+  ctx.font = "bold 54px Georgia, serif"; ctx.textAlign = "center";
   ctx.fillText(snow.winner, WIDTH / 2, MG_BOTTOM / 2 - 20);
-  ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif";
+  ctx.fillStyle = "#fff"; ctx.font = "bold 24px sans-serif";
   ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 40);
 }
 
