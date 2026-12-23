@@ -1,8 +1,8 @@
-const CACHE = "manoir-noel-v71";
+const CACHE = "manoir-noel-v72";
 const ASSETS = [
   "./index.html",
-  "./style.css?v=71",
-  "./app.js?v=71",
+  "./style.css?v=72",
+  "./app.js?v=72",
   "./version.json",
   "./manifest.webmanifest",
   "./icon-192.png",

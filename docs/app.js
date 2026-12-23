@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v71";
+const VERSION = "v72";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -3207,6 +3207,7 @@ function reset() {
   game.inCar = false;
   CAR.x = CAR.homeX; CAR.y = CAR.homeY; CAR.angle = CAR.homeAngle; CAR.speed = 0;
   engineStop();
+  resetShows(Date.now() / 1000);
   game.room = null;
   game.roomFloor = 0;
   game.roomSwitch = 0;
@@ -3311,7 +3312,7 @@ function intersects(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
-// ------------------------------------------------------- voiture de la cour (v71)
+// ------------------------------------------------------- voiture de la cour (v72)
 // Une petite voiture garée dans la cour : on monte avec E (?), on conduit vite
 // mais UNIQUEMENT dans la cour (impossible d'entrer dans la maison), et on
 // redescend avec E. Moteur, crissements de pneus au braquage, pouet pouet à
@@ -3579,7 +3580,7 @@ function near(pos, floor) {
 }
 
 function interact() {
-  // Voiture de la cour (v71) : E monte dedans / en descend, prioritaire près d'elle.
+  // Voiture de la cour (v72) : E monte dedans / en descend, prioritaire près d'elle.
   if (game.floor === 0 && game.inCar) { exitCar(); return; }
   if (game.floor === 0 && nearCar()) { enterCar(); return; }
   const [stx, sty] = playerTile();
@@ -4052,6 +4053,37 @@ function sfxScreech() {
   src.connect(f); f.connect(g); g.connect(sfxG);
   src.start(t0);
   tone(900, 0.26, { type: "sawtooth", vol: 0.07, slide: -350 });
+}
+// ---- bruitages des shows de suspects (v72) ----
+function sfxSpell() {
+  // sortilège de Louis : arpège magique montant + brillance aiguë
+  [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.22, { type: "sine", vol: 0.3, at: i * 0.08 }));
+  tone(1568, 0.5, { type: "sine", vol: 0.18, at: 0.42, slide: 400 });
+  noiseHit(0.35, 0.12, 0.1, 5000);
+}
+function sfxGunshot() {
+  // coup de feu de Martin : « pan » sec + détonation grave
+  noiseHit(0.16, 0.75, 0, 480);
+  tone(75, 0.14, { type: "square", vol: 0.5, slide: -35 });
+}
+function sfxDance() {
+  // petit air de danse d'Agathe (mélodie + basse)
+  const mel = [523, 659, 784, 659, 880, 784, 659, 523];
+  mel.forEach((f, i) => tone(f, 0.16, { type: "triangle", vol: 0.32, at: i * 0.13 }));
+  [131, 165].forEach((f, i) => tone(f, 0.5, { type: "triangle", vol: 0.2, at: i * 0.52 }));
+}
+function sfxNote() { tone(880 + Math.random() * 400, 0.12, { type: "triangle", vol: 0.2 }); }
+function sfxFencing() {
+  // Édouard : « poc » du masque puis « shing » métallique de la lame + froissement
+  tone(300, 0.07, { type: "square", vol: 0.25 });
+  tone(2100, 0.18, { type: "sawtooth", vol: 0.14, at: 0.12, slide: -900 });
+  tone(2600, 0.12, { type: "sawtooth", vol: 0.1, at: 0.14, slide: -1200 });
+  noiseHit(0.14, 0.2, 0.12, 4200);
+}
+function sfxClash() {
+  // choc de fleurets : « ting » métallique
+  tone(2400 + Math.random() * 600, 0.14, { type: "square", vol: 0.12, slide: -1400 });
+  tone(3200, 0.09, { type: "sine", vol: 0.1, slide: -1000 });
 }
 // musiques : [note MIDI (0 = silence), durée en temps]
 const NOTE = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -5341,6 +5373,234 @@ function drawInv(t) {
   drawExitButton();
 }
 
+// ------------------------------------------------- shows périodiques des suspects (v72)
+// Louis dit « Allohomora ! » et lance un sort lumineux de sa baguette, Martin se
+// jette par terre toutes les 30 s et tire dans tous les sens, Agathe se met à
+// danser toutes les 30 s, Édouard enfile son masque blanc à grillage et fait de
+// l'escrime tout seul. Chacun avec SON bruitage explicite. Les minuteurs ne
+// tournent que sur l'étage du suspect, en état « play ».
+const SHOWS = {
+  louis:   { every: [13, 22], dur: 2.8, nextAt: 0, until: 0, startedAt: 0, nextTick: 0 },
+  martin:  { every: [30, 30], dur: 3.6, nextAt: 0, until: 0, startedAt: 0, nextTick: 0 },
+  agathe:  { every: [30, 30], dur: 4.2, nextAt: 0, until: 0, startedAt: 0, nextTick: 0, phase: 15 },
+  edouard: { every: [17, 26], dur: 3.4, nextAt: 0, until: 0, startedAt: 0, nextTick: 0 },
+};
+function resetShows(tsec) {
+  for (const k of Object.keys(SHOWS)) {
+    const s = SHOWS[k];
+    s.nextAt = tsec + (s.phase || 0) + s.every[0] + Math.random() * (s.every[1] - s.every[0]);
+    s.until = 0; s.startedAt = 0; s.nextTick = 0;
+  }
+}
+function showActive(key, tsec) {
+  const s = SHOWS[key];
+  return !!s && tsec < s.until;
+}
+function updateShows(tsec) {
+  if (game.state !== "play") return;
+  for (const key of Object.keys(SHOWS)) {
+    const s = SHOWS[key];
+    const data = SUSPECTS[key];
+    if (!data || data.floor !== game.floor) {
+      // pas sur son étage : on décale le prochain show pour éviter une rafale
+      // à l'arrivée (chaque show démarrera 2-7 s après qu'on soit monté).
+      if (tsec >= s.nextAt) s.nextAt = tsec + 2 + Math.random() * 5;
+      continue;
+    }
+    if (tsec < s.until) { showTick(key, s, tsec); continue; }
+    if (tsec >= s.nextAt) {
+      s.startedAt = tsec;
+      s.until = tsec + s.dur;
+      s.nextTick = tsec + 0.6;
+      s.nextAt = tsec + s.dur + s.every[0] + Math.random() * (s.every[1] - s.every[0]);
+      showStart(key);
+    }
+  }
+}
+function showStart(key) {
+  if (key === "louis") { sfxSpell(); game.banner = "Louis : « Allohomora ! » — un sort lumineux sort de sa baguette !"; }
+  else if (key === "martin") { sfxGunshot(); game.banner = "Martin se jette par terre et tire dans tous les sens !"; }
+  else if (key === "agathe") { sfxDance(); game.banner = "Agathe se met à danser !"; }
+  else if (key === "edouard") { sfxFencing(); game.banner = "Édouard enfile son masque à grillage et fait de l'escrime !"; }
+}
+function showTick(key, s, tsec) {
+  if (tsec < s.nextTick) return;
+  if (key === "martin") { sfxGunshot(); s.nextTick = tsec + 0.5; }
+  else if (key === "edouard") { sfxClash(); s.nextTick = tsec + 0.85; }
+  else if (key === "agathe") { sfxNote(); s.nextTick = tsec + 0.55; }
+  else if (key === "louis") { sfxSparkle(); s.nextTick = tsec + 0.7; }
+}
+function showBubble(g, cx, cy, text, color) {
+  g.font = "bold 15px Georgia, serif"; g.textAlign = "center";
+  const tw = g.measureText(text).width;
+  g.fillStyle = "rgba(255,255,255,0.95)";
+  rr(g, cx - tw / 2 - 8, cy - 56, tw + 16, 22, 8); g.fill();
+  g.strokeStyle = color || "#8a1a1a"; g.lineWidth = 1.5;
+  rr(g, cx - tw / 2 - 8, cy - 56, tw + 16, 22, 8); g.stroke(); g.lineWidth = 1;
+  g.fillStyle = color || "#8a1a1a";
+  g.fillText(text, cx, cy - 41);
+  g.textAlign = "left";
+}
+function star4(g, x, y, r, col) {
+  g.fillStyle = col || "rgba(255,255,200,0.95)";
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const rad = i % 2 === 0 ? r : r * 0.35;
+    const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  }
+  g.closePath(); g.fill();
+}
+function drawShow(g, key, cx, cy, tsec) {
+  const s = SHOWS[key];
+  if (!s || tsec >= s.until) return;
+  const el = tsec - s.startedAt;
+  if (key === "louis") drawLouisSpell(g, cx, cy, el);
+  else if (key === "martin") drawMartinFire(g, cx, cy, el);
+  else if (key === "agathe") drawAgatheDance(g, cx, cy, el);
+  else if (key === "edouard") drawEdouardMask(g, cx, cy, el);
+}
+// Louis : « Allohomora ! » + sort lumineux qui sort de sa baguette (bout en cx+14, cy-8)
+function drawLouisSpell(g, cx, cy, el) {
+  const wx = cx + 14, wy = cy - 8;
+  if (el < 2.3) showBubble(g, cx, cy, "Allohomora !", "#8a1a1a");
+  const p = Math.min(1, el / 1.6);
+  const bx = wx + p * 90, by = wy - p * 70 - Math.sin(p * Math.PI) * 20;
+  // traînée lumineuse
+  for (let i = 0; i < 10; i++) {
+    const q = Math.max(0, p - i * 0.05);
+    const tx = wx + q * 90, ty = wy - q * 70 - Math.sin(q * Math.PI) * 20;
+    g.fillStyle = "rgba(255,230,120," + (0.5 * (1 - i / 10)).toFixed(2) + ")";
+    g.beginPath(); g.arc(tx, ty, Math.max(0.5, 5 - i * 0.4), 0, Math.PI * 2); g.fill();
+  }
+  // orbe + halo
+  const halo = g.createRadialGradient(bx, by, 1, bx, by, 22);
+  halo.addColorStop(0, "rgba(255,255,220,0.95)");
+  halo.addColorStop(0.4, "rgba(255,220,100,0.55)");
+  halo.addColorStop(1, "rgba(255,200,80,0)");
+  g.fillStyle = halo;
+  g.beginPath(); g.arc(bx, by, 22, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fffbe0";
+  g.beginPath(); g.arc(bx, by, 5, 0, Math.PI * 2); g.fill();
+  // rayons qui tournent
+  g.strokeStyle = "rgba(255,240,160,0.8)"; g.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + el * 3;
+    const r2 = 14 + Math.sin(el * 10 + i) * 4;
+    g.beginPath();
+    g.moveTo(bx + Math.cos(a) * 8, by + Math.sin(a) * 8);
+    g.lineTo(bx + Math.cos(a) * r2, by + Math.sin(a) * r2);
+    g.stroke();
+  }
+  g.lineWidth = 1;
+  // étincelles
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.7 + el * 5;
+    const r = 10 + ((el * 40 + i * 13) % 26);
+    g.fillStyle = ["#fff3b0", "#ffd700", "#ff9a3c"][i % 3];
+    g.beginPath(); g.arc(bx + Math.cos(a) * r, by + Math.sin(a) * r, 1.8, 0, Math.PI * 2); g.fill();
+  }
+  // lueur au bout de la baguette
+  g.fillStyle = "rgba(255,240,160,0.9)";
+  g.beginPath(); g.arc(wx, wy, 3 + Math.sin(el * 12) * 1.2, 0, Math.PI * 2); g.fill();
+}
+// Martin à terre (remplace le sprite debout pendant son show)
+function drawMartinProne(g, cx, cy) {
+  g.save();
+  g.translate(cx, cy + 4);
+  g.rotate(-Math.PI / 2.2);
+  drawCharacter(g, 0, 0, SUSPECTS.martin.look, 0, 0);
+  g.restore();
+}
+// Martin : il tire dans TOUS les sens (traînées + flashes qui tournent)
+function drawMartinFire(g, cx, cy, el) {
+  if (el < 1.6) showBubble(g, cx, cy, "À terre ! Je tire !", "#55642f");
+  const n = 8;
+  const base = el * 2.2;
+  for (let i = 0; i < n; i++) {
+    const a = base + (i / n) * Math.PI * 2;
+    const flash = Math.max(0, Math.sin(el * 14 + i * 2.1));
+    const len = 26 + flash * 30;
+    const x0 = cx + Math.cos(a) * 10, y0 = cy - 4 + Math.sin(a) * 8;
+    const x1 = cx + Math.cos(a) * len, y1 = cy - 4 + Math.sin(a) * len;
+    g.strokeStyle = "rgba(255,220,120," + (0.25 + flash * 0.6).toFixed(2) + ")";
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.lineWidth = 1;
+    if (flash > 0.55) {
+      g.fillStyle = "rgba(255,160,60," + (flash * 0.8).toFixed(2) + ")";
+      g.beginPath(); g.arc(x1, y1, 7 + flash * 4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "rgba(255,240,160," + flash.toFixed(2) + ")";
+      g.beginPath(); g.arc(x1, y1, 4 + flash * 3, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // poussière soulevée au sol
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.3 + el * 2;
+    g.fillStyle = "rgba(200,190,170," + Math.max(0, 0.5 - el * 0.15).toFixed(2) + ")";
+    g.beginPath(); g.arc(cx + Math.cos(a) * (14 + el * 6), cy + 6 + Math.sin(a) * 4, 3, 0, Math.PI * 2); g.fill();
+  }
+}
+// Agathe : grande danse (notes qui jaillissent, étoiles, bulles)
+function drawAgatheDance(g, cx, cy, el) {
+  if (el < 2.2) showBubble(g, cx, cy, "La la la ! ♪", "#c22a6a");
+  for (let i = 0; i < 8; i++) {
+    const a = el * 2 + i * 0.8;
+    const rise = (el * 26 + i * 9) % 44;
+    const nx = cx + Math.cos(a) * (18 + (i % 3) * 8);
+    const ny = cy - 26 - rise;
+    g.globalAlpha = Math.max(0, 1 - rise / 44);
+    g.fillStyle = ["#ff70ff", "#ffd700", "#50e0e0", "#ff5050"][i % 4];
+    g.font = "bold 18px serif"; g.textAlign = "center";
+    g.fillText(["♪", "♫", "♬", "♩"][i % 4], nx, ny);
+    g.globalAlpha = 1;
+  }
+  g.textAlign = "left";
+  // étoiles qui tourbillonnent autour d'elle
+  for (let i = 0; i < 5; i++) {
+    const a = el * 4 + (i / 5) * Math.PI * 2;
+    star4(g, cx + Math.cos(a) * 26, cy - 18 + Math.sin(a) * 10, 4, "rgba(255,215,0,0.9)");
+  }
+  // traits de mouvement
+  g.strokeStyle = "rgba(255,255,255,0.5)"; g.lineWidth = 2;
+  for (const s2 of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(cx + s2 * 20, cy - 30);
+    g.lineTo(cx + s2 * 30, cy - 36);
+    g.stroke();
+  }
+  g.lineWidth = 1;
+}
+// Édouard : masque d'escrime BLANC à grillage + touches de fleuret
+function drawEdouardMask(g, cx, cy, el) {
+  const hx = cx, hy = cy - 14; // centre de la tête
+  // masque blanc
+  g.fillStyle = "rgba(245,245,250,0.97)";
+  g.beginPath(); g.ellipse(hx, hy, 9.5, 10.5, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#b8b8c4"; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(hx, hy, 9.5, 10.5, 0, 0, Math.PI * 2); g.stroke();
+  // grillage (mailles croisées)
+  g.strokeStyle = "rgba(120,120,135,0.85)"; g.lineWidth = 0.8;
+  for (let i = -2; i <= 2; i++) {
+    g.beginPath(); g.moveTo(hx - 8.5, hy + i * 3.6); g.lineTo(hx + 8.5, hy + i * 3.6); g.stroke();
+    g.beginPath(); g.moveTo(hx + i * 3.6, hy - 9.5); g.lineTo(hx + i * 3.6, hy + 9.5); g.stroke();
+  }
+  g.lineWidth = 1;
+  // bavette de protection sous le masque
+  g.fillStyle = "rgba(240,240,248,0.95)";
+  rr(g, hx - 7, hy + 8, 14, 6, 3); g.fill();
+  // étincelle de touche au bout du fleuret pendant les fentes
+  const fp = el % 0.9;
+  if (fp < 0.45) {
+    const lunge = Math.sin((fp / 0.45) * Math.PI);
+    const tipX = cx + 18 + lunge * 9, tipY = cy - 5 - lunge * 2;
+    star4(g, tipX, tipY, 5 + lunge * 6, "rgba(255,255,200,0.95)");
+    star4(g, tipX, tipY, 3 + lunge * 3, "rgba(255,255,255,1)");
+  }
+  if (el < 1.8) showBubble(g, cx, cy, "En garde !", "#5a5a6a");
+}
+resetShows(Date.now() / 1000);
+
 // ------------------------------------------------------------- boucle
 
 function drawSuspectExtra(data, cx, cy) {
@@ -5350,7 +5610,7 @@ function drawSuspectExtra(data, cx, cy) {
     // Clavier sur la face gauche, dans le sens des doigts de Pauline. Notes qui montent.
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      // Piano DROIT tourné de 90° dans le sens HORAIRE (par rapport à la v71) :
+      // Piano DROIT tourné de 90° dans le sens HORAIRE (par rapport à la v72) :
       // corps VERTICAL, et le clavier intégré sur la face GAUCHE du corps,
       // bien FACE à Pauline (elle joue dessus, plus sur le côté).
       const pW = 34, pH = 64;
@@ -5961,25 +6221,35 @@ function draw() {
   {
     const cast = [];
     const tsec = t / 1000;
-    for (const data of Object.values(SUSPECTS)) {
+    for (const [key, data] of Object.entries(SUSPECTS)) {
       if (data.floor !== game.floor) continue;
-      const p = suspectPos(data, tsec);
-      cast.push([p[1] * TILE + 16, data, p]);
+      // Martin reste figé à sa position pendant son show (il est à terre)
+      const p = (key === "martin" && showActive("martin", tsec))
+        ? suspectPos(data, SHOWS.martin.startedAt) : suspectPos(data, tsec);
+      cast.push([p[1] * TILE + 16, data, p, key]);
     }
     cast.push([game.player.y + 10, null, null]);
     if (game.floor === 0) cast.push([CAR.y + 10, CAR, null]); // la voiture dans le tri par profondeur
     cast.sort((a, b) => a[0] - b[0]);
-    for (const [, data, p] of cast) {
+    for (const [, data, p, key] of cast) {
       if (data === CAR) { drawCar(ctx); continue; }
       if (data) {
         const ph = tsec % 2.6;   // fente d'escrime d'Edouard (periodique)
-        const lunge = data.lunge && ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) : 0;
-        const dance = data.dance ? -Math.abs(Math.sin(tsec * 6)) * 5 : 0;
-        const sway = data.dance ? Math.sin(tsec * 6) * 5 : 0;
+        let lunge = data.lunge && ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) : 0;
+        let dance = data.dance ? -Math.abs(Math.sin(tsec * 6)) * 5 : 0;
+        let sway = data.dance ? Math.sin(tsec * 6) * 5 : 0;
+        // v72 : mouvements amplifiés pendant les shows
+        if (key && showActive(key, tsec)) {
+          const el = tsec - SHOWS[key].startedAt;
+          if (key === "agathe") { dance = -Math.abs(Math.sin(el * 9)) * 16; sway = Math.sin(el * 9) * 14; }
+          if (key === "edouard") { const fp = el % 0.9; lunge = fp < 0.45 ? Math.sin((fp / 0.45) * Math.PI) : 0; }
+        }
         const scx = p[0] * TILE + 16 + lunge * 8 + sway, scy = p[1] * TILE + 16 + dance;
-        drawCharacter(ctx, scx, scy, data.look, 0, lunge);
+        if (key === "martin" && showActive("martin", tsec)) drawMartinProne(ctx, scx, scy);
+        else drawCharacter(ctx, scx, scy, data.look, 0, lunge);
         if (data.sing) drawSingNotes(ctx, p[0] * TILE + 16, p[1] * TILE + 16 + dance, t);
         drawSuspectExtra(data, scx, scy);
+        if (key) drawShow(ctx, key, scx, scy, tsec);
       } else if (!game.inCar) drawPlayer(ctx, game.player, game.facing);
     }
   }
@@ -6127,6 +6397,7 @@ function loop() {
     }
     updateRoom();
     updateCritters(1 / 60);
+    updateShows(Date.now() / 1000);
     updateFx(1 / 60);
     checkSoundCues();
     // astuce près de l'escalier
@@ -6343,7 +6614,7 @@ function initSnow() {
     foe: { x: 865, y: 0, hp: SNOW_HP, face: -1, dir: 0, vy: 0, fallStart: null },
     balls: [], particles: [], floatTexts: [], foeShots: 0,
     aim: -Math.PI / 3, power: 0.3, charging: false, chargeStart: 0,
-    turn: "me", t: 0, shotActive: false, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "",
+    turn: "me", t: 0, shotActive: false, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "", shotFlash: 0,
     introT: 0, winT: 0,
   };
   snow.me.y = terrainYAt(hm, snow.me.x);
@@ -6366,7 +6637,14 @@ function updateSnow(dt, keys) {
     if (held("ArrowUp") || held("KeyW") || touchHeld.has("ArrowUp")) snow.aim = Math.max(-Math.PI / 2 - 0.35, snow.aim - 1.6 * dt);
     if (held("ArrowDown") || held("KeyS") || touchHeld.has("ArrowDown")) snow.aim = Math.min(Math.PI / 2 - 0.18, snow.aim + 1.6 * dt);
   }
-  if (snow.charging) snow.power = Math.min(1, 0.05 + (snow.t - snow.chargeStart) * 1.15);
+  if (snow.charging) {
+    // v72 : la jauge OSCILLE en temps réel (0 -> 1 -> 0 -> 1...) tant qu'on
+    // maintient : on VOIT le lancer commencer (ça s'anime aussitôt), on dose
+    // en relâchant au bon moment, et on voit la fin (flash « TIR ! »).
+    const el = snow.t - snow.chargeStart;
+    snow.power = 1 - Math.abs(((el * 0.8) % 2) - 1);
+  }
+  if (snow.shotFlash > 0) snow.shotFlash -= dt;
   for (const pp of [snow.me, snow.foe]) {
     const gy = terrainYAt(snow.hm, pp.x);
     if (pp.y < gy - 1) {
@@ -6480,6 +6758,7 @@ function snowChargeEnd() {
   if (!snow || !snow.charging) return;
   snow.charging = false;
   snowFire(snow.me, snow.aim, snow.power);
+  snow.shotFlash = 0.9; // flash « TIR ! » : on voit bien la fin du lancer
 }
 function snowShoot() {
   if (snow && game.state === "snow" && !snow.over && snow.turn === "me" && !snow.shotActive) {
@@ -6720,25 +6999,43 @@ function drawSnowGame(t) {
   g.fillText(snow.turn === "me" ? "☃️ TON TOUR" : "Tour adverse…", midX, 27);
   g.fillStyle = "#aac"; g.font = "16px sans-serif";
   g.fillText("💨 vent " + (snow.wind > 0 ? "→" : "←") + " " + Math.abs(Math.round(snow.wind)), midX, 49);
-  // JAUGE DE FORCE bien visible pendant le tour du joueur
+  // JAUGE DE FORCE animée en TEMPS RÉEL (v72) : au repos elle est estompée,
+  // dès qu'on MAINTIENT elle s'anime (oscillation 0->1->0) avec bordure dorée
+  // pulsée et curseur mobile — on voit le lancer COMMENCER — puis au relâchement
+  // flash vert « TIR ! » avec la force verrouillée — on voit le lancer FINIR.
   if (snow.turn === "me" && !snow.over) {
     const gw = 440, gh = 26, gx = (WIDTH - gw) / 2, gy = 78;
     const pw = Math.max(0, Math.min(1, snow.power));
+    const charging = snow.charging;
+    const justFired = snow.shotFlash > 0;
+    g.save();
+    if (!charging && !justFired) g.globalAlpha = 0.45; // au repos : estompée
     g.fillStyle = "rgba(5,8,25,0.85)";
     rr(g, gx - 5, gy - 5, gw + 10, gh + 10, 12); g.fill();
-    g.strokeStyle = snow.charging ? "#ffd700" : "rgba(255,255,255,0.55)";
-    g.lineWidth = snow.charging ? 3 : 1.5;
+    const pulse = 0.55 + 0.45 * Math.abs(Math.sin(snow.t * 8));
+    g.strokeStyle = charging ? "rgba(255,215,0," + pulse.toFixed(2) + ")"
+      : justFired ? "#50e050" : "rgba(255,255,255,0.55)";
+    g.lineWidth = (charging || justFired) ? 3 : 1.5;
     rr(g, gx - 5, gy - 5, gw + 10, gh + 10, 12); g.stroke(); g.lineWidth = 1;
     const grad = g.createLinearGradient(gx, 0, gx + gw, 0);
     grad.addColorStop(0, "#50e050"); grad.addColorStop(0.5, "#ffd700"); grad.addColorStop(1, "#ff3030");
     g.fillStyle = grad;
     rr(g, gx, gy, Math.max(8, gw * pw), gh, 8); g.fill();
-    const txt = "FORCE : " + Math.round(pw * 100) + " %" + (snow.charging ? " — relâche pour tirer !" : "");
-    g.font = "bold 18px sans-serif";
+    if (charging) { // curseur mobile bien visible pendant la charge
+      g.fillStyle = "#fff";
+      g.fillRect(gx + gw * pw - 2, gy - 4, 4, gh + 8);
+    }
+    const txt = charging ? "CHARGE… " + Math.round(pw * 100) + " % — relâche au bon moment !"
+      : justFired ? "TIR ! " + Math.round(pw * 100) + " %"
+      : "FORCE : " + Math.round(pw * 100) + " % — maintenir pour charger";
+    g.font = "bold 18px sans-serif"; g.textAlign = "center";
     g.fillStyle = "rgba(0,0,0,0.7)"; g.fillText(txt, WIDTH / 2 + 1, gy + 20);
-    g.fillStyle = "#fff"; g.fillText(txt, WIDTH / 2, gy + 19);
-    g.font = "16px sans-serif"; g.fillStyle = "rgba(255,255,255,0.9)";
-    g.fillText("◀ ▶ direction · ▲ ▼ viser (de tout en bas à tout en haut) · MAINTENIR l'écran pour charger", WIDTH / 2, gy + 52);
+    g.fillStyle = charging ? "#ffd700" : justFired ? "#50e050" : "#fff";
+    g.fillText(txt, WIDTH / 2, gy + 19);
+    g.restore();
+    g.font = "16px sans-serif"; g.fillStyle = "rgba(255,255,255,0.9)"; g.textAlign = "center";
+    g.fillText("◀ ▶ direction · ▲ ▼ viser (de tout en bas à tout en haut) · MAINTENIR : la jauge oscillera, relâche pour tirer", WIDTH / 2, gy + 52);
+    g.textAlign = "left";
   }
   // textes flottants (dégâts de chute…)
   for (const ft of snow.floatTexts) {
