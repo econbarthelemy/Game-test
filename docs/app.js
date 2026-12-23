@@ -78,7 +78,7 @@ const OUTSIDE = { "Jardin": 1, "Cour": 1, "Terrasse": 1 };
 // ------------------------------------------------------------- personnages
 const SUSPECTS = {
   pauline: {
-    name: "Pauline", floor: 0, pos: [14, 13],
+    name: "Pauline", floor: 0, pos: [12, 13],
     look: { body: "#8a3a5a", hair: "#5a3a1e", skin: "#e8b98a" },
     testimony: "Pauline : « Je jouais du piano, juste à côté de la cuisine, quand Louis est passé en coup de vent avec le grand seau... Il disait qu'il allait \"sauver une créature\". »",
   },
@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v65";
+const VERSION = "v66";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -3038,73 +3038,114 @@ function introPanel(g, page, t) {
   g.textAlign = "center";
   const cx = 0;
   if (page === 0) {
-    g.font = "bold 34px Georgia, serif";
+    g.textAlign = "center";
+    g.font = "bold 36px Georgia, serif";
     g.fillStyle = "#444";
-    g.fillText("Nuit de Noël…", cx, -150);
-    g.font = "bold 74px Georgia, serif";
+    g.fillText("Nuit de Noël…", cx, -160);
+    g.font = "bold 82px Georgia, serif";
     g.fillStyle = "#151515";
-    g.fillText("3, rue Coli", cx, -70);
-    // maison + fenetre lumineuse
-    g.fillStyle = "#2c2c34";
-    g.fillRect(cx - 110, 10, 220, 110);
-    g.beginPath(); g.moveTo(cx - 130, 10); g.lineTo(cx, -70); g.lineTo(cx + 130, 10); g.closePath(); g.fill();
-    g.fillStyle = "#fad250";
-    g.fillRect(cx - 34, 40, 68, 52);
-    g.strokeStyle = "#151515"; g.lineWidth = 4;
-    g.strokeRect(cx - 34, 40, 68, 52);
-    g.beginPath(); g.moveTo(cx, 40); g.lineTo(cx, 92); g.moveTo(cx - 34, 66); g.lineTo(cx + 34, 66); g.stroke();
-    g.font = "bold 28px Georgia, serif";
-    g.fillStyle = "#444";
-    g.fillText("Une veille de Noël bien tranquille…", cx, 172);
+    g.fillText("3, rue Coli", cx, -76);
+    // --- maison détaillée ---
+    const hx = cx, hy = 34;
+    // corps en briques
+    g.fillStyle = "#8a4a3a"; g.fillRect(hx - 118, hy - 18, 236, 112);
+    g.strokeStyle = "rgba(60,30,20,0.35)"; g.lineWidth = 1;
+    for (let yy = hy - 18; yy < hy + 94; yy += 14) { g.beginPath(); g.moveTo(hx - 118, yy); g.lineTo(hx + 118, yy); g.stroke(); }
+    // toit + neige dessus
+    g.fillStyle = "#3a2a3a";
+    g.beginPath(); g.moveTo(hx - 138, hy - 18); g.lineTo(hx, hy - 92); g.lineTo(hx + 138, hy - 18); g.closePath(); g.fill();
+    g.fillStyle = "#f4f8ff";
+    g.beginPath(); g.moveTo(hx - 138, hy - 18); g.lineTo(hx, hy - 92); g.lineTo(hx + 138, hy - 18);
+    g.lineTo(hx + 124, hy - 18); g.lineTo(hx, hy - 80); g.lineTo(hx - 124, hy - 18); g.closePath(); g.fill();
+    // cheminée + fumée
+    g.fillStyle = "#6a3a2a"; g.fillRect(hx + 58, hy - 88, 20, 38);
+    g.fillStyle = "rgba(220,220,230,0.55)";
+    for (let s = 0; s < 3; s++) { g.beginPath(); g.arc(hx + 68 + Math.sin(t / 500 + s) * 6, hy - 96 - s * 13, 5 + s * 2, 0, Math.PI * 2); g.fill(); }
+    // deux fenêtres lumineuses avec halo
+    for (const wx of [hx - 80, hx + 46]) {
+      g.fillStyle = "rgba(250,210,80,0.20)"; g.beginPath(); g.arc(wx + 17, hy + 22, 30, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#fad250"; g.fillRect(wx, hy + 6, 34, 34);
+      g.strokeStyle = "#151515"; g.lineWidth = 3; g.strokeRect(wx, hy + 6, 34, 34);
+      g.beginPath(); g.moveTo(wx + 17, hy + 6); g.lineTo(wx + 17, hy + 40); g.moveTo(wx, hy + 23); g.lineTo(wx + 34, hy + 23); g.stroke();
+    }
+    g.lineWidth = 1;
+    // porte + couronne de Noël
+    g.fillStyle = "#5a3a1e"; g.fillRect(hx - 17, hy + 42, 34, 52);
+    g.strokeStyle = "#151515"; g.lineWidth = 3; g.strokeRect(hx - 17, hy + 42, 34, 52); g.lineWidth = 1;
+    g.strokeStyle = "#2e6e3c"; g.lineWidth = 4; g.beginPath(); g.arc(hx, hy + 54, 8, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "#c0392b"; g.beginPath(); g.arc(hx, hy + 62, 3, 0, Math.PI * 2); g.fill(); g.lineWidth = 1;
+    // sapin à gauche
+    g.fillStyle = "#1a4a28";
+    for (let l = 0; l < 3; l++) { g.beginPath(); g.moveTo(hx - 150, hy + 96 - l * 20); g.lineTo(hx - 176, hy + 96 - l * 20); g.lineTo(hx - 163, hy + 74 - l * 20); g.closePath(); g.fill(); }
+    g.fillStyle = "#fad250"; g.beginPath(); g.arc(hx - 163, hy + 50, 4, 0, Math.PI * 2); g.fill();
+    // sol enneigé
+    g.fillStyle = "#eef4ff"; g.fillRect(hx - 210, hy + 94, 420, 12);
+    g.font = "bold 30px Georgia, serif"; g.fillStyle = "#444";
+    g.fillText("Une veille de Noël bien tranquille…", cx, 186);
   } else if (page === 1) {
-    // burst BD "!!!"
+    // burst BD "!!!" plus grand et plus contrasté
     g.save();
-    g.translate(cx, -110);
+    g.translate(cx, -116);
     g.fillStyle = "#e65a5a";
     g.beginPath();
-    for (let i = 0; i < 16; i++) {
-      const r = i % 2 ? 46 : 92, a = (i * Math.PI) / 8;
+    for (let i = 0; i < 20; i++) {
+      const r = i % 2 ? 50 : 104, a = (i * Math.PI) / 10;
       g[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
     }
     g.closePath(); g.fill();
-    g.font = "bold 66px Georgia, serif";
-    g.fillStyle = "#ffffff";
-    g.fillText("!!!", 0, 20);
-    g.restore();
-    g.font = "bold 56px Georgia, serif";
-    g.fillStyle = "#151515";
-    g.fillText("Terrible nouvelle !", cx, 16);
-    g.font = "bold 38px Georgia, serif";
-    g.fillStyle = "#b3372f";
+    g.strokeStyle = "#151515"; g.lineWidth = 4; g.stroke();
+    g.font = "bold 74px Georgia, serif"; g.fillStyle = "#ffffff";
+    g.fillText("!!!", 0, 24);
+    g.restore(); g.lineWidth = 1;
+    g.textAlign = "center";
+    g.font = "bold 60px Georgia, serif"; g.fillStyle = "#151515";
+    g.fillText("Terrible nouvelle !", cx, 14);
+    g.font = "bold 42px Georgia, serif"; g.fillStyle = "#b3372f";
     g.fillText("Les six petits poissons", cx, 62);
-    g.fillText("ont disparu !", cx, 104);
-    // aquarium vide + "?"
-    g.strokeStyle = "#5a86b8";
-    g.lineWidth = 5;
-    g.strokeRect(cx - 80, 130, 160, 62);
-    g.fillStyle = "rgba(140,190,240,0.25)";
-    g.fillRect(cx - 77, 133, 154, 56);
-    g.font = "bold 30px Georgia, serif";
-    g.fillStyle = "#151515";
-    g.fillText("?", cx, 172);
+    g.fillText("ont disparu !", cx, 108);
+    // aquarium vide détaillé : verre, reflet, bulles, "?"
+    const ax = cx - 92, ay = 132, aw = 184, ah = 60;
+    g.fillStyle = "rgba(140,190,240,0.22)"; g.fillRect(ax, ay, aw, ah);
+    g.strokeStyle = "#5a86b8"; g.lineWidth = 5; g.strokeRect(ax, ay, aw, ah);
+    // reflet sur le verre
+    g.fillStyle = "rgba(255,255,255,0.35)";
+    g.beginPath(); g.moveTo(ax + 8, ay + 4); g.lineTo(ax + 34, ay + 4); g.lineTo(ax + 14, ay + ah - 4); g.lineTo(ax + 4, ay + ah - 4); g.closePath(); g.fill();
+    // quelques bulles qui montent
+    g.strokeStyle = "rgba(255,255,255,0.7)"; g.lineWidth = 1.5;
+    for (let b = 0; b < 4; b++) { g.beginPath(); g.arc(ax + 120 + b * 12, ay + ah - 12 - ((t / 8 + b * 20) % 40), 2 + (b % 2), 0, Math.PI * 2); g.stroke(); }
     g.lineWidth = 1;
+    // "?" au-dessus
+    g.font = "bold 40px Georgia, serif"; g.fillStyle = "#151515";
+    g.fillText("?", cx, ay - 8);
   } else {
-    g.font = "bold 56px Georgia, serif";
-    g.fillStyle = "#151515";
-    g.fillText("Menez l'enquête !", cx, -128);
-    g.font = "bold 29px Georgia, serif";
-    g.fillStyle = "#333";
-    g.fillText("Fouillez (E), interrogez les habitants,", cx, -62);
-    g.fillText("recoupez les indices… et découvrez", cx, -24);
+    g.textAlign = "center";
+    g.font = "bold 60px Georgia, serif"; g.fillStyle = "#151515";
+    g.fillText("Menez l'enquête !", cx, -134);
+    g.font = "bold 32px Georgia, serif"; g.fillStyle = "#333";
+    g.fillText("Fouillez (E), interrogez les habitants,", cx, -66);
+    g.fillText("recoupez les indices… et découvrez", cx, -26);
     g.fillText("où les six poissons se cachent !", cx, 14);
     g.fillStyle = "#b3372f";
     g.fillText("Et méfiez-vous des animaux farceurs !", cx, 62);
-    // loupe
-    g.strokeStyle = "#151515";
-    g.lineWidth = 8;
-    g.beginPath(); g.arc(cx + 150, 118, 34, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.moveTo(cx + 174, 142); g.lineTo(cx + 208, 176); g.stroke();
+    // traces de pas dans la neige + grosse loupe dessus
+    g.fillStyle = "rgba(90,110,140,0.55)";
+    for (let f = 0; f < 5; f++) {
+      g.beginPath(); g.ellipse(cx - 150 + f * 26, 150 - f * 8, 7, 4, -0.4, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx - 138 + f * 26, 158 - f * 8, 7, 4, -0.4, 0, Math.PI * 2); g.fill();
+    }
+    // loupe (cercle + manche) grossissant une empreinte
+    const lx = cx + 120, ly = 128;
+    g.fillStyle = "rgba(180,220,255,0.30)";
+    g.beginPath(); g.arc(lx, ly, 46, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#151515"; g.lineWidth = 9;
+    g.beginPath(); g.arc(lx, ly, 46, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(lx + 33, ly + 33); g.lineTo(lx + 74, ly + 74); g.stroke();
     g.lineWidth = 1;
+    // empreinte grossie dans la loupe
+    g.fillStyle = "rgba(90,110,140,0.8)";
+    g.beginPath(); g.ellipse(lx, ly, 12, 7, -0.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#b3372f"; g.font = "bold 34px Georgia, serif";
+    g.fillText("?", lx + 62, ly - 40);
   }
   g.restore();
   g.textAlign = "center";
@@ -5096,109 +5137,109 @@ function drawInv(t) {
 function drawSuspectExtra(data, cx, cy) {
   {
     if (data.floor !== game.floor) return;
-    // Pauline : UN SEUL piano a DROITE d'elle, elle joue (bras anime), notes qui sortent
+    // Pauline : UN piano DROIT (pas a queue) a sa droite, contre nul mur.
+    // Clavier sur la face gauche, dans le sens des doigts de Pauline. Notes qui montent.
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      const pianoX = cx + 34, pianoY = cy - 6;
-      // corps du piano droit (noir brillant)
-      ctx.fillStyle = "#0d0805";
-      rr(ctx, pianoX, pianoY - 26, 46, 52, 4); ctx.fill();
-      // reflet brillant
-      ctx.fillStyle = "rgba(255,255,255,0.10)";
-      ctx.fillRect(pianoX + 4, pianoY - 22, 38, 8);
-      // liseré dore
+      const pW = 32, pH = 78;
+      const pianoX = cx + 40, pianoY = cy - 50; // coin haut-gauche du piano droit
+      // ombre au sol
+      ctx.fillStyle = "rgba(0,0,0,0.20)";
+      ctx.beginPath(); ctx.ellipse(pianoX + pW / 2, pianoY + pH + 6, pW * 0.7, 6, 0, 0, Math.PI * 2); ctx.fill();
+      // corps du piano droit (bois noir laqué), bien vertical
+      ctx.fillStyle = "#140d08";
+      rr(ctx, pianoX, pianoY, pW, pH, 4); ctx.fill();
+      // panneau supérieur et liseré doré
       ctx.strokeStyle = "#caa04a"; ctx.lineWidth = 1.5;
-      ctx.strokeRect(pianoX + 1.5, pianoY - 24.5, 43, 49); ctx.lineWidth = 1;
+      rr(ctx, pianoX + 2, pianoY + 2, pW - 4, pH - 4, 3); ctx.stroke(); ctx.lineWidth = 1;
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fillRect(pianoX + 4, pianoY + 4, pW - 8, 10);
+      // Partition posée sur le piano
+      ctx.fillStyle = "#f5efe0";
+      ctx.fillRect(pianoX + 6, pianoY + 16, pW - 12, 16);
+      ctx.strokeStyle = "#b8a888"; ctx.lineWidth = 1;
+      for (let l = 0; l < 3; l++) {
+        ctx.beginPath(); ctx.moveTo(pianoX + 8, pianoY + 20 + l * 4); ctx.lineTo(pianoX + pW - 8, pianoY + 20 + l * 4); ctx.stroke();
+      }
       // pieds
       ctx.fillStyle = "#0a0503";
-      ctx.fillRect(pianoX + 3, pianoY + 26, 6, 12);
-      ctx.fillRect(pianoX + 37, pianoY + 26, 6, 12);
-      // CLAVIER a gauche du piano, face a Pauline (qui est a gauche)
-      const kbX = pianoX - 20, kbY = pianoY - 6, kbW = 22, kbH = 30;
+      ctx.fillRect(pianoX + 3, pianoY + pH, 5, 10);
+      ctx.fillRect(pianoX + pW - 8, pianoY + pH, 5, 10);
+      // CLAVIER à gauche du piano, face à Pauline (dans le sens de ses doigts)
+      const kbX = pianoX - 26, kbY = cy - 2, kbW = 30, kbH = 15;
+      // shelf du clavier
+      ctx.fillStyle = "#2a1a0e";
+      rr(ctx, kbX - 2, kbY + kbH, kbW + 6, 5, 2); ctx.fill();
+      // touches blanches (bandes verticales, du devant vers le piano)
       ctx.fillStyle = "#fafaf2"; ctx.fillRect(kbX, kbY, kbW, kbH);
+      ctx.strokeStyle = "#c8c8c0"; ctx.lineWidth = 1;
+      for (let i = 1; i < 7; i++) {
+        ctx.beginPath(); ctx.moveTo(kbX + i * (kbW / 7), kbY); ctx.lineTo(kbX + i * (kbW / 7), kbY + kbH); ctx.stroke();
+      }
+      // touches noires (plus courtes, vers l'arrière = côté piano, à droite)
       ctx.fillStyle = "#111";
-      for (let i = 0; i < 6; i++) ctx.fillRect(kbX + 2 + i * 3.4, kbY, 2, 16);
+      for (let i = 0; i < 5; i++) {
+        ctx.fillRect(kbX + 4 + i * (kbW / 7), kbY, 3, kbH * 0.6);
+      }
       ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 1.5; ctx.strokeRect(kbX, kbY, kbW, kbH); ctx.lineWidth = 1;
-      // bras de Pauline (sprite standard a gauche) qui joue : main animee sur le clavier
-      const handY = kbY + 8 + Math.sin(t * 10) * 3;
+      // bras de Pauline (sprite à gauche) qui joue : main animée sur les touches
+      const handY = kbY + 5 + Math.sin(t * 10) * 2.5;
+      const handX = kbX + 8 + Math.sin(t * 7) * 4;
       ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(cx + 6, cy - 4); ctx.lineTo(kbX + 8, handY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 8, cy - 6); ctx.lineTo(handX, handY); ctx.stroke();
       ctx.lineWidth = 1;
       ctx.fillStyle = "#e8b98a";
-      ctx.beginPath(); ctx.arc(kbX + 8, handY, 3.5, 0, Math.PI * 2); ctx.fill();
-      // NOTES qui sortent du piano vers le haut
+      ctx.beginPath(); ctx.arc(handX, handY, 3.5, 0, Math.PI * 2); ctx.fill();
+      // NOTES qui montent du piano
       ctx.textAlign = "center";
-      for (let n = 0; n < 10; n++) {
-        const ph = (t * 0.4 + n * 0.27) % 1;
-        const nx = pianoX + 20 + Math.sin(n * 2 + t * 2.5) * 14 + ph * 30;
-        const ny = pianoY - 30 - ph * 90;
+      for (let n = 0; n < 9; n++) {
+        const ph = (t * 0.4 + n * 0.29) % 1;
+        const nx = pianoX + pW / 2 + Math.sin(n * 2 + t * 2.5) * 16 + ph * 26;
+        const ny = pianoY - 6 - ph * 95;
         ctx.globalAlpha = Math.max(0, 1 - ph);
         ctx.fillStyle = ["#ff5050","#ffd700","#5090ff","#50d050","#ff70ff","#50e0e0"][n % 6];
-        ctx.font = "bold " + Math.round(20 + (1 - ph) * 12) + "px serif";
+        ctx.font = "bold " + Math.round(19 + (1 - ph) * 12) + "px serif";
         ctx.fillText(["♪","♫","♩","♬"][n % 4], nx, ny);
         ctx.globalAlpha = 1;
       }
       ctx.textAlign = "left";
     }
-    // ===== JEAN ASSIS SUR CHAISE, VRAI ÉCHIQUIER 8x8 RECONNAISSABLE =====
     if (data === SUSPECTS.jean) {
-      // chaise bois foncé
-      const chX = cx - 38, chY = cy - 28;
+      const t = Date.now() / 1000;
+      // Jean joue aux échecs : table basse devant lui + échiquier clair et lisible.
+      const ts = 6;                         // cases de 6 px -> plateau de 48 px
+      const bx = cx - ts * 4, by = cy + 18; // plateau centré devant Jean
+      // table basse (plateau + pied central)
       ctx.fillStyle = "#6a4520";
-      ctx.fillRect(chX, chY, 7, 58);          // montant arrière gauche
-      ctx.fillRect(chX + 32, chY + 6, 7, 52); // montant arrière droit
-      ctx.fillRect(chX, chY, 39, 7);          // traverse haute
-      ctx.fillRect(chX, chY + 24, 39, 6);      // traverse milieu
-      rr(ctx, chX - 4, cy + 10, 46, 10, 3); ctx.fill(); // assise
-      ctx.fillRect(chX + 2, cy + 20, 6, 16); ctx.fillRect(chX + 30, cy + 20, 6, 16); // pieds
-      // table devant
-      const ts = 7, tx0 = cx + 2, ty0 = cy - 22;
-      ctx.fillStyle = "#5a3a1e";
-      ctx.fillRect(tx0 - 5, ty0 + ts*8 + 3, 6, 24); ctx.fillRect(tx0 + ts*8 - 1, ty0 + ts*8 + 3, 6, 24);
-      ctx.fillRect(tx0 - 8, ty0 + ts*8, ts*8 + 16, 8);
-      // échiquier avec CADRE et cases bien contrastées
+      rr(ctx, bx - 8, by + ts * 8 + 2, ts * 8 + 16, 7, 3); ctx.fill();
+      ctx.fillStyle = "#4a2e14";
+      ctx.fillRect(cx - 3, by + ts * 8 + 9, 6, 14);
+      // échiquier : cadre + 64 cases bien contrastées
       ctx.fillStyle = "#3a2410";
-      ctx.fillRect(tx0 - 4, ty0 - 4, ts*8 + 8, ts*8 + 8);
-      for (let r = 0; r < 8; r++) {
+      ctx.fillRect(bx - 3, by - 3, ts * 8 + 6, ts * 8 + 6);
+      for (let r = 0; r < 8; r++)
         for (let c = 0; c < 8; c++) {
           ctx.fillStyle = (r + c) % 2 === 0 ? "#f0d9b5" : "#7a4a22";
-          ctx.fillRect(tx0 + c*ts, ty0 + r*ts, ts, ts);
+          ctx.fillRect(bx + c * ts, by + r * ts, ts, ts);
         }
-      }
-      // coordonnées lisibles
-      ctx.fillStyle = "#2a1808"; ctx.font = "5px monospace"; ctx.textAlign = "center";
-      const files = "abcdefgh";
-      for (let c = 0; c < 8; c++) {
-        ctx.fillText(files[c], tx0 + c*ts + ts/2, ty0 - 4);
-        ctx.fillText(String(8-c), tx0 - 5, ty0 + c*ts + ts - 2);
-      }
-      // pièces en position initiale (reconnaissable)
-      ctx.font = "bold 8px serif";
+      // pièces lisibles (rangées arrière + pions)
+      ctx.font = "bold 7px serif"; ctx.textAlign = "center";
       const back = ["♜","♞","♝","♛","♚","♝","♞","♜"];
       const wBack = ["♖","♘","♗","♕","♔","♗","♘","♖"];
-      const bp = ["♟","♟","♟","♟","♟","♟","♟","♟"];
-      const wp = ["♙","♙","♙","♙","♙","♙","♙","♙"];
-      const put = (row, arr, white) => {
-        for (let c = 0; c < 8; c++) {
-          ctx.fillStyle = white ? "#f8f8f8" : "#141414";
-          ctx.strokeStyle = white ? "#999" : "#000"; ctx.lineWidth = 0.5;
-          ctx.fillText(arr[c], tx0 + c*ts + ts/2, ty0 + row*ts + ts - 2);
-          ctx.strokeText(arr[c], tx0 + c*ts + ts/2, ty0 + row*ts + ts - 2);
-        }
-      };
-      put(0, back, false); put(1, bp, false);
-      put(6, wp, true);  put(7, wBack, true);
-      // 2 pièces au centre = partie en cours
-      ctx.fillStyle = "#141414"; ctx.fillText("♞", tx0 + 4*ts + ts/2, ty0 + 3*ts + ts - 2);
-      ctx.fillStyle = "#f8f8f8"; ctx.strokeStyle = "#999";
-      ctx.fillText("♙", tx0 + 3*ts + ts/2, ty0 + 4*ts + ts - 2);
-      ctx.textAlign = "left"; ctx.lineWidth = 1;
-      // bras de Jean vers l'échiquier
+      for (let c = 0; c < 8; c++) {
+        ctx.fillStyle = "#141414"; ctx.fillText(back[c], bx + c * ts + ts / 2, by + ts - 1);
+        ctx.fillStyle = "#141414"; ctx.fillText("♟", bx + c * ts + ts / 2, by + 2 * ts - 1);
+        ctx.fillStyle = "#f8f8f8"; ctx.fillText("♙", bx + c * ts + ts / 2, by + 7 * ts - 1);
+        ctx.fillStyle = "#f8f8f8"; ctx.fillText(wBack[c], bx + c * ts + ts / 2, by + 8 * ts - 1);
+      }
+      ctx.textAlign = "left";
+      // bras de Jean qui déplace une pièce (main animée au-dessus du plateau)
+      const hx = bx + (3.5 + Math.sin(t * 2) * 1.5) * ts;
+      const hy = by + 4.5 * ts;
       ctx.strokeStyle = "#2e4a72"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(cx + 6, cy - 8); ctx.lineTo(tx0 + 3*ts, ty0 + 4*ts); ctx.stroke();
-      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx + 2, cy + 4); ctx.lineTo(hx, hy); ctx.stroke(); ctx.lineWidth = 1;
       ctx.fillStyle = "#d8a878";
-      ctx.beginPath(); ctx.arc(tx0 + 3*ts, ty0 + 4*ts, 3, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx, hy, 3, 0, Math.PI * 2); ctx.fill();
     }
   }
 }
@@ -6055,6 +6096,7 @@ let snow = null;
 
 // Sol remonté au-dessus des touches (MG_BOTTOM = zone des flèches, on prend -230)
 const SNOW_GROUND = () => MG_BOTTOM - 230;
+const SNOW_SC = 0.85; // dézoom : persos un peu plus petits, espace de jeu plus grand
 
 function makeTerrain() {
   const h = new Float32Array(TERRAIN_W);
@@ -6062,8 +6104,8 @@ function makeTerrain() {
     const nx = x / TERRAIN_W;
     // 2 collines distinctes pour les 2 persos + relief ondulé
     let y = 0.55
-      + 0.28 * Math.exp(-Math.pow((nx - 0.15) / 0.10, 2))   // colline gauche (joueur)
-      + 0.30 * Math.exp(-Math.pow((nx - 0.85) / 0.10, 2))   // colline droite (adversaire)
+      + 0.28 * Math.exp(-Math.pow((nx - 0.10) / 0.09, 2))   // colline gauche (joueur)
+      + 0.30 * Math.exp(-Math.pow((nx - 0.90) / 0.09, 2))   // colline droite (adversaire)
       + 0.08 * Math.sin(nx * 25) * Math.sin(nx * 7 + 1)
       + 0.04 * Math.sin(nx * 60 + 3);
     h[x] = Math.max(0.2, Math.min(0.9, y));
@@ -6081,17 +6123,19 @@ function digCrater(hm, cx, cy, r) {
     const dyMax = Math.sqrt(Math.max(0, r * r - dx * dx));
     const curY = terrainYAt(hm, x);
     if (cy + dyMax >= curY - 3) {
-      hm[x] = Math.max(0.05, hm[x] - (r / (SNOW_GROUND() * 0.7)) * (1 - Math.abs(dx) / r));
+      // creusement plus profond au centre pour un vrai trou bien marqué
+      const prof = Math.pow(1 - Math.abs(dx) / r, 0.7);
+      hm[x] = Math.max(0.04, hm[x] - (r / (SNOW_GROUND() * 0.7)) * 1.35 * prof);
     }
   }
 }
 function initSnow() {
   const hm = makeTerrain();
   snow = {
-    hm,
-    me:  { x: 140, y: 0, hp: SNOW_HP, face: 1,  dir: 0 },
-    foe: { x: 820, y: 0, hp: SNOW_HP, face: -1, dir: 0 },
-    balls: [], particles: [], craters: [], foeShots: 0,
+    hm, hm0: Float32Array.from(hm),
+    me:  { x: 95, y: 0, hp: SNOW_HP, face: 1,  dir: 0 },
+    foe: { x: 865, y: 0, hp: SNOW_HP, face: -1, dir: 0 },
+    balls: [], particles: [], foeShots: 0,
     aim: -Math.PI / 3, power: 0.3, charging: false, chargeStart: 0,
     turn: "me", t: 0, shotActive: false, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "",
     introT: 0, winT: 0,
@@ -6114,7 +6158,7 @@ function updateSnow(dt, keys) {
     if (held("ArrowUp") || held("KeyW") || touchHeld.has("ArrowUp")) snow.aim = Math.max(-Math.PI + 0.15, snow.aim - 1.6 * dt);
     if (held("ArrowDown") || held("KeyS") || touchHeld.has("ArrowDown")) snow.aim = Math.min(-0.15, snow.aim + 1.6 * dt);
   }
-  if (snow.charging) snow.power = Math.min(1, 0.15 + (snow.t - snow.chargeStart) * 1.25);
+  if (snow.charging) snow.power = Math.min(1, 0.05 + (snow.t - snow.chargeStart) * 1.15);
   for (const pp of [snow.me, snow.foe]) {
     const gy = terrainYAt(snow.hm, pp.x);
     if (pp.y < gy - 1) {
@@ -6134,7 +6178,7 @@ function updateSnow(dt, keys) {
     b.vx += snow.wind * dt * 0.3;
     b.x += b.vx * dt; b.y += b.vy * dt;
     const target = b.owner === "me" ? snow.foe : snow.me;
-    if (Math.abs(b.x - target.x) < 28 && Math.abs(b.y - (target.y - 35)) < 45) {
+    if (Math.abs(b.x - target.x) < 28 * SNOW_SC && Math.abs(b.y - (target.y - 35 * SNOW_SC)) < 45 * SNOW_SC) {
       target.hp--; snow.hitFlash = 0.5; snow.shake = 1;
       burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#ff6060");
       sfxBoom();
@@ -6149,8 +6193,7 @@ function updateSnow(dt, keys) {
     }
     const gy = terrainYAt(snow.hm, b.x);
     if (b.y >= gy) {
-      digCrater(snow.hm, b.x, b.y, 60);
-      snow.craters.push({ x: b.x, r: 60 });
+      digCrater(snow.hm, b.x, b.y, 62);
       burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#c8d8e8"); burst(b.x, b.y, "#8a6a4a");
       snow.shake = 0.9; sfxBoom();
       snow.balls.splice(i, 1);
@@ -6175,9 +6218,10 @@ function burst(x, y, color) {
   }
 }
 function snowFire(p, aim, power) {
-  const sp = 250 + power * 650;
+  // puissance réglable : on peut envoyer la boule très doucement (petit power)
+  const sp = 120 + power * 620;
   snow.balls.push({
-    x: p.x + p.face * 30, y: p.y - 40,
+    x: p.x + p.face * 30 * SNOW_SC, y: p.y - 40 * SNOW_SC,
     vx: p.face * Math.cos(Math.abs(aim)) * sp,
     vy: -Math.abs(Math.sin(aim)) * sp - 100,
     r: 15, owner: p === snow.me ? "me" : "foe",
@@ -6195,7 +6239,7 @@ function finishSnowTurn() {
 }
 function snowChargeStart() {
   if (snow && game.state === "snow" && !snow.over && snow.turn === "me" && !snow.shotActive) {
-    snow.charging = true; snow.power = 0.15; snow.chargeStart = snow.t;
+    snow.charging = true; snow.power = 0.05; snow.chargeStart = snow.t;
   }
 }
 function snowChargeEnd() {
@@ -6205,7 +6249,7 @@ function snowChargeEnd() {
 }
 function snowShoot() {
   if (snow && game.state === "snow" && !snow.over && snow.turn === "me" && !snow.shotActive) {
-    snowFire(snow.me, snow.aim, 0.5);
+    snowFire(snow.me, snow.aim, 0.4);
   }
 }
 function snowFoeShoot() {
@@ -6225,22 +6269,49 @@ function snowFoeShoot() {
   snowFire(p, aim, power);
 }
 function drawTerrain(g, hm, t) {
-  const ground = SNOW_GROUND();
-  // roche sombre sous la neige
-  g.fillStyle = "#3a2e22";
-  g.beginPath(); g.moveTo(0, ground + 50);
-  for (let x = 0; x < TERRAIN_W; x += 3) g.lineTo(x, terrainYAt(hm, x) + 35);
-  g.lineTo(WIDTH, ground + 50); g.closePath(); g.fill();
-  // neige épaisse
+  const bottom = MG_BOTTOM + 60;
+  const hm0 = (snow && snow.hm0) ? snow.hm0 : hm;
+  // 1) Masse de roche : du contour de surface jusqu'en bas de l'écran.
+  //    Les cratères creusent le contour -> de vraies cuvettes dans le décor.
+  const rockGrad = g.createLinearGradient(0, SNOW_GROUND() - 220, 0, bottom);
+  rockGrad.addColorStop(0, "#6a5238");
+  rockGrad.addColorStop(0.5, "#4a3826");
+  rockGrad.addColorStop(1, "#241a10");
+  g.fillStyle = rockGrad;
+  g.beginPath(); g.moveTo(0, bottom);
+  for (let x = 0; x <= TERRAIN_W; x += 2) g.lineTo(x, terrainYAt(hm, x));
+  g.lineTo(TERRAIN_W, bottom); g.closePath(); g.fill();
+  // 2) Ombre au fond des cratères : on assombrit le sol là où il a été creusé
+  //    (surface actuelle plus bas que la surface d'origine) -> profondeur visible.
+  for (let x = 0; x < TERRAIN_W; x += 2) {
+    const xi = Math.min(TERRAIN_W - 1, x);
+    const y0 = terrainYAt(hm0, xi);
+    const y1 = terrainYAt(hm, xi);
+    if (y1 > y0 + 2) {
+      const depth = Math.min(1, (y1 - y0) / 90);
+      const shade = g.createLinearGradient(0, y1, 0, y1 + 34);
+      shade.addColorStop(0, "rgba(6,4,2," + (0.30 + 0.5 * depth).toFixed(2) + ")");
+      shade.addColorStop(1, "rgba(6,4,2,0)");
+      g.fillStyle = shade;
+      g.fillRect(x, y1, 2, 34);
+    }
+  }
+  // 3) Manteau de neige en surface : fine bande qui épouse le relief et plonge
+  //    dans les trous (le trou reste bien visible car la neige suit le creux).
   g.fillStyle = "#f4f8ff";
-  g.beginPath(); g.moveTo(0, ground + 50);
-  for (let x = 0; x < TERRAIN_W; x += 3) g.lineTo(x, terrainYAt(hm, x));
-  g.lineTo(WIDTH, ground + 50); g.closePath(); g.fill();
-  // ombre bleutée dans les creux
-  g.fillStyle = "rgba(150,180,225,0.35)";
-  g.beginPath(); g.moveTo(0, ground + 50);
-  for (let x = 0; x < TERRAIN_W; x += 3) g.lineTo(x, terrainYAt(hm, x) + 10);
-  g.lineTo(WIDTH, ground + 50); g.closePath(); g.fill();
+  g.beginPath();
+  g.moveTo(0, terrainYAt(hm, 0));
+  for (let x = 0; x <= TERRAIN_W; x += 2) g.lineTo(x, terrainYAt(hm, x));
+  for (let x = TERRAIN_W; x >= 0; x -= 2) g.lineTo(x, terrainYAt(hm, x) + 11);
+  g.closePath(); g.fill();
+  // 4) liseré bleuté sous la neige pour marquer le relief
+  g.strokeStyle = "rgba(150,180,225,0.55)"; g.lineWidth = 2;
+  g.beginPath();
+  for (let x = 0; x <= TERRAIN_W; x += 3) {
+    const y = terrainYAt(hm, x) + 11;
+    if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.stroke(); g.lineWidth = 1;
 }
 function drawAlps(g, t, viewH) {
   // chaîne des Alpes en arrière-plan avec glaciers
@@ -6269,6 +6340,8 @@ function drawAlps(g, t, viewH) {
 }
 function drawFighter(g, p, color, isAiming) {
   const x = p.x, y = p.y;
+  g.save();
+  g.translate(x, y); g.scale(SNOW_SC, SNOW_SC); g.translate(-x, -y); // dézoom
   // ombre portée
   g.fillStyle = "rgba(0,0,0,0.3)";
   g.beginPath(); g.ellipse(x, y + 3, 24, 6, 0, 0, Math.PI * 2); g.fill();
@@ -6289,19 +6362,20 @@ function drawFighter(g, p, color, isAiming) {
   g.beginPath(); g.arc(x + 5 * p.face, y - 68, 2.3, 0, Math.PI * 2); g.fill();
   if (isAiming && snow) {
     // bras + boule
-    const sp = 250 + snow.power * 650;
     const a = snow.aim;
-    const hx = x + p.face * 32, hy = y - 38;
+    const hx = x + p.face * 32 * SNOW_SC, hy = y - 38 * SNOW_SC;
     g.strokeStyle = color; g.lineWidth = 7;
     g.beginPath(); g.moveTo(x + 6 * p.face, y - 44); g.lineTo(hx, hy); g.stroke(); g.lineWidth = 1;
     g.fillStyle = "#fff";
     g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.fill();
     g.strokeStyle = "#b8c8dc"; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1;
-    // preview trajectoire (pointillés bien visibles, avec contour sombre)
-    let px = hx, py = hy, pvx = p.face * Math.cos(Math.abs(a)) * sp, pvy = -Math.abs(Math.sin(a)) * sp - 100;
-    for (let s2 = 0; s2 < 50; s2++) {
-      pvy += 400 * 0.04; pvx += snow.wind * 0.3 * 0.04; px += pvx * 0.04; py += pvy * 0.04;
-      if (s2 % 3 === 0) {
+    // preview trajectoire : MEME physique que le vrai tir (dt = 1/60, même gravité)
+    const spPrev = 120 + snow.power * 620;
+    let px = hx, py = hy, pvx = p.face * Math.cos(Math.abs(a)) * spPrev, pvy = -Math.abs(Math.sin(a)) * spPrev - 100;
+    const pdt = 1 / 60;
+    for (let s2 = 0; s2 < 150; s2++) {
+      pvy += 400 * pdt; pvx += snow.wind * pdt * 0.3; px += pvx * pdt; py += pvy * pdt;
+      if (s2 % 4 === 0) {
         g.fillStyle = "rgba(20,30,60,0.55)";
         g.beginPath(); g.arc(px, py, 4, 0, Math.PI * 2); g.fill();
         g.fillStyle = "rgba(255,255,255,0.95)";
@@ -6314,6 +6388,7 @@ function drawFighter(g, p, color, isAiming) {
     g.fillStyle = snow.power > 0.75 ? "#ff3030" : snow.power > 0.45 ? "#ffd700" : "#50e050";
     g.fillRect(x - 55, y - 105, 110 * snow.power, 9);
   }
+  g.restore();
 }
 function drawSnowGame(t) {
   if (game.state === "snowintro" || !snow || !snow.me) {
@@ -6349,30 +6424,6 @@ function drawSnowGame(t) {
   }
   // terrain
   drawTerrain(g, snow.hm, t);
-  // TROUS dans le décor : trous sombres bien visibles avec rebord de neige
-  for (const c of snow.craters) {
-    const cy = terrainYAt(snow.hm, c.x);
-    const rw = c.r * 0.85, rh = c.r * 0.5;
-    // intérieur sombre du trou (roche/profondeur)
-    const holeGrad = g.createRadialGradient(c.x, cy + rh * 0.3, 2, c.x, cy + rh * 0.3, rw);
-    holeGrad.addColorStop(0, "rgba(10,6,3,0.95)");
-    holeGrad.addColorStop(0.7, "rgba(40,28,16,0.9)");
-    holeGrad.addColorStop(1, "rgba(90,70,45,0.7)");
-    g.fillStyle = holeGrad;
-    g.beginPath(); g.ellipse(c.x, cy + rh * 0.35, rw, rh, 0, 0, Math.PI * 2); g.fill();
-    // rebord de neige souffle autour du trou
-    g.strokeStyle = "rgba(255,255,255,0.95)"; g.lineWidth = 4;
-    g.beginPath(); g.ellipse(c.x, cy + rh * 0.1, rw * 1.05, rh * 1.05, 0, Math.PI * 1.02, Math.PI * 1.98); g.stroke();
-    g.lineWidth = 1;
-    // petits éclats de neige sur les bords
-    g.fillStyle = "rgba(255,255,255,0.8)";
-    for (let e = 0; e < 5; e++) {
-      const a = Math.PI + (e / 4) * Math.PI;
-      g.beginPath();
-      g.arc(c.x + Math.cos(a) * rw, cy + rh * 0.1 + Math.sin(a) * rh * 0.6, 2.5, 0, Math.PI * 2);
-      g.fill();
-    }
-  }
   // sapins
   for (const tx of [50, 260, 480, 700, 910]) {
     const ty = terrainYAt(snow.hm, tx);
