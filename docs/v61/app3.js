@@ -4113,7 +4113,7 @@ function drawPlat(t) {
 // les briques \u00e9toil\u00e9es explosent en multiballes ; toutes les briques
 // cass\u00e9es -> l'indice bonus pour l'enqu\u00eate.
 
-const ARK = { COLS: 12, ROWS: 6, BW: 74, BH: 26, GAP: 2, TOP: 96, LEFT: 25 };
+const ARK = { COLS: 10, ROWS: 6, BW: 88, BH: 34, GAP: 3, TOP: 96, LEFT: 20 };
 const ARK_GIFTS = { "0,6": "pad2", "2,2": "canon", "2,9": "canon2", "4,1": "canon", "4,5": "pad2" };
 const ARK_EXPLO = new Set(["0,2", "1,4", "1,7", "3,3", "3,8", "5,0", "5,6", "5,11"]);
 const ARK_ROWS = ["#dfe9f2", "#c0392b", "#2e6e3c", "#c9a227", "#c0392b", "#2e6e3c"];
