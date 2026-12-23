@@ -4150,7 +4150,7 @@ function initArk() {
   setMusic("ark");
 }
 function stickArkBall() {
-  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 90 - 10, vx: 0, vy: 0, stuck: 90 }];
+  ark.balls = [{ x: ark.pad.x, y: MG_BOTTOM - 165 - 10, vx: 0, vy: 0, stuck: 90 }];
 }
 function shootArk() {
   const st = ark.balls.find(b => b.stuck > 0);
@@ -4161,7 +4161,7 @@ function shootArk() {
   }
   if (ark.pad.gun > 0 && ark.pad.cool <= 0) {
     ark.pad.cool = 16;
-    const py = MG_BOTTOM - 90 - 16;
+    const py = MG_BOTTOM - 165 - 16;
     if (ark.pad.gun === 1) ark.bullets.push({ x: ark.pad.x, y: py });
     else {
       ark.bullets.push({ x: ark.pad.x - 14, y: py });
@@ -4220,7 +4220,7 @@ function updateArk() {
   // balles
   for (const b of ark.balls.slice()) {
     if (b.stuck > 0) {
-      b.x = pad.x; b.y = MG_BOTTOM - 90 - 10;
+      b.x = pad.x; b.y = MG_BOTTOM - 165 - 10;
       b.stuck--;
       if (b.stuck === 0) { b.vx = 3.2; b.vy = -7.2; }
       continue;
@@ -4230,11 +4230,11 @@ function updateArk() {
     if (b.x > WIDTH - 8 - R) { b.x = WIDTH - 8 - R; b.vx = -Math.abs(b.vx); }
     if (b.y < 70 + R) { b.y = 70 + R; b.vy = Math.abs(b.vy); }
     // rebond raquette : l'angle depend du point d'impact
-    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 90 && b.y + R <= MG_BOTTOM - 90 + 16 &&
+    if (b.vy > 0 && b.y + R >= MG_BOTTOM - 165 && b.y + R <= MG_BOTTOM - 165 + 16 &&
         Math.abs(b.x - pad.x) <= pad.w / 2 + R) {
       const a = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w / 2))) * Math.PI / 3;
       b.vx = 7.5 * Math.sin(a); b.vy = -7.5 * Math.cos(a);
-      b.y = MG_BOTTOM - 90 - R;
+      b.y = MG_BOTTOM - 165 - R;
     }
     // briques : penetration minimale (AABB)
     for (const br of ark.bricks) {
@@ -4264,7 +4264,7 @@ function updateArk() {
   for (const d of ark.drops.slice()) {
     d.y += 2.4;
     if (d.y > MG_BOTTOM + 20) { ark.drops.splice(ark.drops.indexOf(d), 1); continue; }
-    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 90)) < 18) {
+    if (Math.abs(d.x - pad.x) < pad.w / 2 + 10 && Math.abs(d.y - (MG_BOTTOM - 165)) < 18) {
       if (d.bonus === "canon") pad.gun = Math.max(pad.gun, 1);
       else if (d.bonus === "canon2") pad.gun = 2;
       else if (d.bonus === "pad2") ark.pad2T = 1500;
@@ -4339,161 +4339,110 @@ function drawArk(t) {
     g.textAlign = "left";
     return;
   }
-  // ===== FOND TYPE PHOTO HUBBLE : nébuleuses profondes, piliers, étoiles HDR =====
-  // ciel profond noir-bleu
+  // ===== GALAXIE SPIRALE TYPE HUBBLE (M51 / Whirlpool) =====
+  // ciel ultra-profond
   const deepSky = g.createLinearGradient(0, 0, 0, HEIGHT);
-  deepSky.addColorStop(0, "#000005");
-  deepSky.addColorStop(0.4, "#050818");
-  deepSky.addColorStop(0.75, "#0a1030");
-  deepSky.addColorStop(1, "#101838");
+  deepSky.addColorStop(0, "#000003");
+  deepSky.addColorStop(0.5, "#030614");
+  deepSky.addColorStop(1, "#0a1230");
   g.fillStyle = deepSky; g.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // --- NÉBULEUSE PRINCIPALE (style Pilier de la Création / Aigle) ---
-  // plusieurs couches de dégradés radiaux riches en couleurs
-  const nebulae = [
-    // [cx, cy, rayon, couleur principale, opacité, drift vitesse]
-    [WIDTH * 0.25, HEIGHT * 0.35, 320, ["rgba(180,80,200,", 0.28], 0.3],   // violet magenta
-    [WIDTH * 0.55, HEIGHT * 0.25, 280, ["rgba(60,120,255,", 0.25], 0.5],    // bleu électrique
-    [WIDTH * 0.75, HEIGHT * 0.55, 350, ["rgba(255,120,60,", 0.22], -0.2],   // orange doré
-    [WIDTH * 0.40, HEIGHT * 0.65, 300, ["rgba(255,60,140,", 0.20], 0.4],    // rose néon
-    [WIDTH * 0.60, HEIGHT * 0.80, 260, ["rgba(40,200,220,", 0.18], -0.3],   // turquoise
-    [WIDTH * 0.15, HEIGHT * 0.80, 240, ["rgba(120,60,255,", 0.22], 0.6],    // violet profond
-  ];
-  for (const [nx0, ny0, nr, [colPrefix, alpha], drift] of nebulae) {
-    const nx = nx0 + Math.sin(t / 8000 * drift * 10) * 20;
-    const ny = ny0 + Math.cos(t / 9000 * drift * 10) * 15;
-    // halo externe
-    let grad = g.createRadialGradient(nx, ny, nr * 0.1, nx, ny, nr);
-    grad.addColorStop(0, colPrefix + (alpha * 1.4) + ")");
-    grad.addColorStop(0.4, colPrefix + alpha + ")");
-    grad.addColorStop(0.7, colPrefix + (alpha * 0.4) + ")");
-    grad.addColorStop(1, colPrefix + "0)");
-    g.fillStyle = grad;
-    g.beginPath(); g.arc(nx, ny, nr, 0, Math.PI * 2); g.fill();
-    // cœur lumineux
-    grad = g.createRadialGradient(nx, ny, 0, nx, ny, nr * 0.35);
-    grad.addColorStop(0, colPrefix + (alpha * 2.2) + ")");
-    grad.addColorStop(1, colPrefix + "0)");
-    g.fillStyle = grad;
-    g.beginPath(); g.arc(nx, ny, nr * 0.35, 0, Math.PI * 2); g.fill();
-  }
+  const GCX = WIDTH * 0.5, GCY = HEIGHT * 0.42; // centre de la galaxie
 
-  // --- PILiers de gaz (colonnes sombres avec bords lumineux) ---
-  for (let p = 0; p < 3; p++) {
-    const px = WIDTH * (0.3 + p * 0.2) + Math.sin(t / 5000 + p) * 10;
-    const pw = 40 + p * 15;
-    const ph = HEIGHT * 0.5;
-    const py = HEIGHT * 0.3;
-    // colonne sombre
-    const pilGrad = g.createLinearGradient(px - pw, 0, px + pw, 0);
-    pilGrad.addColorStop(0, "rgba(0,0,10,0)");
-    pilGrad.addColorStop(0.5, "rgba(5,5,20,0.75)");
-    pilGrad.addColorStop(1, "rgba(0,0,10,0)");
-    g.fillStyle = pilGrad;
-    g.beginPath();
-    g.moveTo(px - pw, py);
-    g.quadraticCurveTo(px - pw * 0.6, py + ph * 0.5, px - pw * 0.3, py + ph);
-    g.lineTo(px + pw * 0.3, py + ph);
-    g.quadraticCurveTo(px + pw * 0.6, py + ph * 0.5, px + pw, py);
-    g.closePath(); g.fill();
-    // bord lumineux doré (ionisation)
-    g.strokeStyle = "rgba(255,200,100,0.5)"; g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(px - pw, py);
-    g.quadraticCurveTo(px - pw * 0.6, py + ph * 0.5, px - pw * 0.3, py + ph);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(px + pw, py);
-    g.quadraticCurveTo(px + pw * 0.6, py + ph * 0.5, px + pw * 0.3, py + ph);
-    g.stroke();
-    g.lineWidth = 1;
-    // tête du pilier brillante
-    const headGrad = g.createRadialGradient(px, py, 0, px, py, pw * 0.8);
-    headGrad.addColorStop(0, "rgba(255,220,150,0.6)");
-    headGrad.addColorStop(1, "rgba(255,180,80,0)");
-    g.fillStyle = headGrad;
-    g.beginPath(); g.arc(px, py, pw * 0.8, 0, Math.PI * 2); g.fill();
-  }
+  // --- halo externe de la galaxie ---
+  let halo = g.createRadialGradient(GCX, GCY, 0, GCX, GCY, 420);
+  halo.addColorStop(0, "rgba(255,230,180,0.35)");
+  halo.addColorStop(0.25, "rgba(255,200,140,0.18)");
+  halo.addColorStop(0.55, "rgba(160,140,255,0.10)");
+  halo.addColorStop(0.8, "rgba(80,100,220,0.05)");
+  halo.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = halo;
+  g.beginPath(); g.arc(GCX, GCY, 420, 0, Math.PI * 2); g.fill();
 
-  // --- POUSSIÈRE INTERSTELLAIRE (bandes sombres qui traversent) ---
-  g.save();
-  g.globalAlpha = 0.35;
-  for (let d = 0; d < 4; d++) {
-    const dy = HEIGHT * (0.15 + d * 0.22) + Math.sin(t / 6000 + d * 2) * 10;
-    g.fillStyle = "rgba(2,2,12,0.9)";
-    g.beginPath();
-    g.moveTo(0, dy);
-    for (let x = 0; x <= WIDTH; x += 40) {
-      g.lineTo(x, dy + Math.sin(x / 150 + d * 3 + t / 4000) * 25);
+  // --- noyau galactique brillant (type Seyfert) ---
+  halo = g.createRadialGradient(GCX, GCY, 0, GCX, GCY, 90);
+  halo.addColorStop(0, "rgba(255,255,240,0.95)");
+  halo.addColorStop(0.3, "rgba(255,240,200,0.6)");
+  halo.addColorStop(0.6, "rgba(255,210,140,0.25)");
+  halo.addColorStop(1, "rgba(255,200,120,0)");
+  g.fillStyle = halo;
+  g.beginPath(); g.arc(GCX, GCY, 90, 0, Math.PI * 2); g.fill();
+
+  // --- bras spiraux (2 bras logistiques dessinés en points) ---
+  for (let arm = 0; arm < 2; arm++) {
+    const armOffset = arm * Math.PI;
+    for (let i = 0; i < 350; i++) {
+      const t2 = i / 350; // 0 = centre, 1 = périphérie
+      const angle = armOffset + t2 * 4.5 + Math.sin(t2 * 9 + arm) * 0.3;
+      const radius = 15 + t2 * 380;
+      const px = GCX + Math.cos(angle) * radius * 1.3; // ellipse
+      const py = GCY + Math.sin(angle) * radius * 0.65;
+      if (px < -5 || px > WIDTH + 5 || py < -5 || py > HEIGHT + 5) continue;
+      // couleur : bleu jeune vers l'extérieur, blanc/jaune au centre
+      const warm = t2 < 0.3;
+      const a = (1 - t2) * 0.55 * (0.5 + 0.5 * Math.sin(t2 * 20 + arm * 3));
+      g.fillStyle = warm
+        ? "rgba(255,240,210," + a.toFixed(2) + ")"
+        : "rgba(160,190,255," + a.toFixed(2) + ")";
+      const ss = 1 + (1 - t2) * 2.5;
+      g.fillRect(px, py, ss, ss);
     }
-    g.lineTo(WIDTH, dy + 60); g.lineTo(0, dy + 60);
-    g.closePath(); g.fill();
   }
-  g.restore();
 
-  // --- VOIE LACTÉE (bande diagonale d'étoiles dense) ---
-  g.save();
-  g.translate(WIDTH / 2, HEIGHT / 2); g.rotate(-0.5); g.translate(-WIDTH / 2, -HEIGHT / 2);
-  const mw = g.createLinearGradient(0, HEIGHT * 0.25, 0, HEIGHT * 0.75);
-  mw.addColorStop(0, "rgba(180,190,255,0)");
-  mw.addColorStop(0.5, "rgba(200,210,255,0.10)");
-  mw.addColorStop(1, "rgba(180,190,255,0)");
-  g.fillStyle = mw; g.fillRect(-WIDTH, 0, WIDTH * 3, HEIGHT);
-  g.restore();
+  // --- nébuleuses roses (régions HII) le long des bras ---
+  for (let i = 0; i < 14; i++) {
+    const t2 = 0.15 + (i / 14) * 0.75;
+    const arm = i % 2;
+    const angle = arm * Math.PI + t2 * 4.5 + Math.sin(t2 * 7 + i) * 0.4;
+    const radius = 20 + t2 * 360;
+    const nx = GCX + Math.cos(angle) * radius * 1.3;
+    const ny = GCY + Math.sin(angle) * radius * 0.65;
+    const nr = 18 + (i % 4) * 8;
+    const ng = g.createRadialGradient(nx, ny, 0, nx, ny, nr);
+    ng.addColorStop(0, "rgba(255,100,160," + (0.25 + (i%3)*0.08).toFixed(2) + ")");
+    ng.addColorStop(0.5, "rgba(220,60,140,0.12)");
+    ng.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = ng;
+    g.beginPath(); g.arc(nx, ny, nr, 0, Math.PI * 2); g.fill();
+  }
 
-  // --- ÉTOILES : 3 couches (lointain / moyen / proche HDR) ---
-  // couche lointaine (petites, nombreuses, scintillement lent)
+  // --- poussière sombre (lanes) entre les bras ---
+  for (let i = 0; i < 200; i++) {
+    const t2 = i / 200;
+    const arm = (i % 2) * Math.PI + 0.5;
+    const angle = arm + t2 * 4.2;
+    const radius = 25 + t2 * 370;
+    const px = GCX + Math.cos(angle) * radius * 1.3;
+    const py = GCY + Math.sin(angle) * radius * 0.65;
+    g.fillStyle = "rgba(5,5,15," + (0.25 * (1-t2) + 0.1).toFixed(2) + ")";
+    g.fillRect(px, py, 3, 3);
+  }
+
+  // --- étoiles de champ (premier plan) : grosses, nettes, SANS croix de diffraction ---
+  for (let i = 0; i < 50; i++) {
+    const sx = (Math.sin(i * 71.3 + 5.9) * 0.5 + 0.5) * WIDTH;
+    const sy = ((Math.sin(i * 43.1 + 9.7) * 0.5 + 0.5) * HEIGHT + t * (0.5 + (i % 5) * 0.2)) % HEIGHT;
+    const tw = 0.5 + 0.5 * Math.abs(Math.sin(t / 600 + i * 2.1));
+    const sr = 1.5 + (i % 4) * 0.8;
+    // halo doux
+    const h2 = g.createRadialGradient(sx, sy, 0, sx, sy, sr * 5);
+    h2.addColorStop(0, "rgba(255,255,255," + (0.35 * tw).toFixed(2) + ")");
+    h2.addColorStop(1, "rgba(180,200,255,0)");
+    g.fillStyle = h2;
+    g.beginPath(); g.arc(sx, sy, sr * 5, 0, Math.PI * 2); g.fill();
+    // noyau
+    const cols = ["255,255,255", "255,235,200", "200,215,255", "255,210,230"];
+    g.fillStyle = "rgba(" + cols[i % 4] + "," + (0.7 + 0.3 * tw).toFixed(2) + ")";
+    g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
+  }
+
+  // --- petites étoiles de fond (200) ---
   for (let i = 0; i < 200; i++) {
     const sx = (Math.sin(i * 57.3 + 1.7) * 0.5 + 0.5) * WIDTH;
-    const sy = ((Math.sin(i * 23.7 + 4.2) * 0.5 + 0.5) * HEIGHT + t * (0.3 + (i % 7) * 0.15)) % HEIGHT;
-    const tw = 0.2 + 0.5 * Math.abs(Math.sin(t / 800 + i * 1.3));
-    const warm = i % 5 === 0;
-    g.fillStyle = warm ? "rgba(255,230,200," + (tw * 0.7).toFixed(2) + ")" : "rgba(220,230,255," + (tw * 0.7).toFixed(2) + ")";
-    g.fillRect(sx, sy, 1.5, 1.5);
+    const sy = ((Math.sin(i * 23.7 + 4.2) * 0.5 + 0.5) * HEIGHT + t * 0.2) % HEIGHT;
+    g.fillStyle = "rgba(220,230,255," + (0.15 + 0.35 * Math.abs(Math.sin(t / 900 + i))).toFixed(2) + ")";
+    g.fillRect(sx, sy, 1.3, 1.3);
   }
-  // couche moyenne (taille 2-3px, quelques colorées)
-  for (let i = 0; i < 60; i++) {
-    const sx = (Math.sin(i * 91.7 + 2.3) * 0.5 + 0.5) * WIDTH;
-    const sy = ((Math.sin(i * 37.3 + 7.1) * 0.5 + 0.5) * HEIGHT + t * (0.8 + (i % 5) * 0.3)) % HEIGHT;
-    const tw = 0.4 + 0.6 * Math.abs(Math.sin(t / 500 + i * 2.1));
-    const cols = ["255,255,255", "255,220,180", "180,200,255", "255,180,220"];
-    g.fillStyle = "rgba(" + cols[i % 4] + "," + (tw * 0.85).toFixed(2) + ")";
-    const ss = 2 + (i % 3);
-    g.fillRect(sx, sy, ss, ss);
-  }
-  // couche proche HDR (grosses étoiles avec halo + diffraction)
-  for (let i = 0; i < 12; i++) {
-    const sx = (Math.sin(i * 71.3 + 5.9) * 0.5 + 0.5) * WIDTH;
-    const sy = ((Math.sin(i * 43.1 + 9.7) * 0.5 + 0.5) * HEIGHT + t * (1.5 + i * 0.2)) % HEIGHT;
-    const tw = 0.6 + 0.4 * Math.sin(t / 350 + i * 3.7);
-    const sr = 4 + (i % 3) * 2;
-    // halo
-    const halo = g.createRadialGradient(sx, sy, 0, sx, sy, sr * 4);
-    halo.addColorStop(0, "rgba(255,255,255," + (0.5 * tw).toFixed(2) + ")");
-    halo.addColorStop(0.3, "rgba(200,210,255," + (0.2 * tw).toFixed(2) + ")");
-    halo.addColorStop(1, "rgba(150,170,255,0)");
-    g.fillStyle = halo;
-    g.beginPath(); g.arc(sx, sy, sr * 4, 0, Math.PI * 2); g.fill();
-    // noyau blanc
-    g.fillStyle = "rgba(255,255,255," + tw.toFixed(2) + ")";
-    g.beginPath(); g.arc(sx, sy, sr * 0.6, 0, Math.PI * 2); g.fill();
-    // croix de diffraction
-    g.strokeStyle = "rgba(255,255,255," + (0.5 * tw).toFixed(2) + ")";
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(sx - sr * 3, sy); g.lineTo(sx + sr * 3, sy);
-    g.moveTo(sx, sy - sr * 3); g.lineTo(sx, sy + sr * 3);
-    g.stroke();
-    g.lineWidth = 1;
-  }
-  // nébuleuse qui défile lentement par-dessus (profondeur)
-  const driftGrad = g.createRadialGradient(
-    ((t * 8) % (WIDTH + 600)) - 300, HEIGHT * 0.4, 0,
-    ((t * 8) % (WIDTH + 600)) - 300, HEIGHT * 0.4, 350);
-  driftGrad.addColorStop(0, "rgba(140,80,220,0.10)");
-  driftGrad.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = driftGrad;
-  g.beginPath(); g.arc(((t * 8) % (WIDTH + 600)) - 300, HEIGHT * 0.4, 350, 0, Math.PI * 2); g.fill();
 
   // briques-colis (normales, cadeaux, explosives etoilees)
   for (const br of ark.bricks) {
@@ -4521,7 +4470,7 @@ function drawArk(t) {
     }
   }
   // raquette-tra\u00eeneau + canon(s)
-  const pad = ark.pad, pyPad = MG_BOTTOM - 90;
+  const pad = ark.pad, pyPad = MG_BOTTOM - 165;
   g.fillStyle = "#b03028";
   g.fillRect(pad.x - pad.w / 2, pyPad, pad.w, 14);
   g.fillStyle = "#fad250";
@@ -4991,159 +4940,152 @@ function drawSuspects() {
     // Pauline : assise au piano avec notes qui volent
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      // ===== PAULINE DEVANT LE PIANO (elle fait face au clavier, côté sud) =====
-      const pianoX = cx, pianoY = cy - 75;
-      // --- piano à queue vu de côté, clavier face à Pauline (sud) ---
-      // corps du piano (forme à queue caractéristique)
-      ctx.fillStyle = "#1a0f08";
+      // ===== PAULINE CLAIREMENT DEVANT SON PIANO (côté clavier, bien visible) =====
+      // Piano à queue à gauche, Pauline à droite face au clavier
+      const pianoX = cx - 70, pianoY = cy - 10;
+      // corps du piano (noir brillant)
+      ctx.fillStyle = "#0d0805";
       ctx.beginPath();
-      ctx.moveTo(pianoX - 70, pianoY - 10);
-      ctx.lineTo(pianoX + 55, pianoY - 10);
-      ctx.quadraticCurveTo(pianoX + 75, pianoY - 5, pianoX + 70, pianoY + 15);
-      ctx.lineTo(pianoX - 70, pianoY + 25);
+      ctx.moveTo(pianoX - 55, pianoY - 15);
+      ctx.lineTo(pianoX + 45, pianoY - 15);
+      ctx.quadraticCurveTo(pianoX + 65, pianoY - 10, pianoX + 60, pianoY + 20);
+      ctx.lineTo(pianoX - 55, pianoY + 25);
+      ctx.closePath(); ctx.fill();
+      // reflet brillant sur le piano
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.moveTo(pianoX - 50, pianoY - 12); ctx.lineTo(pianoX + 40, pianoY - 12);
+      ctx.lineTo(pianoX + 30, pianoY - 2); ctx.lineTo(pianoX - 45, pianoY - 2);
       ctx.closePath(); ctx.fill();
       // couvercle ouvert
-      ctx.fillStyle = "#2a1a10";
+      ctx.fillStyle = "#1a0f08";
       ctx.beginPath();
-      ctx.moveTo(pianoX - 70, pianoY - 10);
-      ctx.lineTo(pianoX - 55, pianoY - 32);
-      ctx.lineTo(pianoX + 55, pianoY - 32);
-      ctx.lineTo(pianoX + 55, pianoY - 10);
+      ctx.moveTo(pianoX - 55, pianoY - 15);
+      ctx.lineTo(pianoX - 40, pianoY - 38);
+      ctx.lineTo(pianoX + 45, pianoY - 38);
+      ctx.lineTo(pianoX + 45, pianoY - 15);
       ctx.closePath(); ctx.fill();
-      // pieds du piano
-      ctx.fillStyle = "#0f0804";
-      ctx.fillRect(pianoX - 65, pianoY + 25, 6, 18);
-      ctx.fillRect(pianoX + 60, pianoY + 15, 6, 28);
-      ctx.fillRect(pianoX + 10, pianoY + 25, 6, 18);
-      // clavier bien visible (face sud, blanc + noir)
-      const kbY = pianoY + 12, kbX = pianoX - 45, kbW = 95;
-      ctx.fillStyle = "#f8f8f0"; ctx.fillRect(kbX, kbY, kbW, 12);
+      // 3 pieds + roulettes
+      ctx.fillStyle = "#0a0503";
+      ctx.fillRect(pianoX - 50, pianoY + 25, 7, 20);
+      ctx.fillRect(pianoX + 50, pianoY + 20, 7, 25);
+      ctx.fillRect(pianoX + 5, pianoY + 25, 7, 20);
+      ctx.fillStyle = "#888";
+      ctx.beginPath(); ctx.arc(pianoX - 46, pianoY + 46, 4, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(pianoX + 54, pianoY + 46, 4, 0, Math.PI*2); ctx.fill();
+      // CLAVIER bien visible face à Pauline (à droite du piano)
+      const kbX = pianoX + 45, kbY = pianoY + 2, kbW = 55, kbH = 18;
+      ctx.fillStyle = "#fafaf2"; ctx.fillRect(kbX, kbY, kbW, kbH);
       ctx.fillStyle = "#111";
-      for (let i = 0; i < 13; i++) {
-        if (i % 7 !== 2 && i % 7 !== 5 && i % 7 !== 6) // pattern touches noires
-          ctx.fillRect(kbX + 3 + i * 7, kbY, 4, 7);
-      }
-      // bord du clavier
-      ctx.fillStyle = "#3a2410"; ctx.fillRect(kbX - 2, kbY - 2, kbW + 4, 3);
-      // --- banc ---
+      for (let i = 0; i < 8; i++) ctx.fillRect(kbX + 3 + i * 6.5, kbY, 3.5, 10);
+      ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 2; ctx.strokeRect(kbX, kbY, kbW, kbH); ctx.lineWidth = 1;
+      // --- Pauline à DROITE du clavier, bien visible, en train de jouer ---
+      const px2 = cx + 25, py2 = cy;
+      // chaise/banc
       ctx.fillStyle = "#5a3a1e";
-      ctx.fillRect(cx - 22, cy + 14, 44, 8);
-      ctx.fillRect(cx - 20, cy + 22, 6, 14); ctx.fillRect(cx + 14, cy + 22, 6, 14);
-      // --- Pauline assise sur le banc, de dos/3-4 face au piano ---
+      ctx.fillRect(px2 - 16, py2 + 18, 34, 7);
+      ctx.fillRect(px2 - 14, py2 + 25, 5, 14); ctx.fillRect(px2 + 10, py2 + 25, 5, 14);
       // jambes
       ctx.fillStyle = "#4a2a4a";
-      ctx.fillRect(cx - 12, cy + 8, 8, 14);
-      ctx.fillRect(cx + 4, cy + 8, 8, 14);
-      // corps (robe)
+      ctx.fillRect(px2 - 10, py2 + 8, 8, 18); ctx.fillRect(px2 + 4, py2 + 8, 8, 18);
+      // robe
       ctx.fillStyle = "#8a3a5a";
-      rr(ctx, cx - 14, cy - 14, 28, 26, 8); ctx.fill();
-      // bras tendus vers le clavier (animation de jeu)
-      const handY = kbY + 4 + Math.sin(t * 8) * 2;
-      ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(cx - 10, cy - 8); ctx.lineTo(pianoX - 25, handY); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + 10, cy - 8); ctx.lineTo(pianoX + 20, handY + Math.sin(t * 8 + 1) * 2); ctx.stroke();
+      rr(ctx, px2 - 16, py2 - 18, 32, 30, 9); ctx.fill();
+      // bras tendus vers le clavier (qui bouge = elle joue)
+      const handY = kbY + 6 + Math.sin(t * 10) * 2;
+      ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(px2 - 8, py2 - 10); ctx.lineTo(kbX + 12, handY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px2 - 4, py2 - 8); ctx.lineTo(kbX + 35, handY + Math.sin(t * 10 + 0.8) * 2); ctx.stroke();
       ctx.lineWidth = 1;
-      // mains sur le clavier
+      // mains sur les touches
       ctx.fillStyle = "#e8b98a";
-      ctx.beginPath(); ctx.arc(pianoX - 25, handY, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(pianoX + 20, handY, 4, 0, Math.PI * 2); ctx.fill();
-      // tête de dos (chignon)
+      ctx.beginPath(); ctx.arc(kbX + 12, handY, 4, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(kbX + 35, handY, 4, 0, Math.PI*2); ctx.fill();
+      // tête de PROFIL (elle regarde le clavier à sa gauche)
+      ctx.fillStyle = "#e8b98a";
+      ctx.beginPath(); ctx.arc(px2, py2 - 26, 13, 0, Math.PI*2); ctx.fill();
+      // cheveux (châtain) + chignon
       ctx.fillStyle = "#5a3a1e";
-      ctx.beginPath(); ctx.arc(cx, cy - 20, 13, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(cx, cy - 28, 6, 0, Math.PI * 2); ctx.fill(); // chignon
-      // --- NOTES DE MUSIQUE animées qui sortent du piano ---
-      for (let n = 0; n < 12; n++) {
-        const ph = (t * 0.45 + n * 0.27) % 1;
-        const nx = pianoX - 30 + Math.sin(n * 1.8) * 25 + ph * (50 + n * 8) + Math.sin(t * 2 + n) * 10;
-        const ny = pianoY - 30 - ph * 110 + Math.cos(n * 2.3 + t) * 12;
-        const sc = 1 + ph * 0.5;
+      ctx.beginPath(); ctx.arc(px2 + 4, py2 - 30, 12, Math.PI * 0.7, Math.PI * 1.9); ctx.fill();
+      ctx.beginPath(); ctx.arc(px2 + 10, py2 - 36, 6, 0, Math.PI*2); ctx.fill();
+      // œil (profil gauche)
+      ctx.fillStyle = "#222";
+      ctx.beginPath(); ctx.arc(px2 - 5, py2 - 27, 2.5, 0, Math.PI*2); ctx.fill();
+      // --- NOTES qui sortent du piano vers le haut-droite ---
+      for (let n = 0; n < 14; n++) {
+        const ph = (t * 0.4 + n * 0.23) % 1;
+        const nx = pianoX + 20 + ph * 120 + Math.sin(n * 2 + t * 2.5) * 12;
+        const ny = pianoY - 30 - ph * 100;
         ctx.globalAlpha = Math.max(0, 1 - ph);
-        ctx.fillStyle = ["#ff4040", "#ffd700", "#4080ff", "#40c040", "#ff80ff", "#40e0d0"][n % 6];
-        ctx.font = "bold " + Math.round(24 * sc) + "px serif";
-        ctx.fillText(["♪", "♫", "♩", "♬"][n % 4], nx, ny);
+        ctx.fillStyle = ["#ff5050","#ffd700","#5090ff","#50d050","#ff70ff","#50e0e0"][n % 6];
+        ctx.font = "bold " + Math.round(22 + (1-ph) * 14) + "px serif";
+        ctx.fillText(["♪","♫","♩","♬"][n % 4], nx, ny);
         ctx.globalAlpha = 1;
       }
     }
-    // ===== JEAN ASSIS SUR UNE CHAISE, EN TRAIN DE JOUER AUX ÉCHECS =====
+    // ===== JEAN ASSIS SUR CHAISE, VRAI ÉCHIQUIER 8x8 RECONNAISSABLE =====
     if (data === SUSPECTS.jean) {
-      // --- chaise en bois complète (vue de côté) ---
-      const chX = cx - 35, chY = cy - 25;
-      ctx.fillStyle = "#7a5230";
-      // dossier (2 montants + 2 traverses)
-      ctx.fillRect(chX, chY, 6, 55);
-      ctx.fillRect(chX + 30, chY, 6, 55);
-      ctx.fillRect(chX, chY, 36, 6);
-      ctx.fillRect(chX, chY + 22, 36, 5);
-      // assise
-      rr(ctx, chX - 3, cy + 8, 42, 9, 2); ctx.fill();
-      // 4 pieds
-      ctx.fillRect(chX + 1, cy + 17, 5, 16);
-      ctx.fillRect(chX + 30, cy + 17, 5, 16);
-      ctx.fillRect(chX - 2, cy + 17, 4, 14);
-      ctx.fillRect(chX + 35, cy + 17, 4, 14);
-      // --- table d'échecs devant ---
-      const ts = 10, tx0 = cx + 10, ty0 = cy - 30;
-      // pieds de table
+      // chaise bois foncé
+      const chX = cx - 38, chY = cy - 28;
+      ctx.fillStyle = "#6a4520";
+      ctx.fillRect(chX, chY, 7, 58);          // montant arrière gauche
+      ctx.fillRect(chX + 32, chY + 6, 7, 52); // montant arrière droit
+      ctx.fillRect(chX, chY, 39, 7);          // traverse haute
+      ctx.fillRect(chX, chY + 24, 39, 6);      // traverse milieu
+      rr(ctx, chX - 4, cy + 10, 46, 10, 3); ctx.fill(); // assise
+      ctx.fillRect(chX + 2, cy + 20, 6, 16); ctx.fillRect(chX + 30, cy + 20, 6, 16); // pieds
+      // table devant
+      const ts = 13, tx0 = cx + 5, ty0 = cy - 35;
       ctx.fillStyle = "#5a3a1e";
-      ctx.fillRect(tx0 - 4, ty0 + ts * 8 + 4, 5, 22);
-      ctx.fillRect(tx0 + ts * 8 - 1, ty0 + ts * 8 + 4, 5, 22);
-      // plateau de table
-      ctx.fillStyle = "#6a4a28";
-      ctx.fillRect(tx0 - 6, ty0 + ts * 8, ts * 8 + 12, 7);
-      // --- ÉCHIQUIER 8x8 bien net ---
-      // cadre bois
-      ctx.fillStyle = "#4a3018";
-      ctx.fillRect(tx0 - 3, ty0 - 3, ts * 8 + 6, ts * 8 + 6);
-      // 64 cases parfaites
+      ctx.fillRect(tx0 - 5, ty0 + ts*8 + 3, 6, 24); ctx.fillRect(tx0 + ts*8 - 1, ty0 + ts*8 + 3, 6, 24);
+      ctx.fillRect(tx0 - 8, ty0 + ts*8, ts*8 + 16, 8);
+      // échiquier avec CADRE et cases bien contrastées
+      ctx.fillStyle = "#3a2410";
+      ctx.fillRect(tx0 - 4, ty0 - 4, ts*8 + 8, ts*8 + 8);
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
-          ctx.fillStyle = (r + c) % 2 === 0 ? "#f0d9b5" : "#8b5a2b";
-          ctx.fillRect(tx0 + c * ts, ty0 + r * ts, ts, ts);
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#f0d9b5" : "#7a4a22";
+          ctx.fillRect(tx0 + c*ts, ty0 + r*ts, ts, ts);
         }
       }
-      // coordonnées (a-h, 1-8) pour reconnaitre un vrai échiquier
-      ctx.fillStyle = "#3a2410"; ctx.font = "6px monospace"; ctx.textAlign = "center";
+      // coordonnées lisibles
+      ctx.fillStyle = "#2a1808"; ctx.font = "7px monospace"; ctx.textAlign = "center";
       const files = "abcdefgh";
       for (let c = 0; c < 8; c++) {
-        ctx.fillText(files[c], tx0 + c * ts + ts / 2, ty0 - 5);
-        ctx.fillText(String(8 - c), tx0 - 7, ty0 + c * ts + ts - 2);
+        ctx.fillText(files[c], tx0 + c*ts + ts/2, ty0 - 7);
+        ctx.fillText(String(8-c), tx0 - 9, ty0 + c*ts + ts - 3);
       }
-      // --- PIÈCES EN POSITION DE DÉBUT (reconnaissable) ---
-      ctx.font = "bold 11px serif";
+      // pièces en position initiale (reconnaissable)
+      ctx.font = "bold 12px serif";
       const back = ["♜","♞","♝","♛","♚","♝","♞","♜"];
-      const pawns = ["♟","♟","♟","♟","♟","♟","♟","♟"];
       const wBack = ["♖","♘","♗","♕","♔","♗","♘","♖"];
-      const wPawns = ["♙","♙","♙","♙","♙","♙","♙","♙"];
-      const drawPieces = (row, arr, isWhite) => {
+      const bp = ["♟","♟","♟","♟","♟","♟","♟","♟"];
+      const wp = ["♙","♙","♙","♙","♙","♙","♙","♙"];
+      const put = (row, arr, white) => {
         for (let c = 0; c < 8; c++) {
-          ctx.fillStyle = isWhite ? "#fafafa" : "#1a1a1a";
-          ctx.strokeStyle = isWhite ? "#999" : "#000";
-          ctx.lineWidth = 0.5;
-          ctx.fillText(arr[c], tx0 + c * ts + ts / 2, ty0 + row * ts + ts - 1.5);
-          ctx.strokeText(arr[c], tx0 + c * ts + ts / 2, ty0 + row * ts + ts - 1.5);
+          ctx.fillStyle = white ? "#f8f8f8" : "#141414";
+          ctx.strokeStyle = white ? "#999" : "#000"; ctx.lineWidth = 0.5;
+          ctx.fillText(arr[c], tx0 + c*ts + ts/2, ty0 + row*ts + ts - 2);
+          ctx.strokeText(arr[c], tx0 + c*ts + ts/2, ty0 + row*ts + ts - 2);
         }
       };
-      drawPieces(0, back, false);    // rangée noire haut
-      drawPieces(1, pawns, false);   // pions noirs
-      drawPieces(6, wPawns, true);   // pions blancs
-      drawPieces(7, wBack, true);    // rangée blanche bas
-      // une pièce déplacée au centre pour montrer une partie en cours
-      ctx.fillStyle = "#1a1a1a"; ctx.strokeStyle = "#000";
-      ctx.fillText("♞", tx0 + 4 * ts + ts / 2, ty0 + 3 * ts + ts - 1.5);
-      ctx.strokeText("♞", tx0 + 4 * ts + ts / 2, ty0 + 3 * ts + ts - 1.5);
-      ctx.fillStyle = "#fafafa"; ctx.strokeStyle = "#999";
-      ctx.fillText("♙", tx0 + 3 * ts + ts / 2, ty0 + 4 * ts + ts - 1.5);
-      ctx.strokeText("♙", tx0 + 3 * ts + ts / 2, ty0 + 4 * ts + ts - 1.5);
+      put(0, back, false); put(1, bp, false);
+      put(6, wp, true);  put(7, wBack, true);
+      // 2 pièces au centre = partie en cours
+      ctx.fillStyle = "#141414"; ctx.fillText("♞", tx0 + 4*ts + ts/2, ty0 + 3*ts + ts - 2);
+      ctx.fillStyle = "#f8f8f8"; ctx.strokeStyle = "#999";
+      ctx.fillText("♙", tx0 + 3*ts + ts/2, ty0 + 4*ts + ts - 2);
       ctx.textAlign = "left"; ctx.lineWidth = 1;
       // bras de Jean vers l'échiquier
-      ctx.strokeStyle = "#2e4a72"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(cx + 8, cy - 5); ctx.lineTo(tx0 + 3 * ts, ty0 + 4 * ts); ctx.stroke();
+      ctx.strokeStyle = "#2e4a72"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(cx + 6, cy - 8); ctx.lineTo(tx0 + 3*ts, ty0 + 4*ts); ctx.stroke();
       ctx.lineWidth = 1;
       ctx.fillStyle = "#d8a878";
-      ctx.beginPath(); ctx.arc(tx0 + 3 * ts, ty0 + 4 * ts, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(tx0 + 3*ts, ty0 + 4*ts, 4.5, 0, Math.PI*2); ctx.fill();
     }
   }
 }
+
 
 
 function drawLabels() {
