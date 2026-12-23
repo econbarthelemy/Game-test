@@ -65,6 +65,7 @@ globalThis.__G = {
   MEM_COLS, MEM_ROWS, MEM_CARD_W, MEM_CARD_H, MEM_GAP, MEM_ICON_SCALE,
   initSnow, updateSnow, snowChargeStart, snowChargeEnd, snowShoot, digCrater, terrainYAt, continueSnow, makeTerrain, snowPlayerWon,
   CAR, driveCar, nearCar, enterCar, exitCar, COUR_PX,
+  SKIS, SKIS_MAX, SKIS_CLEARANCE, driveSkis, nearSkis, enterSkis, exitSkis, skisCanBe, sfxSki, skiCry, hpBarColor,
   SHOWS, updateShows, showActive, resetShows,
   cuisine, initCuisine, updateCuisine, cuisineHit, CUISINE_STEPS,
   get snow() { return snow; },
@@ -541,7 +542,7 @@ assert(G.PAC_CELL > 18 && G.PAC_X0 >= 0 && G.PAC_Y0 >= 96,
 assert(G.PAC_Y0 + G.PACM.length * G.PAC_CELL <= G.HEIGHT,
        "v53 : le plateau tient dans l'écran");
 
-assert(G.VERSION === "v75", "version canonical v75");
+assert(G.VERSION === "v76", "version canonical v76");
 for (const state of ["memintro", "snowintro", "cuisineintro"]) {
   G.reset();
   G.game.state = state;
@@ -676,6 +677,62 @@ assert(G.game.player.x >= G.COUR_PX.x0 && G.game.player.x <= G.COUR_PX.x1, "voit
 G.game.inCar = true; G.CAR.x = 300;
 G.reset();
 assert(!G.game.inCar && G.CAR.x === G.CAR.homeX, "voiture : reset la regare à sa place");
+
+// ---------------------------------------------- v76 : vie synchronisée + skis du jardin
+const game = G.game;
+const hpBarColor = G.hpBarColor;
+assert(hpBarColor(1) === "#50e050" && hpBarColor(0.5) === "#ffd700" && hpBarColor(0.2) === "#ff4060", "v76 : les cœurs et la jauge de vie partagent les trois couleurs");
+
+G.reset();
+game.state = "play";
+game.floor = 0;
+assert(G.skisCanBe(G.SKIS.homeX, G.SKIS.homeY), "v76 : les skis reposent dans le jardin");
+assert(!G.skisCanBe(13 * 32 + 16, 19 * 32 + 16), "v76 : les skis ne peuvent pas monter sur la terrasse");
+assert(!G.skisCanBe(8 * 32 + 20, 22 * 32 + 16), "v76 : même les extrémités des skis et des bâtons restent dans le jardin");
+game.player.x = G.SKIS.x - 10;
+game.player.y = G.SKIS.y - 10;
+assert(G.nearSkis(), "v76 : on peut chausser les skis à proximité");
+G.handleKey("KeyE");
+assert(game.onSkis && game.state === "play" && game.banner.includes("Waou"), "v76 : E chausse les skis avec le cri de départ");
+const skiStartX = G.SKIS.x;
+for (let i = 0; i < 25; i++) G.driveSkis(-1, 0);
+assert(G.SKIS.x < skiStartX - 80 && G.SKIS.speed > 5, "v76 : les skis avancent rapidement et fluidement");
+assert(Math.abs(game.player.x - (G.SKIS.x - 10)) < 0.01 && Math.abs(game.player.y - (G.SKIS.y - 10)) < 0.01, "v76 : le joueur suit les skis");
+const glideSpeed = G.SKIS.speed;
+const glideX = G.SKIS.x;
+G.driveSkis(0, 0);
+assert(G.SKIS.speed < glideSpeed && G.SKIS.speed > 0 && G.SKIS.x < glideX, "v76 : les skis glissent après le relâchement");
+assert(G.SKIS.tracks.length > 0, "v76 : les skis laissent des traces");
+G.SKIS.x = 13 * 32 + 16;
+G.SKIS.y = 22 * 32 + 16;
+G.SKIS.vx = G.SKIS.vy = 0;
+for (let i = 0; i < 400; i++) G.driveSkis(0, -1);
+assert(G.zoneNameAt(0, Math.floor(G.SKIS.x / 32), Math.floor(G.SKIS.y / 32)) === "Jardin" && G.SKIS.y >= 21 * 32 + G.SKIS_CLEARANCE, "v76 : poussé vers le haut, le ski s'arrête avant la terrasse");
+for (let i = 0; i < 400; i++) G.driveSkis(1, 0);
+assert(G.zoneNameAt(0, Math.floor(G.SKIS.x / 32), Math.floor(G.SKIS.y / 32)) === "Jardin" && G.SKIS.x <= 20 * 32 - G.SKIS_CLEARANCE, "v76 : les skis restent dans les limites est du jardin");
+for (let i = 0; i < 400; i++) G.driveSkis(-1, 0);
+assert(G.zoneNameAt(0, Math.floor(G.SKIS.x / 32), Math.floor(G.SKIS.y / 32)) === "Jardin" && G.SKIS.x >= 8 * 32 + G.SKIS_CLEARANCE, "v76 : les skis restent dans les limites ouest du jardin");
+G.handleKey("KeyE");
+assert(!game.onSkis && game.state === "play", "v76 : E retire les skis");
+game.onSkis = true;
+G.SKIS.x = 0;
+G.SKIS.y = 0;
+G.reset();
+assert(!game.onSkis && G.SKIS.x === G.SKIS.homeX && G.SKIS.y === G.SKIS.homeY && G.SKIS.tracks.length === 0, "v76 : le reset remet les skis au jardin et efface les traces");
+G.reset();
+game.state = "play";
+game.floor = 0;
+G.SKIS.x = 13 * 32 + 16;
+G.SKIS.y = 21 * 32 + G.SKIS_CLEARANCE;
+game.player.x = G.SKIS.x - 10;
+game.player.y = 20 * 32 + 16;
+assert(!G.nearSkis(), "v76 : impossible de chausser les skis depuis la terrasse");
+G.enterSkis();
+assert(!game.onSkis && game.banner.includes("jardin"), "v76 : l'équipement depuis la terrasse est refusé");
+
+const touchCss = fs.readFileSync("docs/style.css", "utf8");
+assert(touchCss.includes("-webkit-touch-callout: none") && touchCss.includes("-webkit-user-drag: none"), "v76 : iPhone ne doit plus afficher le cadre de sélection");
+assert(src.includes('document.addEventListener("contextmenu"') && src.includes('document.addEventListener("selectstart"'), "v76 : les menus et sélections tactiles longs sont bloqués");
 
 // ---------------------------------------------- v73 : jauge animée + shows suspects
 G.reset(); G.initSnow(); G.game.state = "snow";

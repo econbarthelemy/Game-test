@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v75/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v76/index.html
 ```
 
 Lien canonical :
@@ -316,10 +316,25 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v75/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v76/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v76 : skis du jardin, vie synchronisée et confort iPhone
+
+- **Nouveau Memory intégré** : les grandes cartes et les six sujets agrandis et
+  contrastés de la v75 sont inclus dans cette version.
+- **Bataille de boules de neige** : les cœurs restants et la jauge de vie
+  changent ensemble et partagent la même couleur — vert, jaune puis rouge.
+- **Confort iPhone** : un appui long pour charger un tir n'affiche plus le cadre
+  bleu de sélection, le menu contextuel ou le glisser-déposer du navigateur.
+- **Skis dans le jardin** : une paire de skis avec bâtons peut être chaussée et
+  retirée avec **E / ?**, comme la voiture dans la cour. Déplacement rapide et
+  fluide avec glisse, traces, bruitages et cri de départ **« Waou !! »**.
+- Les skis restent **uniquement dans le jardin**, jamais sur la terrasse ; leurs
+  extrémités et les bâtons sont compris dans les collisions pour ne pas traverser
+  les murs. Rendu et toucher vérifiés sur ordinateur et téléphone 390 × 844.
 
 ## v75 : Memory beaucoup plus lisible sur téléphone
 
@@ -886,7 +901,7 @@ que l'enquêteur peut circuler sans obstacle :
 
 ```bash
 node --check docs/app.js   # syntaxe du moteur web
-node test_web.js           # 231 assertions (dont lisibilité Memory, niveaux 2 et parcours complet)
+node test_web.js           # 250 assertions (dont Memory, skis, niveaux 2 et parcours complet)
 node test_rooms_bot.js     # robot de marche : visite réelle de toutes les pièces
 python test_smoke.py       # partie complète headless (SDL dummy)
 python test_reachability.py

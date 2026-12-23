@@ -67,7 +67,7 @@ async function verifyWorker(file, scope) {
   let pending;
   listeners.install({ waitUntil: (promise) => { pending = promise; } });
   await pending;
-  const current = await caches.open("manoir-noel-v75");
+  const current = await caches.open("manoir-noel-v76");
   assert.equal(current.store.size, 8, `${file}: installation des 8 ressources`);
 
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
@@ -85,10 +85,10 @@ async function verifyWorker(file, scope) {
   assert.equal(await (await pending).text(), "fresh", `${file}: navigation hors ligne`);
 
   const old = await caches.open("manoir-noel-v67");
-  const asset = { method: "GET", url: scope + "app.js?v=75", mode: "same-origin" };
+  const asset = { method: "GET", url: scope + "app.js?v=76", mode: "same-origin" };
   await old.put(asset, new Response("stale"));
   listeners.fetch({ request: asset, respondWith: (promise) => { pending = promise; } });
-  assert.equal(await (await pending).text(), "cached:./app.js?v=75",
+  assert.equal(await (await pending).text(), "cached:./app.js?v=76",
     `${file}: le cache courant est isolé des anciennes versions`);
 
   // Régression v75 : une NOUVELLE URL (?v=999) ne doit PAS recevoir l'ancien
@@ -110,7 +110,7 @@ async function verifyWorker(file, scope) {
 
 async function main() {
   await verifyWorker("docs/sw.js", "https://example.test/Game-test/");
-  await verifyWorker("docs/v75/sw.js", "https://example.test/Game-test/v75/");
+  await verifyWorker("docs/v76/sw.js", "https://example.test/Game-test/v76/");
   console.log("OK: service workers — réseau, hors ligne et isolation des caches (2 scopes)");
 }
 
