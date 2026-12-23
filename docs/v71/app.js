@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v70";
+const VERSION = "v71";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -2671,6 +2671,7 @@ const game = {
   muted: false,
   stepT: 0,
   facing: 1,
+  inCar: false,
   room: null,
   roomFloor: 0,
   roomSwitch: 0,
@@ -2815,6 +2816,11 @@ function titleSky(g, t) {
 
 let titleT0 = 0;
 let titleBtnShown = false;
+try {
+  // Si le titre est déjà tombé dans CETTE session (ex. rechargement automatique
+  // après une mise à jour), on ne le refait PAS tomber : on l'affiche directement.
+  if (sessionStorage.getItem("noel-titre") === "1") { titleT0 = -1e12; titleBtnShown = true; }
+} catch (e) {}
 function drawTitle(t) {
   const g = ctx;
   if (!titleT0) titleT0 = t;
@@ -2897,11 +2903,15 @@ function drawTitle(t) {
     g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 72);
     g.restore();
   }
-  // Le bouton JOUER n'apparait qu'apres 4 secondes (laisser le titre tomber)
-  if (ft >= 4 && !titleBtnShown) {
-    titleBtnShown = true;
+  // Le bouton JOUER n'apparait qu'apres 4 secondes (laisser le titre tomber).
+  // Déjà tombé dans cette session (rechargement) : affiché tout de suite.
+  if (titleBtnShown || ft >= 4) {
+    if (!titleBtnShown) {
+      titleBtnShown = true;
+      try { sessionStorage.setItem("noel-titre", "1"); } catch (e) {}
+    }
     const bp = document.getElementById("btnPlay");
-    if (bp) bp.style.display = "block";
+    if (bp && bp.style.display !== "block") bp.style.display = "block";
   }
   titleCritters(g, t);
   g.font = "bold 22px ui-monospace, Menlo, monospace";
@@ -3194,6 +3204,9 @@ function reset() {
   game.fishFound = false;
   game.searched = new Set();
   game.facing = 1;
+  game.inCar = false;
+  CAR.x = CAR.homeX; CAR.y = CAR.homeY; CAR.angle = CAR.homeAngle; CAR.speed = 0;
+  engineStop();
   game.room = null;
   game.roomFloor = 0;
   game.roomSwitch = 0;
@@ -3298,6 +3311,179 @@ function intersects(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
+// ------------------------------------------------------- voiture de la cour (v71)
+// Une petite voiture garée dans la cour : on monte avec E (?), on conduit vite
+// mais UNIQUEMENT dans la cour (impossible d'entrer dans la maison), et on
+// redescend avec E. Moteur, crissements de pneus au braquage, pouet pouet à
+// la montée, phares allumés quand on est dedans. Ce n'est pas un mini-jeu :
+// c'est une autre façon de se déplacer.
+const COUR_PX = { x0: 8 * TILE, y0: 1 * TILE, x1: 20 * TILE, y1: 5 * TILE }; // 256,32 -> 640,160
+const CAR = {
+  x: 15 * TILE + 16, y: 1 * TILE + 16,        // garée côté rue, à droite de l'allée (496, 48)
+  homeX: 15 * TILE + 16, homeY: 1 * TILE + 16,
+  w: 44, h: 24,
+  angle: -Math.PI / 2, homeAngle: -Math.PI / 2, // garée face à la rue
+  speed: 0, lastScreech: 0,
+};
+const CAR_MAX = 7.4; // contre 3.5 à pied : ça roule vite !
+
+function nearCar() {
+  if (game.floor !== 0) return false;
+  const px = game.player.x + 10, py = game.player.y + 10;
+  return Math.abs(px - CAR.x) < 46 && Math.abs(py - CAR.y) < 40;
+}
+
+// ---- moteur : oscillateur continu dont la hauteur suit la vitesse ----
+let engineOsc = null, engineGain = null;
+function engineStart() {
+  if (!AC || engineOsc) return;
+  engineOsc = AC.createOscillator();
+  engineGain = AC.createGain();
+  const f = AC.createBiquadFilter();
+  f.type = "lowpass"; f.frequency.value = 260;
+  engineOsc.type = "sawtooth";
+  engineOsc.frequency.value = 52;
+  engineGain.gain.value = 0.0001;
+  engineOsc.connect(f); f.connect(engineGain); engineGain.connect(sfxG);
+  engineOsc.start();
+}
+function engineUpdate(ratio) {
+  if (!AC || !engineOsc) return;
+  const t = AC.currentTime;
+  engineOsc.frequency.setTargetAtTime(48 + ratio * 100, t, 0.09);
+  engineGain.gain.setTargetAtTime(0.04 + ratio * 0.11, t, 0.12);
+}
+function engineStop() {
+  if (!engineOsc) return;
+  const o = engineOsc, g = engineGain;
+  engineOsc = null; engineGain = null;
+  if (AC) {
+    g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.05);
+    setTimeout(() => { try { o.stop(); } catch (e) {} }, 350);
+  } else { try { o.stop(); } catch (e) {} }
+}
+
+function enterCar() {
+  game.inCar = true;
+  CAR.speed = 0;
+  game.banner = "En voiture ! Flèches pour conduire (ça va vite), ? pour descendre. Pas dans la maison !";
+  sfxHorn();       // pouet pouet !
+  engineStart();
+  fxPuff(CAR.x, CAR.y + 12, "235,240,250", 6);
+}
+function exitCar() {
+  game.inCar = false;
+  CAR.speed = 0;
+  engineStop();
+  // on descend du côté où il y a le plus de place dans la cour
+  const side = (CAR.x - COUR_PX.x0) > (COUR_PX.x1 - CAR.x) ? -1 : 1;
+  game.player.x = CAR.x + side * 36 - 10;
+  game.player.y = CAR.y - 10;
+  game.player.x = Math.max(COUR_PX.x0 + 4, Math.min(COUR_PX.x1 - 24, game.player.x));
+  game.player.y = Math.max(COUR_PX.y0 + 4, Math.min(COUR_PX.y1 - 24, game.player.y));
+  game.banner = "Vous descendez de la voiture.";
+  sfxDoor();
+}
+
+function driveCar(dx, dy) {
+  const moving = (dx !== 0 || dy !== 0);
+  const target = moving ? CAR_MAX : 0;
+  CAR.speed += (target - CAR.speed) * 0.14;   // inertie : ça accélère et ça freine
+  if (CAR.speed < 0.05) CAR.speed = 0;
+  if (moving && CAR.speed > 0) {
+    const len = Math.hypot(dx, dy) || 1;
+    const vx = (dx / len) * CAR.speed, vy = (dy / len) * CAR.speed;
+    // braquage : la voiture pivote vers la direction demandée
+    const targetAngle = Math.atan2(dy, dx);
+    let d = targetAngle - CAR.angle;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    if (Math.abs(d) > 0.9 && CAR.speed > 4 && Date.now() - CAR.lastScreech > 350) {
+      CAR.lastScreech = Date.now();
+      sfxScreech();                            // les pneus crissent quand on tourne fort
+    }
+    CAR.angle += d * 0.25;
+    // déplacement, confiné à la cour : jamais dans la maison, jamais dans les murs
+    let nx = CAR.x + vx, ny = CAR.y + vy;
+    const minX = COUR_PX.x0 + CAR.w / 2, maxX = COUR_PX.x1 - CAR.w / 2;
+    const minY = COUR_PX.y0 + CAR.h / 2, maxY = COUR_PX.y1 - CAR.h / 2;
+    if (nx < minX || nx > maxX) { nx = Math.max(minX, Math.min(maxX, nx)); CAR.speed *= 0.4; }
+    if (ny < minY || ny > maxY) { ny = Math.max(minY, Math.min(maxY, ny)); CAR.speed *= 0.4; }
+    CAR.x = nx; CAR.y = ny;
+    if (dx !== 0) game.facing = dx;
+  }
+  // le joueur suit la voiture (caméra, mini-carte, descente)
+  game.player.x = CAR.x - 10;
+  game.player.y = CAR.y - 10;
+  engineUpdate(CAR.speed / CAR_MAX);
+}
+
+function drawCar(g) {
+  const cx = CAR.x, cy = CAR.y;
+  // faisceaux des phares quand on est dedans (dans le repère monde, avant la voiture)
+  if (game.inCar) {
+    g.save();
+    g.translate(cx, cy); g.rotate(CAR.angle);
+    for (const sy of [-6, 6]) {
+      const grad = g.createLinearGradient(22, sy, 115, sy);
+      grad.addColorStop(0, "rgba(255,240,160,0.32)");
+      grad.addColorStop(1, "rgba(255,240,160,0)");
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(22, sy - 3); g.lineTo(115, sy - 17); g.lineTo(115, sy + 17); g.lineTo(22, sy + 3);
+      g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+  g.save();
+  g.translate(cx, cy); g.rotate(CAR.angle);
+  // ombre portée
+  g.fillStyle = "rgba(0,0,0,0.28)";
+  g.beginPath(); g.ellipse(2, 5, 26, 14, 0, 0, Math.PI * 2); g.fill();
+  // roues
+  g.fillStyle = "#1a1a1e";
+  for (const [wx, wy] of [[-15, -14], [9, -14], [-15, 9], [9, 9]]) { rr(g, wx, wy, 11, 5, 2); g.fill(); }
+  // carrosserie rouge de Noël + liseré doré
+  g.fillStyle = "#c22a2a";
+  rr(g, -23, -11, 46, 22, 7); g.fill();
+  g.fillStyle = "#d84a3a";
+  rr(g, 7, -10, 15, 20, 5); g.fill();       // capot avant plus clair
+  g.strokeStyle = "#caa04a"; g.lineWidth = 1.5;
+  rr(g, -23, -11, 46, 22, 7); g.stroke(); g.lineWidth = 1;
+  // habitacle + pare-brise
+  g.fillStyle = "#2a3a4a";
+  rr(g, -11, -9, 17, 18, 4); g.fill();
+  g.fillStyle = "rgba(160,200,235,0.55)";
+  rr(g, -2, -7, 7, 14, 2); g.fill();
+  // neige sur le toit
+  g.fillStyle = "rgba(244,248,255,0.92)";
+  rr(g, -10, -3, 13, 7, 3); g.fill();
+  // le conducteur (bonnet vert de l'enquêteur) quand on est dedans
+  if (game.inCar) {
+    g.fillStyle = "#e8b98a";
+    g.beginPath(); g.arc(-4, 1, 4.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#2e5a34";
+    g.beginPath(); g.arc(-4, 0, 4.4, Math.PI, 0); g.fill();
+  }
+  // phares (avant = +x) et feux arrière
+  g.fillStyle = game.inCar ? "#fff3b0" : "#8a8a70";
+  g.beginPath(); g.arc(21, -6, 3, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(21, 6, 3, 0, Math.PI * 2); g.fill();
+  g.fillStyle = game.inCar ? "#ff5040" : "#7a3028";
+  g.fillRect(-24, -8, 3, 4); g.fillRect(-24, 4, 3, 4);
+  g.restore();
+  // bulle « ? » au-dessus de la voiture quand le joueur est à côté
+  if (!game.inCar && nearCar()) {
+    g.fillStyle = "rgba(255,255,255,0.95)";
+    g.beginPath(); g.arc(cx, cy - 32, 11, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#c22a2a"; g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy - 32, 11, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1;
+    g.fillStyle = "#c22a2a"; g.font = "bold 16px sans-serif"; g.textAlign = "center";
+    g.fillText("?", cx, cy - 27);
+    g.textAlign = "left";
+  }
+}
+
 function movePlayer(dx, dy) {
   const solids = solidsF[game.floor];
   const p = game.player;
@@ -3393,6 +3579,9 @@ function near(pos, floor) {
 }
 
 function interact() {
+  // Voiture de la cour (v71) : E monte dedans / en descend, prioritaire près d'elle.
+  if (game.floor === 0 && game.inCar) { exitCar(); return; }
+  if (game.floor === 0 && nearCar()) { enterCar(); return; }
   const [stx, sty] = playerTile();
   const sxp = stx * TILE + 16, syp = sty * TILE + 16;
   game.glow = 0.7;
@@ -3573,6 +3762,7 @@ function handleKey(code) {
   if (game.state === "play") {
     if (code === "KeyE" || code === "Enter") interact();
     else if (code === "KeyB") {
+      if (game.inCar) { game.banner = "Descendez de la voiture pour utiliser le balai !"; return; }
       fxSweep();
       if (!chaseCritter()) game.banner = "Aucun animal à portée du balai.";
     }
@@ -3841,6 +4031,28 @@ function sfxChime() { tone(659, 0.16, { type: "sine", vol: 0.5 }); tone(988, 0.2
 function sfxPiano() { [523, 659, 784, 880, 784, 659].forEach((f, i) => tone(f, 0.35, { type: "triangle", vol: 0.4, at: i * 0.12 })); }
 function sfxFanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.24, { type: "square", vol: 0.36, at: i * 0.14 })); }
 function sfxSnow() { noiseHit(0.12, 0.28, 0, 340); }
+function sfxHorn() {
+  // pouet pouet ! (double ton de klaxon, deux coups)
+  for (const at of [0, 0.24]) {
+    tone(392, 0.16, { type: "square", vol: 0.3, at });
+    tone(494, 0.16, { type: "square", vol: 0.22, at });
+  }
+}
+function sfxScreech() {
+  // pneus qui crissent : bruit en bandpass aigu + petite descente
+  if (!AC) return;
+  const t0 = AC.currentTime;
+  const n = Math.max(8, Math.floor(AC.sampleRate * 0.3));
+  const buf = AC.createBuffer(1, n, AC.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = AC.createBufferSource(); src.buffer = buf;
+  const f = AC.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2300; f.Q.value = 5;
+  const g = AC.createGain(); g.gain.value = 0.5;
+  src.connect(f); f.connect(g); g.connect(sfxG);
+  src.start(t0);
+  tone(900, 0.26, { type: "sawtooth", vol: 0.07, slide: -350 });
+}
 // musiques : [note MIDI (0 = silence), durée en temps]
 const NOTE = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const SONGS = {
@@ -5138,7 +5350,7 @@ function drawSuspectExtra(data, cx, cy) {
     // Clavier sur la face gauche, dans le sens des doigts de Pauline. Notes qui montent.
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      // Piano DROIT tourné de 90° dans le sens HORAIRE (par rapport à la v70) :
+      // Piano DROIT tourné de 90° dans le sens HORAIRE (par rapport à la v71) :
       // corps VERTICAL, et le clavier intégré sur la face GAUCHE du corps,
       // bien FACE à Pauline (elle joue dessus, plus sur le côté).
       const pW = 34, pH = 64;
@@ -5755,8 +5967,10 @@ function draw() {
       cast.push([p[1] * TILE + 16, data, p]);
     }
     cast.push([game.player.y + 10, null, null]);
+    if (game.floor === 0) cast.push([CAR.y + 10, CAR, null]); // la voiture dans le tri par profondeur
     cast.sort((a, b) => a[0] - b[0]);
     for (const [, data, p] of cast) {
+      if (data === CAR) { drawCar(ctx); continue; }
       if (data) {
         const ph = tsec % 2.6;   // fente d'escrime d'Edouard (periodique)
         const lunge = data.lunge && ph < 0.6 ? Math.sin((ph / 0.6) * Math.PI) : 0;
@@ -5766,7 +5980,7 @@ function draw() {
         drawCharacter(ctx, scx, scy, data.look, 0, lunge);
         if (data.sing) drawSingNotes(ctx, p[0] * TILE + 16, p[1] * TILE + 16 + dance, t);
         drawSuspectExtra(data, scx, scy);
-      } else drawPlayer(ctx, game.player, game.facing);
+      } else if (!game.inCar) drawPlayer(ctx, game.player, game.facing);
     }
   }
   drawFx(ctx);
@@ -5903,10 +6117,14 @@ function loop() {
     cuisine.winT += 1 / 60;
   } else if (game.state === "play") {
     const [dx, dy] = moveAxes();
-    movePlayer(dx, dy);
-    if (dx || dy) { game.stepT -= 1 / 60; if (game.stepT <= 0) { stepFx(); game.stepT = 0.27; } }
-    else game.stepT = 0;
-    checkStairs();
+    if (game.inCar) {
+      driveCar(dx, dy);
+    } else {
+      movePlayer(dx, dy);
+      if (dx || dy) { game.stepT -= 1 / 60; if (game.stepT <= 0) { stepFx(); game.stepT = 0.27; } }
+      else game.stepT = 0;
+      checkStairs();
+    }
     updateRoom();
     updateCritters(1 / 60);
     updateFx(1 / 60);

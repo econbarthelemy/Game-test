@@ -1,8 +1,8 @@
-const CACHE = "manoir-noel-v70";
+const CACHE = "manoir-noel-v71";
 const ASSETS = [
   "./index.html",
-  "./style.css?v=70",
-  "./app.js?v=70",
+  "./style.css?v=71",
+  "./app.js?v=71",
   "./version.json",
   "./manifest.webmanifest",
   "../icon-192.png",
@@ -56,7 +56,9 @@ self.addEventListener("fetch", (event) => {
   if (!ASSET_PATHS.has(url.pathname)) return;
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const hit = await cache.match(request, { ignoreSearch: true });
+      // Correspondance EXACTE (avec le ?v=NN) : le cache-busting par version
+      // fonctionne, sinon l'ancien app.js était servi malgré la nouvelle URL.
+      const hit = await cache.match(request);
       if (hit) return hit;
       const response = await fetch(request);
       if (response.ok) await cache.put(request, response.clone());
