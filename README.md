@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
 ```
 
 Lien canonical :
@@ -316,10 +316,29 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v70/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v71/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v71 : voiture de la cour + correctif « titre qui tombe deux fois »
+
+- **Voiture dans la cour** (nouvelle façon de se déplacer, pas un mini-jeu) :
+  une petite voiture rouge est garée dans la cour. Près d'elle, une bulle « ? »
+  apparaît : **E / bouton ? pour monter**, les flèches pour **conduire vite**
+  (2× plus rapide qu'à pied, avec inertie), **E à nouveau pour descendre**.
+  - Conduite **limitée à la cour** : impossible de rentrer dans la maison.
+  - **Pouet pouet** en montant, **moteur** dont le régime suit la vitesse,
+    **pneus qui crissent** quand on braque fort, **phares allumés** (faisceaux
+    visibles) et conducteur visible quand on est dedans.
+- **Correctif « le titre tombe deux fois »** : le service worker utilisait
+  `cache.match(..., { ignoreSearch: true })` qui ignorait le `?v=NN` des URL —
+  l'ancien `app.js` était servi après chaque mise à jour, puis le contrôle de
+  version rechargeait la page (2e chute du titre). Désormais correspondance
+  **exacte** de l'URL en cache + le titre **ne retombe pas** après un
+  rechargement dans la même session (sessionStorage).
+- Tests : régression SW sur les URL ?v= (test_sw.js) + 13 assertions voiture
+  (test_web.js) + vérification dédiée du correctif titre.
 
 ## v70 : piano face à Pauline
 
@@ -536,7 +555,7 @@ sur la structure nettoyée de la v62 :
   (16 px), avec le sol des pieces voisines qui continue visuellement de part
   et d'autre. Collisions strictement inchangees.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
 
 ## v49 : bruitages et effets sonores plus lisibles
 
@@ -548,7 +567,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/ind
   cadeau, fanfare, escalier, porte, neige, balai, bulles, mini-jeux (saut,
   boules, lasers, aliens...) — meme caractere, plus de presence.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
 
 ## v48 : jardin carre, enqueteur plus vif, bonus et sons d'action
 
@@ -567,7 +586,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/ind
 - Mini-carte ajustee (30 x 34) ; livraison dossier versionne `docs/v48/`,
   `v45/`/`v46/`/`v47/` redirigent vers `v48/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
 
 ## v47 : redirection avant-seulement (correctif « ca saute »)
 
@@ -582,7 +601,7 @@ page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
 coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
 dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -607,7 +626,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/ind
   puis `/docs/v55/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v70/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v71/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 

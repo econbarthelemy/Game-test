@@ -63,6 +63,7 @@ globalThis.__G = {
   startPacIntro, initPac, updatePac, finishPac,
   VERSION, draw, mem, initMem, memClick, updateMem,
   initSnow, updateSnow, snowChargeStart, snowChargeEnd, snowShoot, digCrater, terrainYAt,
+  CAR, driveCar, nearCar, enterCar, exitCar, COUR_PX,
   cuisine, initCuisine, updateCuisine, cuisineHit, CUISINE_STEPS,
   get snow() { return snow; },
 };`;
@@ -528,7 +529,7 @@ assert(G.PAC_CELL > 18 && G.PAC_X0 >= 0 && G.PAC_Y0 >= 96,
 assert(G.PAC_Y0 + G.PACM.length * G.PAC_CELL <= G.HEIGHT,
        "v53 : le plateau tient dans l'écran");
 
-assert(G.VERSION === "v70", "version canonical v70");
+assert(G.VERSION === "v71", "version canonical v71");
 for (const state of ["memintro", "snowintro", "cuisineintro"]) {
   G.reset();
   G.game.state = state;
@@ -588,22 +589,58 @@ G.snowChargeStart();
 canvas.listeners.pointercancel[0]({ pointerId: 1 });
 assert(!G.snow.charging && G.snow.balls.length === 0, "bataille de neige : une annulation ne tire pas");
 
-// ---------------------------------------------- v70 : gameplay neige amélioré
+// ---------------------------------------------- v71 : gameplay neige amélioré
 G.reset(); G.initSnow(); G.game.state = "snow";
 G.pressed.add("ArrowDown");
 for (let i = 0; i < 200; i++) G.updateSnow(1 / 60, G.pressed);
 G.pressed.clear();
-assert(G.snow.aim > 1.2, "neige v70 : on peut viser tout en bas");
+assert(G.snow.aim > 1.2, "neige v71 : on peut viser tout en bas");
 G.reset(); G.initSnow(); G.game.state = "snow";
 G.pressed.add("ArrowUp");
 for (let i = 0; i < 200; i++) G.updateSnow(1 / 60, G.pressed);
 G.pressed.clear();
-assert(G.snow.aim < -1.5, "neige v70 : on peut viser tout en haut");
+assert(G.snow.aim < -1.5, "neige v71 : on peut viser tout en haut");
 G.reset(); G.initSnow(); G.game.state = "snow";
 const hpAvantChute = G.snow.me.hp;
 for (let k = 0; k < 4; k++) G.digCrater(G.snow.hm, G.snow.me.x, G.terrainYAt(G.snow.hm, G.snow.me.x) + 10, 62);
 for (let i = 0; i < 240; i++) G.updateSnow(1 / 60, G.pressed);
-assert(G.snow.me.hp === hpAvantChute - 1, "neige v70 : une chute de trop haut fait perdre une vie");
+assert(G.snow.me.hp === hpAvantChute - 1, "neige v71 : une chute de trop haut fait perdre une vie");
+
+// ---------------------------------------------- v71 : voiture de la cour
+G.reset(); G.game.state = "play"; G.game.floor = 0;
+// loin de la voiture : E dans la cour lance toujours la bataille de neige
+G.game.player.x = 11 * 32 + 6; G.game.player.y = 3 * 32 + 6;
+G.handleKey("KeyE");
+assert(G.game.state === "snowintro" && !G.game.inCar, "voiture : loin d'elle, E lance toujours la bataille de neige");
+G.handleKey("Escape");
+assert(G.game.state === "play", "voiture : Échap ramène en jeu");
+// près de la voiture : E monte dedans (pouet pouet, moteur, phares)
+G.game.player.x = G.CAR.x - 10; G.game.player.y = G.CAR.y - 10;
+assert(G.nearCar(), "voiture : le joueur est bien détecté à côté");
+G.handleKey("KeyE");
+assert(G.game.inCar === true && G.game.state === "play", "voiture : E près d'elle fait monter dedans (pas un mini-jeu)");
+// conduite : plus rapide qu'à pied (mesuré avant d'atteinder le mur ouest)
+G.CAR.x = G.CAR.homeX; G.CAR.y = G.CAR.homeY; G.CAR.speed = 0;
+const carX0 = G.CAR.x;
+for (let i = 0; i < 25; i++) G.driveCar(-1, 0);
+assert(G.CAR.x < carX0 - 100, "voiture : elle roule vite (" + Math.round(carX0 - G.CAR.x) + "px en 25 frames, contre ~87 à pied)");
+assert(G.CAR.speed > 6, "voiture : vitesse de pointe " + G.CAR.speed.toFixed(1) + " > 3.5 à pied");
+// confinée à la cour : impossible de rentrer dans la maison (mur sud y=160)
+for (let i = 0; i < 400; i++) G.driveCar(0, 1);
+assert(G.CAR.y <= G.COUR_PX.y1 - G.CAR.h / 2 + 0.01, "voiture : impossible d'entrer dans la maison (y=" + G.CAR.y.toFixed(1) + ")");
+for (let i = 0; i < 400; i++) G.driveCar(1, 0);
+assert(G.CAR.x <= G.COUR_PX.x1 - G.CAR.w / 2 + 0.01, "voiture : confinée à la cour à l'est (x=" + G.CAR.x.toFixed(1) + ")");
+for (let i = 0; i < 400; i++) G.driveCar(-1, 0);
+assert(G.CAR.x >= G.COUR_PX.x0 + G.CAR.w / 2 - 0.01, "voiture : confinée à la cour à l'ouest (x=" + G.CAR.x.toFixed(1) + ")");
+// le joueur suit la voiture (caméra) puis redescend avec E
+assert(Math.abs(G.game.player.x + 10 - G.CAR.x) < 0.01, "voiture : la caméra suit la voiture");
+G.handleKey("KeyE");
+assert(G.game.inCar === false, "voiture : E à nouveau fait descendre");
+assert(G.game.player.x >= G.COUR_PX.x0 && G.game.player.x <= G.COUR_PX.x1, "voiture : on descend dans la cour");
+// reset : la voiture retourne à sa place et on n'est plus dedans
+G.game.inCar = true; G.CAR.x = 300;
+G.reset();
+assert(!G.game.inCar && G.CAR.x === G.CAR.homeX, "voiture : reset la regare à sa place");
 
 G.reset(); G.initCuisine(); G.game.state = "cuisine";
 G.cuisine.line1.pos = 0.5; G.cuisine.line2.pos = 0;

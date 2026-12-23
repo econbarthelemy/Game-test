@@ -67,7 +67,7 @@ async function verifyWorker(file, scope) {
   let pending;
   listeners.install({ waitUntil: (promise) => { pending = promise; } });
   await pending;
-  const current = await caches.open("manoir-noel-v70");
+  const current = await caches.open("manoir-noel-v71");
   assert.equal(current.store.size, 8, `${file}: installation des 8 ressources`);
 
   listeners.activate({ waitUntil: (promise) => { pending = promise; } });
@@ -85,11 +85,20 @@ async function verifyWorker(file, scope) {
   assert.equal(await (await pending).text(), "fresh", `${file}: navigation hors ligne`);
 
   const old = await caches.open("manoir-noel-v67");
-  const asset = { method: "GET", url: scope + "app.js?v=70", mode: "same-origin" };
+  const asset = { method: "GET", url: scope + "app.js?v=71", mode: "same-origin" };
   await old.put(asset, new Response("stale"));
   listeners.fetch({ request: asset, respondWith: (promise) => { pending = promise; } });
-  assert.equal(await (await pending).text(), "cached:./app.js?v=70",
+  assert.equal(await (await pending).text(), "cached:./app.js?v=71",
     `${file}: le cache courant est isolé des anciennes versions`);
+
+  // Régression v71 : une NOUVELLE URL (?v=999) ne doit PAS recevoir l'ancien
+  // app.js en cache. C'est le bug (ignoreSearch) qui servait le vieux code
+  // puis rechargeait la page — le titre « tombait deux fois ».
+  context.fetch = async () => new Response("fresh-new");
+  const newAsset = { method: "GET", url: scope + "app.js?v=999", mode: "same-origin" };
+  listeners.fetch({ request: newAsset, respondWith: (promise) => { pending = promise; } });
+  assert.equal(await (await pending).text(), "fresh-new",
+    `${file}: une nouvelle URL ?v= n'est pas servie depuis l'ancien cache`);
 
   let intercepted = false;
   listeners.fetch({
@@ -101,7 +110,7 @@ async function verifyWorker(file, scope) {
 
 async function main() {
   await verifyWorker("docs/sw.js", "https://example.test/Game-test/");
-  await verifyWorker("docs/v70/sw.js", "https://example.test/Game-test/v70/");
+  await verifyWorker("docs/v71/sw.js", "https://example.test/Game-test/v71/");
   console.log("OK: service workers — réseau, hors ligne et isolation des caches (2 scopes)");
 }
 
