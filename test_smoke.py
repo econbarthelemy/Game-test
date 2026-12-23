@@ -188,6 +188,36 @@ def main():
     assert "pac" in SONGS and SONGS["pac"]["bpm"] == 150, \
         "musique dediee du mini-jeu pacman (v53)"
 
+    for state in ("memintro", "snowintro", "cuisineintro"):
+        game.reset()
+        game.state = state
+        game.draw()
+
+    game.reset()
+    teleport(game, (9, 3), 0)
+    key(game, pygame.K_e)
+    assert game.state == "dialog" and "cageots" in game.dialog[0].lower(), \
+        "fouille de la cour prioritaire sur la bataille de neige"
+    key(game, pygame.K_e)
+    teleport(game, (14, 7), 2)
+    key(game, pygame.K_e)
+    assert game.state == "dialog" and "coffre" in game.dialog[0].lower(), \
+        "fouille de la salle de jeux prioritaire sur le Memory"
+
+    for state in ("plat", "ark", "inv", "pac", "mem", "snow", "cuisine"):
+        game.reset()
+        game.state = state
+        key(game, pygame.K_ESCAPE)
+        assert game.state == "play", "Échap quitte %s sans quitter le jeu" % state
+
+    game.init_mem()
+    game.init_snow()
+    game.init_cuisine()
+    game.start_pac_intro()
+    game.reset()
+    assert game.pac is None and game.mem is None and game.snow is None \
+        and game.cuisine is None, "reset : tous les mini-jeux sont réinitialisés"
+
     game.draw()
     pygame.quit()
     print("OK: smoke test passed (escalier, 6 indices, 6 suspects, table du grenier)")

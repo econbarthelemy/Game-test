@@ -4,7 +4,7 @@ Où sont passés les six petits poissons ? Maison de 3 étages, cour côté rue,
 petit jardin de l'autre côté, décoration de Noël, 6 personnes à interroger.
 
 Déplacement : ZQSD / WASD / flèches — marchez sur l'escalier pour changer d'étage.
-Interagir : E    Journal : J    Déduire : A    Quitter : ÉCHAP
+Interagir : E    Balai : B    Journal : J    Mini-carte : M    Quitter : ÉCHAP
 """
 import math
 import random
@@ -2077,6 +2077,18 @@ class Game:
         self.inv_intro_t = 0.0
         self.inv_win_t = 0.0
         self.inv_sky = None
+        self.pac = None
+        self.pac_intro_t = 0.0
+        self.pac_win_t = 0.0
+        self.mem = None
+        self.mem_intro_t = 0.0
+        self.mem_win_t = 0.0
+        self.snow = None
+        self.snow_intro_t = 0.0
+        self.snow_win_t = 0.0
+        self.cuisine = None
+        self.cuisine_intro_t = 0.0
+        self.cuisine_win_t = 0.0
         self.update_room()
 
     # -- logique ------------------------------------------------------------
@@ -2236,6 +2248,16 @@ class Game:
             pygame.draw.circle(surf, (250, 250, 250), (cx, cy + sc // 4), sc // 4)
             pygame.draw.polygon(surf, (240, 140, 40),
                                 [(cx, cy - sc // 3), (cx + 6, cy - sc // 3 - 3), (cx, cy - sc // 3 - 6)])
+
+    def draw_mini_intro(self, title, instruction):
+        surf = self.screen
+        surf.fill((18, 24, 40))
+        title_surf = self.font_play.render(title, True, (250, 210, 80))
+        surf.blit(title_surf, ((WIDTH - title_surf.get_width()) // 2, MG_BOTTOM // 2 - 60))
+        instruction_surf = self.font_med.render(instruction, True, (240, 232, 216))
+        surf.blit(instruction_surf, ((WIDTH - instruction_surf.get_width()) // 2, MG_BOTTOM // 2))
+        hint = self.font_small.render("La partie commence dans un instant…", True, (150, 150, 170))
+        surf.blit(hint, ((WIDTH - hint.get_width()) // 2, MG_BOTTOM // 2 + 50))
 
     def draw_mem(self, t):
         surf = self.screen
@@ -3109,7 +3131,7 @@ class Game:
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v62", True, (138, 132, 160))
+        vs = self._font_ver.render("v63", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -3236,7 +3258,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v62", True, (106, 100, 128))
+        vs = self.font_small.render("v63", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
@@ -4605,19 +4627,25 @@ class Game:
             self.draw_pac(t)
             return
         if self.state in ("memintro", "mem", "memwin"):
-            if self.state == "memwin":
+            if self.state == "memintro":
+                self.draw_mini_intro("Memory de Noël", "Retrouve les 6 paires de cartes")
+            elif self.state == "memwin":
                 self.draw_mem_win(t)
             else:
                 self.draw_mem(t)
             return
         if self.state in ("snowintro", "snow", "snowwin"):
-            if self.state == "snowwin":
+            if self.state == "snowintro":
+                self.draw_mini_intro("Bataille de boules de neige", "Touche les 8 cibles avant la fin du temps")
+            elif self.state == "snowwin":
                 self.draw_snow_win(t)
             else:
                 self.draw_snow_game(t)
             return
         if self.state in ("cuisineintro", "cuisine", "cuisinewin"):
-            if self.state == "cuisinewin":
+            if self.state == "cuisineintro":
+                self.draw_mini_intro("Cuisine de Noël", "Appuie sur E au bon moment")
+            elif self.state == "cuisinewin":
                 self.draw_cuisine_win(t)
             else:
                 self.draw_cuisine(t)
@@ -5029,15 +5057,12 @@ class Game:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
-                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                    if self.state == "mem":
-                        self.state = "play"
-                        self.set_music_floor(self.floor)
-                    elif self.state in ("snow", "cuisine"):
-                        self.state = "play"
-                        self.set_music_floor(self.floor)
-                    else:
-                        running = False
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and self.state not in (
+                        "platintro", "plat", "platwin", "arkintro", "ark", "arkwin",
+                        "invintro", "inv", "invwin", "pacintro", "pac", "pacwin",
+                        "memintro", "mem", "memwin", "snowintro", "snow", "snowwin",
+                        "cuisineintro", "cuisine", "cuisinewin"):
+                    running = False
                 elif event.type == pygame.MOUSEBUTTONDOWN and self.state == "mem":
                     self.mem_click(event.pos[0], event.pos[1])
                 else:

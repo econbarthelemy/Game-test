@@ -8,41 +8,14 @@ const ctxStub = new Proxy({}, {
   get: (t, p) => (p in t ? t[p] : (...args) => ctxStub),
   set: (t, p, v) => { t[p] = v; return true; },
 });
-const makeCanvas = () => ({
-  getContext: () => ctxStub,
-  width: 960,
-  height: 704,
-  style: {},
-  addEventListener: noop,
-  removeEventListener: noop,
-  getBoundingClientRect: () => ({ left: 0, top: 0, width: 960, height: 704 }),
-});
+const makeCanvas = () => ({ getContext: () => ctxStub, width: 960, height: 1152, style: {}, addEventListener: noop });
 const canvas = makeCanvas();
-const makeElement = () => ({
-  style: {},
-  addEventListener: noop,
-  removeEventListener: noop,
-  getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
-  textContent: "",
-  innerHTML: "",
-  classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
-});
 const sandbox = {
   console,
-  document: {
-    getElementById: (id) => id === "game" ? canvas : makeElement(),
-    createElement: () => makeCanvas(),
-    querySelectorAll: () => [],
-    addEventListener: noop,
-    removeEventListener: noop,
-    body: makeElement(),
-  },
+  document: { getElementById: () => canvas, createElement: () => makeCanvas(), querySelectorAll: () => [], querySelector: () => null, addEventListener: noop, hidden: false },
   navigator: {},
   requestAnimationFrame: noop,
   Math, Date, Set, Object, String, Number, Array,
-  sessionStorage: { getItem: () => null, setItem: noop, removeItem: noop },
-  localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
-  fetch: () => Promise.reject(new Error("no network")),
 };
 sandbox.addEventListener = noop;
 sandbox.window = sandbox;

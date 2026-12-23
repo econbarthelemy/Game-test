@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v63/index.html
 ```
 
 Lien canonical :
@@ -316,10 +316,34 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v62/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v63/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v63 : corrections de bugs (audit) portées sur la base nettoyée
+
+Reprise des corrections de la PR #2 (session d'audit interrompue), portées
+sur la structure nettoyée de la v62 :
+
+- **Reset complet** : zoom, mini-carte, caméra, effets et tous les mini-jeux
+  (pacman, memory, neige, cuisine) sont réinitialisés par R.
+- **Priorité d'interaction corrigée** : les spots de fouille et la table du
+  grenier sont vérifiés AVANT les mini-jeux de zone — on peut fouiller la
+  cuisine sans déclencher le mini-jeu cuisine.
+- **Bataille de neige repensée** : tours alternés joueur/adversaire, tir
+  chargé (maintenir puis relâcher), IA adverse qui vise et tire.
+- **Cuisine fiabilisée** : fonction `cuisineMiss` factorisée, gardes d'état.
+- **Intros des mini-jeux** : écrans-titres pour Memory, neige et cuisine
+  (web et Python).
+- **Tactile amélioré** : joystick à seuils X/Y séparés, anti double-tap sur
+  JOUER, bouton Son avec le bon état dès le démarrage.
+- **Python** : états des mini-jeux initialisés (plus de plantages), ÉCHAP ne
+  quitte plus l'application pendant un mini-jeu.
+- **Service worker réel** : cache `manoir-noel-v63`, navigation network-first,
+  assets cache-first, isolation des anciennes versions, mode hors ligne.
+- **Tests** : 162 assertions web + tests SW (réseau/hors ligne/isolation) +
+  test de publication (pages, manifestes, SW) + robot + smoke + reachability.
 
 ## v62 : version propre et consolidée
 
@@ -433,7 +457,7 @@ clavier sur desktop.
   (16 px), avec le sol des pieces voisines qui continue visuellement de part
   et d'autre. Collisions strictement inchangees.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v63/index.html
 
 ## v49 : bruitages et effets sonores plus lisibles
 
@@ -445,7 +469,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/ind
   cadeau, fanfare, escalier, porte, neige, balai, bulles, mini-jeux (saut,
   boules, lasers, aliens...) — meme caractere, plus de presence.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v63/index.html
 
 ## v48 : jardin carre, enqueteur plus vif, bonus et sons d'action
 
@@ -464,7 +488,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/ind
 - Mini-carte ajustee (30 x 34) ; livraison dossier versionne `docs/v48/`,
   `v45/`/`v46/`/`v47/` redirigent vers `v48/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v63/index.html
 
 ## v47 : redirection avant-seulement (correctif « ca saute »)
 
@@ -479,7 +503,7 @@ page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
 coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
 dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v63/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -504,7 +528,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/ind
   puis `/docs/v55/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v62/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v63/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 
