@@ -279,7 +279,7 @@ iPhone, installable sur l'écran d'accueil comme une application et jouable
 hors ligne. Lien direct (dépôt public, servi via CDN) :
 
 ```
-https://raw.githack.com/econbarthelemy/Game-test/main/docs/v64/index.html
+https://raw.githack.com/econbarthelemy/Game-test/main/docs/v65/index.html
 ```
 
 Lien canonical :
@@ -316,10 +316,27 @@ ou glissez sur l'image + boutons Balai / Fouiller / Journal) ;
 clavier sur desktop.
 
 > Si une ancienne version reste affichée : ouvrez le **lien du dossier
-> versionné** (`/docs/v64/index.html`) — ce chemin n'est jamais dans le cache
+> versionné** (`/docs/v65/index.html`) — ce chemin n'est jamais dans le cache
 > du CDN ni dans le vieux service worker, il arrive donc toujours frais.
 > Pensez aussi à supprimer puis ré-ajouter l'app sur l'écran d'accueil depuis
 > ce nouveau lien (l'ancienne icône pointe vers l'ancien chemin, bloqué).
+
+## v65 : improvements visuelles et gameplay (demande utilisateur)
+
+- **1. Titre qui tombe du ciel** : chaque mot du titre tombe avec gravite,
+  rebond, onde de choc et poussière d'impact (web + Python).
+- **2. Intro spectaculaire** : vignettes qui arrivent en trombe (alternance
+  gauche/droite, lignes de vitesse, tremblement), texte plus gros, et
+  cutscene ou l'enqueteur marche tout seul de la rue jusqu'a la cour.
+- **3. Brouillard de guerre en rond fondu** : degrade radial doux centre sur
+  le perso (halo lanterne), plus de tuiles.
+- **4. Doublons corriges** : une seule Pauline (piano a sa droite, bras anime,
+  notes), un seul piano ; echiquier de Jean reduit.
+- **5. Arkanoid plus dynamique** : briques et balle plus grandes, balle plus rapide.
+- **6. Cuisine refaite** : vrai four en email creme (porte vitree, feu, boutons
+  dores), sablés dores sur tapis, partie plus longue et progression plus douce.
+- **7. Neige** : trous visibles dans le decor, persos qui tombent dedans,
+  ligne de visee plus visible, IA adverse qui s'ameliore apres 4 tirs.
 
 ## v64 : numéro de version bien visible
 
@@ -464,7 +481,7 @@ sur la structure nettoyée de la v62 :
   (16 px), avec le sol des pieces voisines qui continue visuellement de part
   et d'autre. Collisions strictement inchangees.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v64/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v65/index.html
 
 ## v49 : bruitages et effets sonores plus lisibles
 
@@ -476,7 +493,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v64/ind
   cadeau, fanfare, escalier, porte, neige, balai, bulles, mini-jeux (saut,
   boules, lasers, aliens...) — meme caractere, plus de presence.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v64/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v65/index.html
 
 ## v48 : jardin carre, enqueteur plus vif, bonus et sons d'action
 
@@ -495,7 +512,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v64/ind
 - Mini-carte ajustee (30 x 34) ; livraison dossier versionne `docs/v48/`,
   `v45/`/`v46/`/`v47/` redirigent vers `v48/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v64/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v65/index.html
 
 ## v47 : redirection avant-seulement (correctif « ca saute »)
 
@@ -510,7 +527,7 @@ page) et une garde anti-boucle (2 redirections max / 30 s, sessionStorage)
 coupe toute suite anormale. Livre dans le dossier neuf `docs/v47/` ; les
 dossiers `v45/` et `v46/` redirigent desormais vers `v47/`.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v64/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v65/index.html
 
 ## v46 : maison raffinee + mises a jour automatiques renforcees
 
@@ -535,7 +552,7 @@ Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v64/ind
   puis `/docs/v55/`...). L'ancien dossier `v45/` redirige aussi vers la
   derniere version.
 
-Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v64/index.html
+Lien direct : https://raw.githack.com/econbarthelemy/Game-test/main/docs/v65/index.html
 
 ## v45 : dossier versionne — sortie de secours anti-cache
 

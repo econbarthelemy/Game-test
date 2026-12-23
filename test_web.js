@@ -132,7 +132,9 @@ assert(G.game.state === "title", "écran-titre au démarrage (bouton Jouer)");
 G.handleKey("Space");
 assert(G.game.state === "intro", "Jouer -> introduction BD");
 G.handleKey("Space");
-assert(G.game.state === "play", "intro passée -> enquête");
+assert(G.game.state === "arrival", "intro passée -> l'enquêteur arrive à pied");
+G.handleKey("Space");
+assert(G.game.state === "play", "arrivée passée -> enquête");
 assert(G.game.floor === 0, "départ au rez-de-chaussée");
 
 // porte d'entrée franchissable : depuis la cour (13,3) on atteint le hall via (13,5)
@@ -526,7 +528,7 @@ assert(G.PAC_CELL > 18 && G.PAC_X0 >= 0 && G.PAC_Y0 >= 96,
 assert(G.PAC_Y0 + G.PACM.length * G.PAC_CELL <= G.HEIGHT,
        "v53 : le plateau tient dans l'écran");
 
-assert(G.VERSION === "v64", "version canonical v64");
+assert(G.VERSION === "v65", "version canonical v65");
 for (const state of ["memintro", "snowintro", "cuisineintro"]) {
   G.reset();
   G.game.state = state;

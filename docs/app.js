@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v64";
+const VERSION = "v65";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -1770,9 +1770,8 @@ function buildBackground(f) {
     drawSapin(g, 9.6 * TILE, 9.9 * TILE, 88);
     drawGift(g, 11.2 * TILE, 10.5 * TILE, 14, 10, "#be78e6", "#fad250");
     drawFireplace(g);
-    drawChess(g, 10.4 * TILE, 15.7 * TILE);   // Jean joue aux échecs seul (près du feu)
-    // piano de Pauline contre le mur qui separe salle a manger et cuisine
-    drawPiano(g, 14.3 * TILE, 10.6 * TILE);
+    // (piano de Pauline et échiquier de Jean sont dessines avec les personnages,
+    //  dans drawSuspectExtra — pas de doublon dans le decor)
     drawPainting(gf, 11, 5, 43);
     // cuisine : cuisinière + marmite, plan de travail, table
     drawStove(g, 16.3 * TILE, 10.4 * TILE);
@@ -2705,10 +2704,38 @@ function endIntro() {
   if (bp) bp.style.display = "none";
   const touch = document.getElementById("touch");
   if (touch) touch.style.display = "block";
-  game.state = "play";
+  // Cutscene : l'enqueteur arrive de lui-meme depuis l'exterieur (rue au nord)
+  // et marche jusqu'a la cour, devant la porte d'entree.
+  game.state = "arrival";
   game.introT = 0;
-  setMusicFloor(game.floor);
+  game.floor = 0;
+  game.player.x = START[0] * TILE + 6;
+  game.player.y = -5 * TILE;
+  game.cam = null;
+  game.banner = "";
+  game.stepT = 0;
+  setMusicFloor(0);
+}
+
+function skipArrival() {
+  if (game.state !== "arrival") return;
+  game.player.x = START[0] * TILE + 6;
+  game.player.y = START[1] * TILE + 6;
+  game.state = "play";
   game.banner = "Retrouvez les six petits poissons disparus ! Fouillez (E), interrogez, puis suivez les indices.";
+  setMusicFloor(game.floor);
+}
+
+function updateArrival() {
+  const targetY = START[1] * TILE + 6;
+  game.player.x = START[0] * TILE + 6;
+  game.player.y += 2.4;
+  game.facing = 1;
+  game.stepT -= 1 / 60;
+  if (game.stepT <= 0) { stepFx(); game.stepT = 0.27; }
+  updateRoom();
+  updateFx(1 / 60);
+  if (game.player.y >= targetY) skipArrival();
 }
 
 // sprites de flocons a 6 branches pre-rendus (canvas 128 px, dessin x2 pour
@@ -2794,8 +2821,11 @@ function titleSky(g, t) {
   g.lineWidth = 1;
 }
 
+let titleT0 = 0;
 function drawTitle(t) {
   const g = ctx;
+  if (!titleT0) titleT0 = t;
+  const ft = (t - titleT0) / 1000;
   titleSky(g, t);
   g.textAlign = "center";
   // Version bien visible en haut de l'ecran-titre (verification des mises a jour)
@@ -2806,23 +2836,78 @@ function drawTitle(t) {
   g.fillStyle = "#fad250";
   g.fillText(VERSION, WIDTH / 2, 84);
   g.restore();
-  // titre sur deux lignes pour ne jamais depasser l'ecran
+  // Titre qui tombe du ciel, mot par mot, avec gravite, rebond et impact
   g.save();
-  g.shadowColor = "rgba(250,210,80,0.65)";
-  g.shadowBlur = 24;
   g.font = "bold 80px Georgia, 'Times New Roman', serif";
-  g.fillStyle = "#fad250";
-  g.fillText("Le Mystère", WIDTH / 2, HEIGHT / 2 - 176);
-  g.fillText("de la Nuit de Noël", WIDTH / 2, HEIGHT / 2 - 88);
+  g.textAlign = "center";
+  const titleLines = [["Le", "Mystère"], ["de", "la", "Nuit", "de", "Noël"]];
+  const titleY = [HEIGHT / 2 - 176, HEIGHT / 2 - 88];
+  let wordIdx = 0;
+  for (let li = 0; li < titleLines.length; li++) {
+    const words = titleLines[li];
+    const spaceW = g.measureText(" ").width;
+    const widths = words.map((w) => g.measureText(w).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + spaceW * (words.length - 1);
+    let wx = WIDTH / 2 - totalW / 2;
+    for (let wi = 0; wi < words.length; wi++) {
+      const cx = wx + widths[wi] / 2;
+      const delay = 0.15 + wordIdx * 0.16;
+      const dur = 0.5;
+      const p = Math.min(1, Math.max(0, (ft - delay) / dur));
+      if (p > 0) {
+        const finalY = titleY[li];
+        const sinceLand = ft - delay - dur;
+        let y;
+        if (sinceLand < 0) {
+          y = finalY - (1 - p * p) * 640;
+        } else {
+          y = finalY - Math.abs(Math.sin(sinceLand * 15)) * 20 * Math.exp(-sinceLand * 7);
+        }
+        g.save();
+        g.shadowColor = "rgba(250,210,80,0.65)";
+        g.shadowBlur = 24;
+        g.fillStyle = "#fad250";
+        g.fillText(words[wi], cx, y);
+        g.restore();
+        // Fracas a l'impact : onde de choc + poussiere
+        if (sinceLand >= 0 && sinceLand < 0.4) {
+          const ip = sinceLand / 0.4;
+          g.save();
+          g.strokeStyle = "rgba(250,210,80," + ((1 - ip) * 0.85).toFixed(2) + ")";
+          g.lineWidth = 5 * (1 - ip) + 1;
+          g.beginPath();
+          g.ellipse(cx, finalY + 10, 24 + ip * widths[wi] * 0.75, 7 + ip * 16, 0, 0, Math.PI * 2);
+          g.stroke();
+          g.fillStyle = "rgba(240,232,216," + ((1 - ip) * 0.7).toFixed(2) + ")";
+          for (let d = 0; d < 6; d++) {
+            const a = (d / 6) * Math.PI * 2;
+            const dx = cx + Math.cos(a) * (20 + ip * 60);
+            const dy = finalY + 6 + Math.sin(a) * (6 + ip * 20) - ip * 14;
+            g.beginPath(); g.arc(dx, dy, 3 * (1 - ip) + 0.5, 0, Math.PI * 2); g.fill();
+          }
+          g.restore();
+        }
+      }
+      wx += widths[wi] + spaceW;
+      wordIdx++;
+    }
+  }
   g.restore();
-  g.font = "bold 40px Georgia, serif";
-  g.fillStyle = "#f0e8d8";
-  g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 30);
-  // (le bouton JOUER est un vrai bouton HTML en bas de l'écran, voir index.html)
-  g.font = "italic 32px Georgia, serif";
-  g.fillStyle = "#7ac8f0";
-  g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 40);
-  g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 90);
+  // Sous-titre et accroche apparaissent en fondu apres la chute du titre
+  const subA = Math.min(1, Math.max(0, (ft - 1.9) / 0.6));
+  if (subA > 0) {
+    g.save();
+    g.globalAlpha = subA;
+    g.font = "bold 40px Georgia, serif";
+    g.fillStyle = "#f0e8d8";
+    g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 30);
+    // (le bouton JOUER est un vrai bouton HTML en bas de l'ecran, voir index.html)
+    g.font = "italic 32px Georgia, serif";
+    g.fillStyle = "#7ac8f0";
+    g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 40);
+    g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 90);
+    g.restore();
+  }
   titleCritters(g, t);
   g.font = "bold 22px ui-monospace, Menlo, monospace";
   g.fillStyle = "#8a84a0";
@@ -2903,12 +2988,37 @@ function titleCritters(g, t) {
 }
 
 function introPanel(g, page, t) {
-  const k = Math.min(1, (game.introT - page * 2.4) / 0.35);
-  const pop = 0.75 + 0.25 * (1 - Math.pow(1 - k, 3));
+  const pt = game.introT - page * 2.4;
+  const k = Math.min(1, Math.max(0, pt / 0.45));
+  const ease = 1 - Math.pow(1 - k, 4);
+  const dir = page % 2 === 0 ? -1 : 1;
+  // Panneau qui arrive en trombe, alternativement de gauche et de droite
+  const offX = (1 - ease) * dir * WIDTH * 1.25;
+  const rot = (1 - ease) * dir * 0.4 + [-0.03, 0.025, -0.02][page];
+  const scale = 0.55 + 0.45 * ease + Math.sin(k * Math.PI) * 0.07;
+  // Lignes de vitesse BD derriere le panneau pendant son arrivee
+  if (k > 0 && k < 1) {
+    g.save();
+    g.strokeStyle = "rgba(245,241,230," + (0.5 * (1 - k)).toFixed(2) + ")";
+    g.lineWidth = 3;
+    for (let i = 0; i < 14; i++) {
+      const ly = HEIGHT / 2 - 220 + i * 34;
+      const len = 120 + ((i * 97) % 160);
+      const lx = dir < 0 ? WIDTH - (1 - k) * WIDTH * 0.4 - (i % 3) * 60 : (1 - k) * WIDTH * 0.4 + (i % 3) * 60;
+      g.beginPath();
+      g.moveTo(dir < 0 ? lx : lx - len, ly);
+      g.lineTo(dir < 0 ? lx + len : lx, ly);
+      g.stroke();
+    }
+    g.restore();
+  }
+  // Tremblement d'impact a l'arrivee du panneau
+  const sinceLand = pt - 0.45;
+  const shake = sinceLand > 0 && sinceLand < 0.35 ? Math.sin(sinceLand * 90) * 10 * Math.exp(-sinceLand * 9) : 0;
   g.save();
-  g.translate(WIDTH / 2, HEIGHT / 2 - 10);
-  g.rotate([-0.03, 0.025, -0.02][page]);
-  g.scale(pop, pop);
+  g.translate(WIDTH / 2 + offX + shake, HEIGHT / 2 - 10 + shake * 0.6);
+  g.rotate(rot);
+  g.scale(scale, scale);
   g.fillStyle = "#0a0a0a";
   g.fillRect(-326, -216, 652, 432);
   g.fillStyle = "#f5f1e6";
@@ -2928,12 +3038,12 @@ function introPanel(g, page, t) {
   g.textAlign = "center";
   const cx = 0;
   if (page === 0) {
-    g.font = "bold 26px Georgia, serif";
+    g.font = "bold 34px Georgia, serif";
     g.fillStyle = "#444";
     g.fillText("Nuit de Noël…", cx, -150);
-    g.font = "bold 58px Georgia, serif";
+    g.font = "bold 74px Georgia, serif";
     g.fillStyle = "#151515";
-    g.fillText("3, rue Coli", cx, -78);
+    g.fillText("3, rue Coli", cx, -70);
     // maison + fenetre lumineuse
     g.fillStyle = "#2c2c34";
     g.fillRect(cx - 110, 10, 220, 110);
@@ -2943,9 +3053,9 @@ function introPanel(g, page, t) {
     g.strokeStyle = "#151515"; g.lineWidth = 4;
     g.strokeRect(cx - 34, 40, 68, 52);
     g.beginPath(); g.moveTo(cx, 40); g.lineTo(cx, 92); g.moveTo(cx - 34, 66); g.lineTo(cx + 34, 66); g.stroke();
-    g.font = "bold 22px Georgia, serif";
+    g.font = "bold 28px Georgia, serif";
     g.fillStyle = "#444";
-    g.fillText("Une veille de Noël bien tranquille…", cx, 168);
+    g.fillText("Une veille de Noël bien tranquille…", cx, 172);
   } else if (page === 1) {
     // burst BD "!!!"
     g.save();
@@ -2957,37 +3067,38 @@ function introPanel(g, page, t) {
       g[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
     }
     g.closePath(); g.fill();
-    g.font = "bold 54px Georgia, serif";
+    g.font = "bold 66px Georgia, serif";
     g.fillStyle = "#ffffff";
-    g.fillText("!!!", 0, 18);
+    g.fillText("!!!", 0, 20);
     g.restore();
-    g.font = "bold 44px Georgia, serif";
+    g.font = "bold 56px Georgia, serif";
     g.fillStyle = "#151515";
     g.fillText("Terrible nouvelle !", cx, 16);
-    g.font = "bold 30px Georgia, serif";
+    g.font = "bold 38px Georgia, serif";
     g.fillStyle = "#b3372f";
-    g.fillText("Les six petits poissons ont disparu !", cx, 66);
+    g.fillText("Les six petits poissons", cx, 62);
+    g.fillText("ont disparu !", cx, 104);
     // aquarium vide + "?"
     g.strokeStyle = "#5a86b8";
     g.lineWidth = 5;
-    g.strokeRect(cx - 90, 100, 180, 80);
+    g.strokeRect(cx - 80, 130, 160, 62);
     g.fillStyle = "rgba(140,190,240,0.25)";
-    g.fillRect(cx - 87, 103, 174, 74);
-    g.font = "bold 34px Georgia, serif";
+    g.fillRect(cx - 77, 133, 154, 56);
+    g.font = "bold 30px Georgia, serif";
     g.fillStyle = "#151515";
-    g.fillText("?", cx, 152);
+    g.fillText("?", cx, 172);
     g.lineWidth = 1;
   } else {
-    g.font = "bold 44px Georgia, serif";
+    g.font = "bold 56px Georgia, serif";
     g.fillStyle = "#151515";
     g.fillText("Menez l'enquête !", cx, -128);
-    g.font = "bold 24px Georgia, serif";
+    g.font = "bold 29px Georgia, serif";
     g.fillStyle = "#333";
-    g.fillText("Fouillez (E), interrogez les 6 habitants,", cx, -66);
-    g.fillText("recoupez les indices… et découvrez", cx, -30);
-    g.fillText("où les six petits poissons se cachent !", cx, 6);
+    g.fillText("Fouillez (E), interrogez les habitants,", cx, -62);
+    g.fillText("recoupez les indices… et découvrez", cx, -24);
+    g.fillText("où les six poissons se cachent !", cx, 14);
     g.fillStyle = "#b3372f";
-    g.fillText("Et méfiez-vous des animaux farceurs !", cx, 56);
+    g.fillText("Et méfiez-vous des animaux farceurs !", cx, 62);
     // loupe
     g.strokeStyle = "#151515";
     g.lineWidth = 8;
@@ -3362,6 +3473,10 @@ function handleKey(code) {
     if (["Space", "Enter", "KeyE"].includes(code)) endIntro();
     return;
   }
+  if (game.state === "arrival") {
+    if (["Space", "Enter", "KeyE", "Escape"].includes(code)) skipArrival();
+    return;
+  }
   if (code === "KeyM") {
     game.showMap = !game.showMap;
     game.banner = game.showMap ? "Mini-carte affich\u00e9e (M pour la masquer)"
@@ -3535,8 +3650,8 @@ if (typeof canvas.addEventListener === "function") {
     const mx = (cx - r.left) * kx, my = (cy - r.top) * ky;
     // bouton Exit dans n'importe quel mini-jeu
     if (exitButtonHit(mx, my) && game.state !== "play" && game.state !== "title" &&
-        game.state !== "intro" && game.state !== "dialog" && game.state !== "journal" &&
-        game.state !== "win") {
+        game.state !== "intro" && game.state !== "arrival" && game.state !== "dialog" &&
+        game.state !== "journal" && game.state !== "win") {
       game.state = "play"; setMusicFloor(game.floor); game.banner = "Mini-jeu quitté.";
       return;
     }
@@ -3544,6 +3659,7 @@ if (typeof canvas.addEventListener === "function") {
       if (game.state === "title") startIntro(); else endIntro();
       return;
     }
+    if (game.state === "arrival") { skipArrival(); return; }
     if (game.state === "platwin") { finishPlat(); return; }
     if (game.state === "arkwin") { finishArk(); return; }
     if (game.state === "invwin") { finishInv(); return; }
@@ -3571,6 +3687,7 @@ if (typeof canvas.addEventListener === "function") {
     initAudio();
     if (game.state === "title") startIntro();
     else if (game.state === "intro") endIntro();
+    else if (game.state === "arrival") skipArrival();
   };
   canvas.addEventListener("click", fallbackTap);
   canvas.addEventListener("touchend", fallbackTap, { passive: false });
@@ -4157,7 +4274,7 @@ function drawPlat(t) {
 // les briques \u00e9toil\u00e9es explosent en multiballes ; toutes les briques
 // cass\u00e9es -> l'indice bonus pour l'enqu\u00eate.
 
-const ARK = { COLS: 10, ROWS: 6, BW: 88, BH: 34, GAP: 3, TOP: 96, LEFT: 20 };
+const ARK = { COLS: 10, ROWS: 6, BW: 92, BH: 42, GAP: 2, TOP: 96, LEFT: 14 };
 const ARK_GIFTS = { "0,6": "pad2", "2,2": "canon", "2,9": "canon2", "4,1": "canon", "4,5": "pad2" };
 const ARK_EXPLO = new Set(["0,2", "1,4", "1,7", "3,3", "3,8", "5,0", "5,6", "5,9"]);
 const ARK_ROWS = ["#dfe9f2", "#c0392b", "#2e6e3c", "#c9a227", "#c0392b", "#2e6e3c"];
@@ -4199,7 +4316,7 @@ function stickArkBall() {
 function shootArk() {
   const st = ark.balls.find(b => b.stuck > 0);
   if (st) {
-    st.stuck = 0; st.vx = 2.4; st.vy = -5.0;
+    st.stuck = 0; st.vx = 2.9; st.vy = -5.7;
     sfxLaser();
     return;
   }
@@ -4255,7 +4372,7 @@ function explode(cx, cy, multiball) {
 }
 function updateArk() {
   if (game.state !== "ark") return;
-  const pad = ark.pad, R = 13;
+  const pad = ark.pad, R = 16;
   // raquette-tra\u00eeneau (double si bonus actif)
   if (ark.pad2T > 0) { ark.pad2T--; pad.w = 200; } else pad.w = 120;
   if (pad.cool > 0) pad.cool--;
@@ -4266,7 +4383,7 @@ function updateArk() {
     if (b.stuck > 0) {
       b.x = pad.x; b.y = MG_BOTTOM - 165 - 10;
       b.stuck--;
-      if (b.stuck === 0) { b.vx = 3.2; b.vy = -7.2; }
+      if (b.stuck === 0) { b.vx = 3.7; b.vy = -7.9; }
       continue;
     }
     b.x += b.vx; b.y += b.vy;
@@ -4277,7 +4394,7 @@ function updateArk() {
     if (b.vy > 0 && b.y + R >= MG_BOTTOM - 165 && b.y + R <= MG_BOTTOM - 165 + 16 &&
         Math.abs(b.x - pad.x) <= pad.w / 2 + R) {
       const a = Math.max(-1, Math.min(1, (b.x - pad.x) / (pad.w / 2))) * Math.PI / 3;
-      b.vx = 7.5 * Math.sin(a); b.vy = -7.5 * Math.cos(a);
+      b.vx = 8.4 * Math.sin(a); b.vy = -8.4 * Math.cos(a);
       b.y = MG_BOTTOM - 165 - R;
     }
     // briques : penetration minimale (AABB)
@@ -4529,12 +4646,12 @@ function drawArk(t) {
   }
   // boules de No\u00ebl (la bille)
   for (const b of ark.balls) {
-    const gr = g.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, 13);
+    const gr = g.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, 16);
     gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#b9c4d6");
     g.fillStyle = gr;
-    g.beginPath(); g.arc(b.x, b.y, 13, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "#c0392b"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(b.x - 8, b.y + 1); g.lineTo(b.x + 8, b.y + 1); g.stroke();
+    g.beginPath(); g.arc(b.x, b.y, 16, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#c0392b"; g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(b.x - 10, b.y + 1); g.lineTo(b.x + 10, b.y + 1); g.stroke();
     g.lineWidth = 1;
   }
   // tirs + cadeaux qui tombent
@@ -4979,91 +5096,49 @@ function drawInv(t) {
 function drawSuspectExtra(data, cx, cy) {
   {
     if (data.floor !== game.floor) return;
-    // Pauline : assise au piano avec notes qui volent
+    // Pauline : UN SEUL piano a DROITE d'elle, elle joue (bras anime), notes qui sortent
     if (data === SUSPECTS.pauline) {
       const t = Date.now() / 1000;
-      // ===== PAULINE CLAIREMENT DEVANT SON PIANO (côté clavier, bien visible) =====
-      // Piano à queue à gauche, Pauline à droite face au clavier
-      const pianoX = cx - 70, pianoY = cy - 10;
-      // corps du piano (noir brillant)
+      const pianoX = cx + 34, pianoY = cy - 6;
+      // corps du piano droit (noir brillant)
       ctx.fillStyle = "#0d0805";
-      ctx.beginPath();
-      ctx.moveTo(pianoX - 55, pianoY - 15);
-      ctx.lineTo(pianoX + 45, pianoY - 15);
-      ctx.quadraticCurveTo(pianoX + 65, pianoY - 10, pianoX + 60, pianoY + 20);
-      ctx.lineTo(pianoX - 55, pianoY + 25);
-      ctx.closePath(); ctx.fill();
-      // reflet brillant sur le piano
-      ctx.fillStyle = "rgba(255,255,255,0.12)";
-      ctx.beginPath();
-      ctx.moveTo(pianoX - 50, pianoY - 12); ctx.lineTo(pianoX + 40, pianoY - 12);
-      ctx.lineTo(pianoX + 30, pianoY - 2); ctx.lineTo(pianoX - 45, pianoY - 2);
-      ctx.closePath(); ctx.fill();
-      // couvercle ouvert
-      ctx.fillStyle = "#1a0f08";
-      ctx.beginPath();
-      ctx.moveTo(pianoX - 55, pianoY - 15);
-      ctx.lineTo(pianoX - 40, pianoY - 38);
-      ctx.lineTo(pianoX + 45, pianoY - 38);
-      ctx.lineTo(pianoX + 45, pianoY - 15);
-      ctx.closePath(); ctx.fill();
-      // 3 pieds + roulettes
+      rr(ctx, pianoX, pianoY - 26, 46, 52, 4); ctx.fill();
+      // reflet brillant
+      ctx.fillStyle = "rgba(255,255,255,0.10)";
+      ctx.fillRect(pianoX + 4, pianoY - 22, 38, 8);
+      // liseré dore
+      ctx.strokeStyle = "#caa04a"; ctx.lineWidth = 1.5;
+      ctx.strokeRect(pianoX + 1.5, pianoY - 24.5, 43, 49); ctx.lineWidth = 1;
+      // pieds
       ctx.fillStyle = "#0a0503";
-      ctx.fillRect(pianoX - 50, pianoY + 25, 7, 20);
-      ctx.fillRect(pianoX + 50, pianoY + 20, 7, 25);
-      ctx.fillRect(pianoX + 5, pianoY + 25, 7, 20);
-      ctx.fillStyle = "#888";
-      ctx.beginPath(); ctx.arc(pianoX - 46, pianoY + 46, 4, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(pianoX + 54, pianoY + 46, 4, 0, Math.PI*2); ctx.fill();
-      // CLAVIER bien visible face à Pauline (à droite du piano)
-      const kbX = pianoX + 45, kbY = pianoY + 2, kbW = 55, kbH = 18;
+      ctx.fillRect(pianoX + 3, pianoY + 26, 6, 12);
+      ctx.fillRect(pianoX + 37, pianoY + 26, 6, 12);
+      // CLAVIER a gauche du piano, face a Pauline (qui est a gauche)
+      const kbX = pianoX - 20, kbY = pianoY - 6, kbW = 22, kbH = 30;
       ctx.fillStyle = "#fafaf2"; ctx.fillRect(kbX, kbY, kbW, kbH);
       ctx.fillStyle = "#111";
-      for (let i = 0; i < 8; i++) ctx.fillRect(kbX + 3 + i * 6.5, kbY, 3.5, 10);
-      ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 2; ctx.strokeRect(kbX, kbY, kbW, kbH); ctx.lineWidth = 1;
-      // --- Pauline à DROITE du clavier, bien visible, en train de jouer ---
-      const px2 = cx + 25, py2 = cy;
-      // chaise/banc
-      ctx.fillStyle = "#5a3a1e";
-      ctx.fillRect(px2 - 16, py2 + 18, 34, 7);
-      ctx.fillRect(px2 - 14, py2 + 25, 5, 14); ctx.fillRect(px2 + 10, py2 + 25, 5, 14);
-      // jambes
-      ctx.fillStyle = "#4a2a4a";
-      ctx.fillRect(px2 - 10, py2 + 8, 8, 18); ctx.fillRect(px2 + 4, py2 + 8, 8, 18);
-      // robe
-      ctx.fillStyle = "#8a3a5a";
-      rr(ctx, px2 - 16, py2 - 18, 32, 30, 9); ctx.fill();
-      // bras tendus vers le clavier (qui bouge = elle joue)
-      const handY = kbY + 6 + Math.sin(t * 10) * 2;
-      ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(px2 - 8, py2 - 10); ctx.lineTo(kbX + 12, handY); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(px2 - 4, py2 - 8); ctx.lineTo(kbX + 35, handY + Math.sin(t * 10 + 0.8) * 2); ctx.stroke();
+      for (let i = 0; i < 6; i++) ctx.fillRect(kbX + 2 + i * 3.4, kbY, 2, 16);
+      ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 1.5; ctx.strokeRect(kbX, kbY, kbW, kbH); ctx.lineWidth = 1;
+      // bras de Pauline (sprite standard a gauche) qui joue : main animee sur le clavier
+      const handY = kbY + 8 + Math.sin(t * 10) * 3;
+      ctx.strokeStyle = "#8a3a5a"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(cx + 6, cy - 4); ctx.lineTo(kbX + 8, handY); ctx.stroke();
       ctx.lineWidth = 1;
-      // mains sur les touches
       ctx.fillStyle = "#e8b98a";
-      ctx.beginPath(); ctx.arc(kbX + 12, handY, 4, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(kbX + 35, handY, 4, 0, Math.PI*2); ctx.fill();
-      // tête de PROFIL (elle regarde le clavier à sa gauche)
-      ctx.fillStyle = "#e8b98a";
-      ctx.beginPath(); ctx.arc(px2, py2 - 26, 13, 0, Math.PI*2); ctx.fill();
-      // cheveux (châtain) + chignon
-      ctx.fillStyle = "#5a3a1e";
-      ctx.beginPath(); ctx.arc(px2 + 4, py2 - 30, 12, Math.PI * 0.7, Math.PI * 1.9); ctx.fill();
-      ctx.beginPath(); ctx.arc(px2 + 10, py2 - 36, 6, 0, Math.PI*2); ctx.fill();
-      // œil (profil gauche)
-      ctx.fillStyle = "#222";
-      ctx.beginPath(); ctx.arc(px2 - 5, py2 - 27, 2.5, 0, Math.PI*2); ctx.fill();
-      // --- NOTES qui sortent du piano vers le haut-droite ---
-      for (let n = 0; n < 14; n++) {
-        const ph = (t * 0.4 + n * 0.23) % 1;
-        const nx = pianoX + 20 + ph * 120 + Math.sin(n * 2 + t * 2.5) * 12;
-        const ny = pianoY - 30 - ph * 100;
+      ctx.beginPath(); ctx.arc(kbX + 8, handY, 3.5, 0, Math.PI * 2); ctx.fill();
+      // NOTES qui sortent du piano vers le haut
+      ctx.textAlign = "center";
+      for (let n = 0; n < 10; n++) {
+        const ph = (t * 0.4 + n * 0.27) % 1;
+        const nx = pianoX + 20 + Math.sin(n * 2 + t * 2.5) * 14 + ph * 30;
+        const ny = pianoY - 30 - ph * 90;
         ctx.globalAlpha = Math.max(0, 1 - ph);
         ctx.fillStyle = ["#ff5050","#ffd700","#5090ff","#50d050","#ff70ff","#50e0e0"][n % 6];
-        ctx.font = "bold " + Math.round(22 + (1-ph) * 14) + "px serif";
+        ctx.font = "bold " + Math.round(20 + (1 - ph) * 12) + "px serif";
         ctx.fillText(["♪","♫","♩","♬"][n % 4], nx, ny);
         ctx.globalAlpha = 1;
       }
+      ctx.textAlign = "left";
     }
     // ===== JEAN ASSIS SUR CHAISE, VRAI ÉCHIQUIER 8x8 RECONNAISSABLE =====
     if (data === SUSPECTS.jean) {
@@ -5077,7 +5152,7 @@ function drawSuspectExtra(data, cx, cy) {
       rr(ctx, chX - 4, cy + 10, 46, 10, 3); ctx.fill(); // assise
       ctx.fillRect(chX + 2, cy + 20, 6, 16); ctx.fillRect(chX + 30, cy + 20, 6, 16); // pieds
       // table devant
-      const ts = 13, tx0 = cx + 5, ty0 = cy - 35;
+      const ts = 7, tx0 = cx + 2, ty0 = cy - 22;
       ctx.fillStyle = "#5a3a1e";
       ctx.fillRect(tx0 - 5, ty0 + ts*8 + 3, 6, 24); ctx.fillRect(tx0 + ts*8 - 1, ty0 + ts*8 + 3, 6, 24);
       ctx.fillRect(tx0 - 8, ty0 + ts*8, ts*8 + 16, 8);
@@ -5091,14 +5166,14 @@ function drawSuspectExtra(data, cx, cy) {
         }
       }
       // coordonnées lisibles
-      ctx.fillStyle = "#2a1808"; ctx.font = "7px monospace"; ctx.textAlign = "center";
+      ctx.fillStyle = "#2a1808"; ctx.font = "5px monospace"; ctx.textAlign = "center";
       const files = "abcdefgh";
       for (let c = 0; c < 8; c++) {
-        ctx.fillText(files[c], tx0 + c*ts + ts/2, ty0 - 7);
-        ctx.fillText(String(8-c), tx0 - 9, ty0 + c*ts + ts - 3);
+        ctx.fillText(files[c], tx0 + c*ts + ts/2, ty0 - 4);
+        ctx.fillText(String(8-c), tx0 - 5, ty0 + c*ts + ts - 2);
       }
       // pièces en position initiale (reconnaissable)
-      ctx.font = "bold 12px serif";
+      ctx.font = "bold 8px serif";
       const back = ["♜","♞","♝","♛","♚","♝","♞","♜"];
       const wBack = ["♖","♘","♗","♕","♔","♗","♘","♖"];
       const bp = ["♟","♟","♟","♟","♟","♟","♟","♟"];
@@ -5119,11 +5194,11 @@ function drawSuspectExtra(data, cx, cy) {
       ctx.fillText("♙", tx0 + 3*ts + ts/2, ty0 + 4*ts + ts - 2);
       ctx.textAlign = "left"; ctx.lineWidth = 1;
       // bras de Jean vers l'échiquier
-      ctx.strokeStyle = "#2e4a72"; ctx.lineWidth = 6;
+      ctx.strokeStyle = "#2e4a72"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(cx + 6, cy - 8); ctx.lineTo(tx0 + 3*ts, ty0 + 4*ts); ctx.stroke();
       ctx.lineWidth = 1;
       ctx.fillStyle = "#d8a878";
-      ctx.beginPath(); ctx.arc(tx0 + 3*ts, ty0 + 4*ts, 4.5, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(tx0 + 3*ts, ty0 + 4*ts, 3, 0, Math.PI*2); ctx.fill();
     }
   }
 }
@@ -5678,19 +5753,17 @@ function draw() {
   ctx.globalAlpha = 1;
 
   drawLighting(game.floor, t, game.player.x + 10, game.player.y + 10);
-  // brouillard de guerre : les zones jamais visitees restent obscures
-  const exF = game.explored[game.floor];
-  for (let ty = 0; ty < MAP_H; ty++) {
-    for (let tx = 0; tx < MAP_W; tx++) {
-      if (exF.has(tx + "," + ty)) continue;
-      let edge = false;
-      for (let dx = -1; dx <= 1 && !edge; dx++)
-        for (let dy = -1; dy <= 1 && !edge; dy++)
-          if (exF.has((tx + dx) + "," + (ty + dy))) edge = true;
-      ctx.fillStyle = edge ? "rgba(5,6,14,0.5)" : "rgba(5,6,14,0.93)";
-      ctx.fillRect(tx * TILE, ty * TILE, TILE, TILE);
-    }
-  }
+  // Brouillard de guerre : rond fondu centre sur l'enqueteur (plus de tuiles).
+  // Un degradé radial doux dessine un halo de lanterne autour du perso.
+  const fpx = game.player.x + 10, fpy = game.player.y + 10;
+  const fogR = 380;
+  const fog = ctx.createRadialGradient(fpx, fpy, fogR * 0.2, fpx, fpy, fogR);
+  fog.addColorStop(0, "rgba(5,6,14,0)");
+  fog.addColorStop(0.45, "rgba(5,6,14,0.12)");
+  fog.addColorStop(0.75, "rgba(5,6,14,0.5)");
+  fog.addColorStop(1, "rgba(5,6,14,0.94)");
+  ctx.fillStyle = fog;
+  ctx.fillRect(0, 0, MAP_W * TILE, MAP_H * TILE);
   ctx.restore();
 
   // ---- interface (espace écran)
@@ -5711,6 +5784,17 @@ function draw() {
     ctx.arc(joy.ox + Math.cos(a) * d, joy.oy + Math.sin(a) * d, 14, 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = 1;
+  }
+
+  if (game.state === "arrival") {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "bold 30px Georgia, serif";
+    ctx.fillStyle = "rgba(240,232,216,0.95)";
+    ctx.shadowColor = "rgba(0,0,0,0.8)";
+    ctx.shadowBlur = 8;
+    ctx.fillText("L'enquêteur arrive… (touchez pour passer)", WIDTH / 2, HEIGHT - 120);
+    ctx.restore();
   }
 
   if (game.state === "dialog") {
@@ -5738,6 +5822,8 @@ function loop() {
   if (game.state === "intro") {
     game.introT += 1 / 60;
     if (game.introT > 7.2) endIntro();
+  } else if (game.state === "arrival") {
+    updateArrival();
   } else if (game.state === "platintro") {
     plat.introT += 1 / 60;
     if (plat.introT > 3.2) { initPlat(); game.state = "plat"; }
@@ -6005,7 +6091,7 @@ function initSnow() {
     hm,
     me:  { x: 140, y: 0, hp: SNOW_HP, face: 1,  dir: 0 },
     foe: { x: 820, y: 0, hp: SNOW_HP, face: -1, dir: 0 },
-    balls: [], particles: [],
+    balls: [], particles: [], craters: [], foeShots: 0,
     aim: -Math.PI / 3, power: 0.3, charging: false, chargeStart: 0,
     turn: "me", t: 0, shotActive: false, wind: 0, shake: 0, hitFlash: 0, over: false, winner: "",
     introT: 0, winT: 0,
@@ -6031,8 +6117,12 @@ function updateSnow(dt, keys) {
   if (snow.charging) snow.power = Math.min(1, 0.15 + (snow.t - snow.chargeStart) * 1.25);
   for (const pp of [snow.me, snow.foe]) {
     const gy = terrainYAt(snow.hm, pp.x);
-    if (pp.y < gy - 1) pp.y = Math.min(pp.y + 500 * dt, gy);
-    else pp.y = gy;
+    if (pp.y < gy - 1) {
+      // chute dans un trou : gravité + poussière à l'atterrissage
+      pp.vy = (pp.vy || 0) + 1100 * dt;
+      pp.y = Math.min(pp.y + pp.vy * dt, gy);
+      if (pp.y >= gy) { pp.vy = 0; burst(pp.x, gy, "#ffffff"); burst(pp.x, gy, "#c8d8e8"); snow.shake = Math.max(snow.shake, 0.4); }
+    } else { pp.y = gy; pp.vy = 0; }
   }
   if (snow.turn === "foe" && !snow.shotActive) {
     if (!snow._foeThinking) { snow._foeThinking = true; snow._foeAt = snow.t; }
@@ -6059,9 +6149,10 @@ function updateSnow(dt, keys) {
     }
     const gy = terrainYAt(snow.hm, b.x);
     if (b.y >= gy) {
-      digCrater(snow.hm, b.x, b.y, 50);
+      digCrater(snow.hm, b.x, b.y, 60);
+      snow.craters.push({ x: b.x, r: 60 });
       burst(b.x, b.y, "#ffffff"); burst(b.x, b.y, "#c8d8e8"); burst(b.x, b.y, "#8a6a4a");
-      snow.shake = 0.7; sfxBoom();
+      snow.shake = 0.9; sfxBoom();
       snow.balls.splice(i, 1);
       finishSnowTurn();
       continue;
@@ -6120,10 +6211,17 @@ function snowShoot() {
 function snowFoeShoot() {
   if (!snow || snow.over || snow.turn !== "foe" || snow.shotActive) return;
   const p = snow.foe;
+  snow.foeShots = (snow.foeShots || 0) + 1;
   const dx = Math.abs(snow.me.x - p.x), dy = p.y - snow.me.y;
   p.face = snow.me.x < p.x ? -1 : 1;
-  const aim = -Math.max(0.35, Math.min(1.25, Math.atan2(dy + 120, Math.max(1, dx))));
-  const power = Math.min(1, Math.max(0.35, Math.hypot(dx, dy) / 700));
+  let aim = -Math.max(0.35, Math.min(1.25, Math.atan2(dy + 120, Math.max(1, dx))));
+  let power = Math.min(1, Math.max(0.35, Math.hypot(dx, dy) / 700));
+  // Les 4 premiers tirs sont approximatifs ; ensuite l'adversaire s'améliore.
+  const skill = Math.min(1, Math.max(0, (snow.foeShots - 4) / 4));
+  const errA = 0.5 * (1 - skill);
+  const errP = 0.32 * (1 - skill);
+  aim += (Math.random() - 0.5) * 2 * errA;
+  power = Math.max(0.2, Math.min(1, power + (Math.random() - 0.5) * 2 * errP));
   snowFire(p, aim, power);
 }
 function drawTerrain(g, hm, t) {
@@ -6199,12 +6297,16 @@ function drawFighter(g, p, color, isAiming) {
     g.fillStyle = "#fff";
     g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.fill();
     g.strokeStyle = "#b8c8dc"; g.lineWidth = 2; g.beginPath(); g.arc(hx, hy, 11, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1;
-    // preview trajectoire
+    // preview trajectoire (pointillés bien visibles, avec contour sombre)
     let px = hx, py = hy, pvx = p.face * Math.cos(Math.abs(a)) * sp, pvy = -Math.abs(Math.sin(a)) * sp - 100;
-    g.fillStyle = "rgba(255,255,255,0.5)";
     for (let s2 = 0; s2 < 50; s2++) {
       pvy += 400 * 0.04; pvx += snow.wind * 0.3 * 0.04; px += pvx * 0.04; py += pvy * 0.04;
-      if (s2 % 3 === 0) { g.beginPath(); g.arc(px, py, 2.2, 0, Math.PI * 2); g.fill(); }
+      if (s2 % 3 === 0) {
+        g.fillStyle = "rgba(20,30,60,0.55)";
+        g.beginPath(); g.arc(px, py, 4, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "rgba(255,255,255,0.95)";
+        g.beginPath(); g.arc(px, py, 2.8, 0, Math.PI * 2); g.fill();
+      }
       if (py > terrainYAt(snow.hm, px) || px < 0 || px > WIDTH) break;
     }
     // jauge de puissance
@@ -6247,6 +6349,30 @@ function drawSnowGame(t) {
   }
   // terrain
   drawTerrain(g, snow.hm, t);
+  // TROUS dans le décor : trous sombres bien visibles avec rebord de neige
+  for (const c of snow.craters) {
+    const cy = terrainYAt(snow.hm, c.x);
+    const rw = c.r * 0.85, rh = c.r * 0.5;
+    // intérieur sombre du trou (roche/profondeur)
+    const holeGrad = g.createRadialGradient(c.x, cy + rh * 0.3, 2, c.x, cy + rh * 0.3, rw);
+    holeGrad.addColorStop(0, "rgba(10,6,3,0.95)");
+    holeGrad.addColorStop(0.7, "rgba(40,28,16,0.9)");
+    holeGrad.addColorStop(1, "rgba(90,70,45,0.7)");
+    g.fillStyle = holeGrad;
+    g.beginPath(); g.ellipse(c.x, cy + rh * 0.35, rw, rh, 0, 0, Math.PI * 2); g.fill();
+    // rebord de neige souffle autour du trou
+    g.strokeStyle = "rgba(255,255,255,0.95)"; g.lineWidth = 4;
+    g.beginPath(); g.ellipse(c.x, cy + rh * 0.1, rw * 1.05, rh * 1.05, 0, Math.PI * 1.02, Math.PI * 1.98); g.stroke();
+    g.lineWidth = 1;
+    // petits éclats de neige sur les bords
+    g.fillStyle = "rgba(255,255,255,0.8)";
+    for (let e = 0; e < 5; e++) {
+      const a = Math.PI + (e / 4) * Math.PI;
+      g.beginPath();
+      g.arc(c.x + Math.cos(a) * rw, cy + rh * 0.1 + Math.sin(a) * rh * 0.6, 2.5, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
   // sapins
   for (const tx of [50, 260, 480, 700, 910]) {
     const ty = terrainYAt(snow.hm, tx);
@@ -6300,7 +6426,7 @@ function drawSnowWin(t) {
   ctx.fillText("Touchez l'écran pour continuer", WIDTH / 2, MG_BOTTOM / 2 + 40);
 }
 
-const CUISINE_STEPS = 14;
+const CUISINE_STEPS = 20;
 
 // ---- bouton Exit visuel en haut à droite pour tous les mini-jeux ----
 function drawExitButton() {
@@ -6327,15 +6453,15 @@ function exitButtonHit(mx, my) {
 }
 
 const cuisine = {
-  line1: { pos: 0 },   // étoiles
-  line2: { pos: 0.15 }, // bonshommes (décalé)
-  speed: 0.25, step: 0, score: 0, misses: 0, t: 0,
+  line1: { pos: 0 },   // sablés étoile
+  line2: { pos: 0.15 }, // sablés ronds (décalé)
+  speed: 0.16, step: 0, score: 0, misses: 0, t: 0,
   flash: 0, lastResult: "", resultT: 0, perfectT: 0, introT: 0, winT: 0,
   stars: [], snowmen: [],
 };
 function initCuisine() {
   cuisine.line1.pos = 0; cuisine.line2.pos = 0.15;
-  cuisine.speed = 0.25; cuisine.step = 0; cuisine.score = 0; cuisine.misses = 0;
+  cuisine.speed = 0.16; cuisine.step = 0; cuisine.score = 0; cuisine.misses = 0;
   cuisine.t = 0; cuisine.flash = 0; cuisine.lastResult = ""; cuisine.resultT = 0;
   cuisine.perfectT = 0; cuisine.stars = []; cuisine.snowmen = [];
   setMusic("plat");
@@ -6352,7 +6478,7 @@ function cuisineMiss(line) {
 function updateCuisine(dt) {
   if (game.state !== "cuisine" || cuisine.step >= CUISINE_STEPS) return;
   cuisine.t += dt;
-  cuisine.speed = 0.25 + cuisine.step * 0.04;
+  cuisine.speed = 0.16 + cuisine.step * 0.02;
   cuisine.line1.pos += cuisine.speed * dt;
   cuisine.line2.pos += cuisine.speed * dt * 0.9;
   if (cuisine.flash > 0) cuisine.flash -= dt;
@@ -6406,75 +6532,161 @@ function drawSnowmanShape(g, cx, cy, s, color) {
   g.beginPath(); g.arc(cx + s * 0.15, cy - s * 0.6, s * 0.08, 0, Math.PI * 2); g.fill();
 }
 
+// Un sablé de Noël : doré, avec sucre glace ou pépites selon la forme
+function drawSable(g, cx, cy, r, kind) {
+  if (kind === "star") {
+    // sablé étoile doré
+    drawStar(g, cx, cy, r, "#c98a2e");
+    drawStar(g, cx, cy - r * 0.06, r * 0.82, "#e8b64c");
+    drawStar(g, cx, cy - r * 0.1, r * 0.5, "#f2cd73");
+    // sucre glace
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.3 + cx;
+      g.beginPath();
+      g.arc(cx + Math.cos(a) * r * 0.45, cy + Math.sin(a) * r * 0.45, Math.max(1, r * 0.07), 0, Math.PI * 2);
+      g.fill();
+    }
+  } else {
+    // sablé rond aux pépites de chocolat
+    g.fillStyle = "#c98a2e";
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#e8b64c";
+    g.beginPath(); g.arc(cx - r * 0.12, cy - r * 0.14, r * 0.82, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#f2cd73";
+    g.beginPath(); g.arc(cx - r * 0.2, cy - r * 0.22, r * 0.5, 0, Math.PI * 2); g.fill();
+    // pépites de chocolat
+    g.fillStyle = "#4a2a10";
+    const chips = [[-0.35, -0.2], [0.3, -0.3], [0.1, 0.25], [-0.25, 0.35], [0.4, 0.15], [-0.05, -0.45]];
+    for (const [dx, dy] of chips) {
+      g.beginPath(); g.arc(cx + dx * r, cy + dy * r, Math.max(1.2, r * 0.12), 0, Math.PI * 2); g.fill();
+    }
+  }
+}
+
 function drawCuisine(t) {
   const g = ctx;
-  if (game.state === "cuisineintro") { drawMiniGameIntro("Cuisine de Noël", "Touche quand une pâte passe sous l'emporte-pièce"); return; }
+  if (game.state === "cuisineintro") { drawMiniGameIntro("Cuisine de Noël", "Touche quand un sablé passe sous le presse !"); return; }
   const viewH = MG_BOTTOM;
-  // fond carrelé
-  g.fillStyle = "#e8dcc8"; g.fillRect(0, 0, WIDTH, viewH);
-  g.strokeStyle = "rgba(180,160,130,0.3)"; g.lineWidth = 1;
-  for (let y = 0; y < viewH; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(WIDTH, y); g.stroke(); }
-  for (let x = 0; x < WIDTH; x += 44) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, viewH); g.stroke(); }
+  // --- fond : cuisine chaleureuse, mur crème + carrelage bas ---
+  const wallGrad = g.createLinearGradient(0, 0, 0, viewH);
+  wallGrad.addColorStop(0, "#f3e8d2");
+  wallGrad.addColorStop(1, "#e6d3b0");
+  g.fillStyle = wallGrad; g.fillRect(0, 0, WIDTH, viewH);
+  // carrelage mural subtil
+  g.strokeStyle = "rgba(200,175,130,0.35)"; g.lineWidth = 1;
+  for (let y = 90; y < viewH * 0.62; y += 46) { g.beginPath(); g.moveTo(0, y); g.lineTo(WIDTH, y); g.stroke(); }
+  for (let x = 0; x < WIDTH; x += 46) { g.beginPath(); g.moveTo(x, 90); g.lineTo(x, viewH * 0.62); g.stroke(); }
+  // plan de travail en bois en bas
+    g.fillStyle = "#8a5a2e"; g.fillRect(0, viewH * 0.62, WIDTH, viewH * 0.38);
+  g.fillStyle = "#9c6b38"; g.fillRect(0, viewH * 0.62, WIDTH, 10);
+  g.strokeStyle = "rgba(90,50,20,0.4)";
+  for (let x = 0; x < WIDTH; x += 80) { g.beginPath(); g.moveTo(x, viewH * 0.62); g.lineTo(x, viewH); g.stroke(); }
 
   // titre
-  g.fillStyle = "#5a3a1e"; g.font = "bold 38px Georgia, serif"; g.textAlign = "center";
-  g.fillText("⭐👶 Deux lignes de production vers le FOUR !", WIDTH / 2, 52);
+  g.fillStyle = "#5a3a1e"; g.font = "bold 36px Georgia, serif"; g.textAlign = "center";
+  g.fillText("🍪 Les sablés de Noël partent au four !", WIDTH / 2, 52);
 
-  // zone des 2 tapis (de gauche à droite, le four est au bout à droite)
-  const beltX = 30, beltW = WIDTH - 200;
-  const beltY1 = viewH * 0.28, beltY2 = viewH * 0.52, beltH = 60;
+  // zone des 2 tapis roulants
+  const beltX = 30, beltW = WIDTH - 230;
+  const beltY1 = viewH * 0.30, beltY2 = viewH * 0.50, beltH = 64;
 
-  for (const [beltY, pos, shape] of [[beltY1, cuisine.line1.pos, "star"], [beltY2, cuisine.line2.pos, "snowman"]]) {
-    // tapis
-    g.fillStyle = "#555"; rr(g, beltX, beltY, beltW, beltH, 6); g.fill();
-    g.strokeStyle = "#333"; g.lineWidth = 2; rr(g, beltX, beltY, beltW, beltH, 6); g.stroke();
-    g.lineWidth = 1;
+  for (const [beltY, pos, kind] of [[beltY1, cuisine.line1.pos, "star"], [beltY2, cuisine.line2.pos, "round"]]) {
+    // tapis roulant métallique
+    g.fillStyle = "#6a6a72"; rr(g, beltX, beltY, beltW, beltH, 8); g.fill();
+    g.fillStyle = "#4a4a52"; rr(g, beltX, beltY + beltH - 14, beltW, 14, 6); g.fill();
+    g.strokeStyle = "#3a3a42"; g.lineWidth = 2; rr(g, beltX, beltY, beltW, beltH, 8); g.stroke(); g.lineWidth = 1;
     // rouleaux animés
-    g.strokeStyle = "#777"; g.lineWidth = 2;
-    for (let x = beltX + 15 - (t / 25) % 30; x < beltX + beltW; x += 30) {
-      g.beginPath(); g.moveTo(x, beltY + 4); g.lineTo(x, beltY + beltH - 4); g.stroke();
+    g.strokeStyle = "#8a8a92"; g.lineWidth = 3;
+    for (let x = beltX + 16 - (t / 22) % 32; x < beltX + beltW; x += 32) {
+      g.beginPath(); g.moveTo(x, beltY + 5); g.lineTo(x, beltY + beltH - 16); g.stroke();
     }
     g.lineWidth = 1;
-    // zone de découpe (45-55%)
+    // zone de presse (45-55%)
     const zx = beltX + beltW * 0.45, zw = beltW * 0.10;
-    g.fillStyle = cuisine.flash > 0 ? "rgba(140,240,140,0.8)" : "rgba(100,200,100,0.35)";
-    g.fillRect(zx, beltY - 8, zw, beltH + 16);
-    g.strokeStyle = "#4a9a4a"; g.lineWidth = 3; g.strokeRect(zx, beltY - 8, zw, beltH + 16); g.lineWidth = 1;
-    // emporte-pièce au centre
+    g.fillStyle = cuisine.flash > 0 ? "rgba(140,240,140,0.75)" : "rgba(120,200,120,0.30)";
+    g.fillRect(zx, beltY - 10, zw, beltH + 20);
+    g.strokeStyle = "#4a9a4a"; g.lineWidth = 3; g.strokeRect(zx, beltY - 10, zw, beltH + 20); g.lineWidth = 1;
+    // presse à sablés au centre (piston métallique)
     const cutX = beltX + beltW * 0.5;
-    if (shape === "star") drawStar(g, cutX, beltY + beltH / 2, 26, cuisine.flash > 0 ? "#ffff80" : "#c0c8d8");
-    else drawSnowmanShape(g, cutX, beltY + beltH / 2, 22, cuisine.flash > 0 ? "#ffff80" : "#c0c8d8");
+    const pressDown = cuisine.flash > 0 ? 10 : 0;
+    g.fillStyle = "#9aa0aa";
+    rr(g, cutX - 8, beltY - 46 + pressDown, 16, 34, 4); g.fill();
+    g.fillStyle = "#c0c8d8";
+    if (kind === "star") drawStar(g, cutX, beltY - 8 + pressDown, 15, "#c0c8d8");
+    else { g.beginPath(); g.arc(cutX, beltY - 8 + pressDown, 13, 0, Math.PI * 2); g.fill(); }
     // label de la ligne
-    g.fillStyle = "#5a3a1e"; g.font = "bold 18px sans-serif"; g.textAlign = "left";
-    g.fillText(shape === "star" ? "⭐ Étoiles" : "👶 Bonshommes", beltX + 6, beltY - 12);
-    // la pâte qui avance
+    g.fillStyle = "#5a3a1e"; g.font = "bold 19px sans-serif"; g.textAlign = "left";
+    g.fillText(kind === "star" ? "⭐ Sablés étoile" : "🍪 Sablés pépites", beltX + 6, beltY - 14);
+    // le sablé qui avance sur le tapis
     const dx = beltX + pos * beltW;
     if (pos >= 0 && pos <= 1) {
-      g.fillStyle = "#f0dca8";
-      rr(g, dx - 40, beltY + 6, 80, beltH - 12, 10); g.fill();
-      g.fillStyle = "#e0c890"; rr(g, dx - 40, beltY + 6, 80, 12, 8); g.fill();
-      // décoផ្ស selon la forme
-      g.fillStyle = "#4a2a10";
-      if (shape === "star") drawStar(g, dx, beltY + beltH / 2, 12, "#c8a040");
-      else { g.beginPath(); g.arc(dx - 10, beltY + 25, 3, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(dx + 12, beltY + 38, 3, 0, Math.PI * 2); g.fill(); }
+      // ombre portée
+      g.fillStyle = "rgba(0,0,0,0.18)";
+      g.beginPath(); g.ellipse(dx + 3, beltY + beltH - 12, 26, 7, 0, 0, Math.PI * 2); g.fill();
+      drawSable(g, dx, beltY + beltH / 2 - 4, 24, kind);
     }
   }
 
-  // --- FOUR au bout du chemin (à droite, centré verticalement) ---
-  const fx = beltX + beltW + 15, fy = viewH * 0.28, fw = 130, fh = beltY2 + beltH - fy;
-  g.fillStyle = "#444"; rr(g, fx, fy, fw, fh, 10); g.fill();
-  g.fillStyle = "#222"; rr(g, fx + 8, fy + 8, fw - 16, 34, 4); g.fill();
-  g.fillStyle = "#f0e8d8"; g.font = "bold 17px sans-serif"; g.textAlign = "center";
-  g.fillText("🔥 FOUR", fx + fw / 2, fy + 32);
-  const glow = 0.5 + 0.3 * Math.sin(t / 250);
-  g.fillStyle = `rgba(255,${130 + Math.floor(70 * glow)},30,1)`;
-  rr(g, fx + 10, fy + 52, fw - 20, fh - 70, 6); g.fill();
-  for (let i = 0; i < 5; i++) {
-    const flX = fx + 20 + i * 22 + Math.sin(t / 70 + i * 1.5) * 4;
-    const flH = 12 + 9 * Math.sin(t / 50 + i * 2.3);
-    g.fillStyle = i % 2 ? "#ff7010" : "#ffc030";
-    g.beginPath(); g.moveTo(flX - 6, fy + fh - 14); g.lineTo(flX + 6, fy + fh - 14); g.lineTo(flX, fy + fh - 14 - flH); g.fill();
+  // --- FOUR en émail crème, tout joli (à droite) ---
+  const fw = 150, fx = WIDTH - fw - 24;
+  const fy = viewH * 0.24, fh = viewH * 0.52;
+  // ombre au sol
+  g.fillStyle = "rgba(0,0,0,0.15)";
+  g.beginPath(); g.ellipse(fx + fw / 2, fy + fh + 12, fw * 0.55, 12, 0, 0, Math.PI * 2); g.fill();
+  // pieds dorés
+  g.fillStyle = "#b8860b";
+  g.fillRect(fx + 14, fy + fh - 4, 12, 18); g.fillRect(fx + fw - 26, fy + fh - 4, 12, 18);
+  // corps émail crème
+  const ovenGrad = g.createLinearGradient(fx, fy, fx + fw, fy);
+  ovenGrad.addColorStop(0, "#f7ead0"); ovenGrad.addColorStop(0.5, "#fff6e0"); ovenGrad.addColorStop(1, "#ead9b8");
+  g.fillStyle = ovenGrad; rr(g, fx, fy, fw, fh, 14); g.fill();
+  g.strokeStyle = "#c8a86a"; g.lineWidth = 3; rr(g, fx, fy, fw, fh, 14); g.stroke(); g.lineWidth = 1;
+  // bandeau de commande avec 3 boutons dorés
+  g.fillStyle = "#e8d5ae"; rr(g, fx + 8, fy + 8, fw - 16, 34, 8); g.fill();
+  for (let i = 0; i < 3; i++) {
+    const kx = fx + 34 + i * 41;
+    g.fillStyle = "#caa04a"; g.beginPath(); g.arc(kx, fy + 25, 9, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#8a6a20"; g.beginPath(); g.arc(kx, fy + 25, 4, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#5a3a1e"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(kx, fy + 25); g.lineTo(kx + Math.cos(t / 400 + i) * 6, fy + 25 + Math.sin(t / 400 + i) * 6); g.stroke(); g.lineWidth = 1;
   }
+  // porte vitrée avec le feu à l'intérieur
+  const doorY = fy + 52, doorH = fh - 74;
+  g.fillStyle = "#3a2410"; rr(g, fx + 12, doorY, fw - 24, doorH, 10); g.fill();
+  // lueur du feu
+  const glow = 0.6 + 0.3 * Math.sin(t / 240);
+  const fireGrad = g.createRadialGradient(fx + fw / 2, doorY + doorH * 0.7, 4, fx + fw / 2, doorY + doorH * 0.7, doorH * 0.7);
+  fireGrad.addColorStop(0, `rgba(255,${170 + Math.floor(60 * glow)},60,0.95)`);
+  fireGrad.addColorStop(1, "rgba(120,40,10,0.9)");
+  g.fillStyle = fireGrad; rr(g, fx + 16, doorY + 4, fw - 32, doorH - 8, 8); g.fill();
+  // flammes
+  for (let i = 0; i < 5; i++) {
+    const flX = fx + 30 + i * 22 + Math.sin(t / 70 + i * 1.5) * 4;
+    const flH = 14 + 10 * Math.sin(t / 50 + i * 2.3);
+    g.fillStyle = i % 2 ? "#ff8c1a" : "#ffd24a";
+    g.beginPath();
+    g.moveTo(flX - 7, doorY + doorH - 12);
+    g.lineTo(flX + 7, doorY + doorH - 12);
+    g.lineTo(flX, doorY + doorH - 12 - flH);
+    g.fill();
+  }
+  // sablés en train de cuire dans le four
+  for (let i = 0; i < 3; i++) {
+    drawSable(g, fx + 40 + i * 35, doorY + doorH - 26, 11, i % 2 ? "round" : "star");
+  }
+  // reflet sur la vitre
+  g.fillStyle = "rgba(200,225,255,0.14)";
+  g.beginPath();
+  g.moveTo(fx + 20, doorY + 6); g.lineTo(fx + 52, doorY + 6);
+  g.lineTo(fx + 26, doorY + doorH - 6); g.lineTo(fx + 16, doorY + doorH - 6);
+  g.closePath(); g.fill();
+  // poignée dorée
+  g.fillStyle = "#caa04a"; rr(g, fx + 24, doorY + 8, fw - 48, 9, 4); g.fill();
+  g.fillStyle = "#8a6a20"; rr(g, fx + 24, doorY + 17, fw - 48, 4, 2); g.fill();
+  // petite plaque "FOUR"
+  g.fillStyle = "#5a3a1e"; g.font = "bold 15px sans-serif"; g.textAlign = "center";
+  g.fillText("FOUR", fx + fw / 2, fy + fh - 12);
 
   // --- animation PARFAIT : étoiles dorées qui explosent ---
   if (cuisine.perfectT > 0) {
@@ -6486,29 +6698,29 @@ function drawCuisine(t) {
     g.fillStyle = "rgba(255,215,0,0.15)";
     g.beginPath(); g.arc(WIDTH / 2, viewH * 0.4, (1.5 - cuisine.perfectT) * 300, 0, Math.PI * 2); g.fill();
   }
-  // étoiles/bonshommes découpés qui volent
+  // sablés découpés qui volent
   for (const s of cuisine.stars) {
     s.t += 1 / 60; s.y += s.vy * (1 / 60); s.vy += 300 * (1 / 60);
-    drawStar(g, WIDTH / 2 + (s.t * 80) % 200 - 100, viewH * 0.4 + s.y, 12, "#ffd700");
+    drawSable(g, WIDTH / 2 + (s.t * 80) % 200 - 100, viewH * 0.4 + s.y, 13, "star");
   }
   cuisine.stars = cuisine.stars.filter(s => s.t < 1.5);
 
   // --- résultat du dernier coup ---
   if (cuisine.resultT > 0) {
-    g.font = "bold 52px Georgia, serif"; g.textAlign = "center";
+    g.font = "bold 50px Georgia, serif"; g.textAlign = "center";
     if (cuisine.lastResult.includes("RATÉ")) g.fillStyle = "#d02020";
     else if (cuisine.lastResult.includes("PARFAIT")) g.fillStyle = "#c8a000";
     else g.fillStyle = "#2a8a2a";
-    g.fillText(cuisine.lastResult, WIDTH / 2, 120);
+    g.fillText(cuisine.lastResult, WIDTH / 2, 122);
   }
 
   // --- compteurs en bas, GROS ---
-  const by = viewH - 100;
-  g.fillStyle = "#8a6238"; g.fillRect(0, by - 30, WIDTH, 130);
-  g.fillStyle = "#f0e8d8"; g.font = "bold 32px sans-serif"; g.textAlign = "center";
-  g.fillText("Progression " + Math.min(cuisine.step, CUISINE_STEPS) + " / " + CUISINE_STEPS + "    ⭐ " + cuisine.score + "    ❌ " + cuisine.misses, WIDTH / 2, by + 10);
-  g.fillStyle = "#ffd700"; g.font = "bold 26px sans-serif";
-  g.fillText("👆 TOUCHE quand une pâte passe sous l'emporte-pièce !", WIDTH / 2, by + 50);
+  const by = viewH - 96;
+  g.fillStyle = "rgba(90,58,30,0.92)"; rr(g, 10, by - 34, WIDTH - 20, 118, 14); g.fill();
+  g.fillStyle = "#f0e8d8"; g.font = "bold 30px sans-serif"; g.textAlign = "center";
+  g.fillText("Fournée " + Math.min(cuisine.step, CUISINE_STEPS) + " / " + CUISINE_STEPS + "    ⭐ " + cuisine.score + "    ❌ " + cuisine.misses, WIDTH / 2, by + 4);
+  g.fillStyle = "#ffd700"; g.font = "bold 24px sans-serif";
+  g.fillText("👆 TOUCHE quand un sablé passe sous la presse !", WIDTH / 2, by + 44);
 
   drawExitButton();
 }
