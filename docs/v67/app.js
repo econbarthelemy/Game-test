@@ -328,7 +328,7 @@ const LIGHTS_F = [
 
 // ------------------------------------------------------------- canevas
 
-const VERSION = "v66";
+const VERSION = "v67";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 // Hi-DPI : rendu net sur ecrans Retina (plafonne a 2 pour garder la fluidite mobile)
@@ -2822,6 +2822,7 @@ function titleSky(g, t) {
 }
 
 let titleT0 = 0;
+let titleBtnShown = false;
 function drawTitle(t) {
   const g = ctx;
   if (!titleT0) titleT0 = t;
@@ -2838,10 +2839,10 @@ function drawTitle(t) {
   g.restore();
   // Titre qui tombe du ciel, mot par mot, avec gravite, rebond et impact
   g.save();
-  g.font = "bold 80px Georgia, 'Times New Roman', serif";
+  g.font = "bold 72px Georgia, 'Times New Roman', serif";
   g.textAlign = "center";
-  const titleLines = [["Le", "Mystère"], ["de", "la", "Nuit", "de", "Noël"]];
-  const titleY = [HEIGHT / 2 - 176, HEIGHT / 2 - 88];
+  const titleLines = [["3,", "rue", "Coli,"], ["le", "mystère"], ["de", "la", "nuit", "de", "Noël"]];
+  const titleY = [HEIGHT / 2 - 240, HEIGHT / 2 - 160, HEIGHT / 2 - 80];
   let wordIdx = 0;
   for (let li = 0; li < titleLines.length; li++) {
     const words = titleLines[li];
@@ -2893,20 +2894,22 @@ function drawTitle(t) {
     }
   }
   g.restore();
-  // Sous-titre et accroche apparaissent en fondu apres la chute du titre
-  const subA = Math.min(1, Math.max(0, (ft - 1.9) / 0.6));
+  // Accroche en fondu apres la chute du titre (le « 3, rue Coli » est dans le titre)
+  const subA = Math.min(1, Math.max(0, (ft - 2.4) / 0.6));
   if (subA > 0) {
     g.save();
     g.globalAlpha = subA;
-    g.font = "bold 40px Georgia, serif";
-    g.fillStyle = "#f0e8d8";
-    g.fillText("— 3, rue Coli —", WIDTH / 2, HEIGHT / 2 - 30);
-    // (le bouton JOUER est un vrai bouton HTML en bas de l'ecran, voir index.html)
-    g.font = "italic 32px Georgia, serif";
+    g.font = "italic 34px Georgia, serif";
     g.fillStyle = "#7ac8f0";
-    g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 40);
-    g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 90);
+    g.fillText("Fouille, interroge les habitants,", WIDTH / 2, HEIGHT / 2 + 20);
+    g.fillText("et méfie-toi des animaux farceurs !", WIDTH / 2, HEIGHT / 2 + 72);
     g.restore();
+  }
+  // Le bouton JOUER n'apparait qu'apres 4 secondes (laisser le titre tomber)
+  if (ft >= 4 && !titleBtnShown) {
+    titleBtnShown = true;
+    const bp = document.getElementById("btnPlay");
+    if (bp) bp.style.display = "block";
   }
   titleCritters(g, t);
   g.font = "bold 22px ui-monospace, Menlo, monospace";
@@ -3620,6 +3623,8 @@ window.addEventListener("touchend", () => initAudio(), { passive: true });
 
 // Bouton HTML JOUER (garanti cliquable sur iOS) — visible uniquement à l'écran titre
 const btnPlay = document.getElementById("btnPlay");
+// Caché au départ : drawTitle le révèle après 4 s (laisser le titre tomber)
+if (btnPlay) btnPlay.style.display = "none";
 // Cacher les contrôles tactiles sur l'écran titre : seul JOUER est visible
 const touchCtl = document.getElementById("touch");
 if (touchCtl && game.state === "title") touchCtl.style.display = "none";

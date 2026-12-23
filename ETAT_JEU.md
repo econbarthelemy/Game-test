@@ -1,13 +1,13 @@
 # ÉTAT DU JEU — « Le Mystère de la Nuit de Noël — 3, rue Coli »
 
-_Mis à jour après la livraison v66 (corrections d'audit portées sur base nettoyée)._
+_Mis à jour après la livraison v67 (corrections d'audit portées sur base nettoyée)._
 
-## Version courante : v66
+## Version courante : v67
 
-- Lien versionné : `https://raw.githack.com/econbarthelemy/Game-test/main/docs/v66/index.html`
+- Lien versionné : `https://raw.githack.com/econbarthelemy/Game-test/main/docs/v67/index.html`
 - Lien canonical : `https://raw.githack.com/econbarthelemy/Game-test/main/docs/index.html`
 
-### Contenu v66
+### Contenu v67
 
 Reprise des corrections de la PR #2 (session d'audit interrompue par une limite
 plateforme), portées sur la structure nettoyée de la v62 :
@@ -21,7 +21,7 @@ plateforme), portées sur la structure nettoyée de la v62 :
 6. **Tactile** : joystick kx/ky, anti double-tap JOUER, bouton Son initialisé.
 7. **Python** : états mini-jeux initialisés, ÉCHAP ne quitte pas pendant un
    mini-jeu.
-8. **Service worker réel** : `manoir-noel-v66`, network-first navigation,
+8. **Service worker réel** : `manoir-noel-v67`, network-first navigation,
    cache-first assets, hors ligne, isolation des caches.
 
 ### Architecture
@@ -29,12 +29,12 @@ plateforme), portées sur la structure nettoyée de la v62 :
 - **Deux moteurs synchronisés** :
   - `main.py` (~5220 lignes) : moteur Python/pygame pour PC/local
   - `docs/app.js` (~6560 lignes) : portage PWA web pour iPhone/navigateur
-- **Structure** : `docs/` (racine canonique) + `docs/v66/` (dossier versionné).
+- **Structure** : `docs/` (racine canonique) + `docs/v67/` (dossier versionné).
   Anciens dossiers v45-v62 supprimés.
 - **Constantes clés** : TILE=32, carte 30×34, WIDTH=960, HEIGHT=1152,
   MG_BOTTOM=HEIGHT-170 (ou adapté portrait iPhone), vitesse joueur 3.5
 
-### Tests (tous verts en v66)
+### Tests (tous verts en v67)
 
 ```bash
 node --check docs/app.js           # syntaxe du moteur web
@@ -51,10 +51,10 @@ python test_reachability.py        # BFS : toutes les pièces accessibles
 - GitHub Pages déploie le dossier `docs/` à chaque push sur `main`
 - `.github/workflows/deploy-pages.yml`
 - Vérification de version via `docs/version.json` (fetch dans app.js)
-- Service worker actif : cache `manoir-noel-v66`
+- Service worker actif : cache `manoir-noel-v67`
 
 ### Historique
 
 - **v62** : nettoyage structure (17 dossiers supprimés, ~90K lignes), nommage
   unifié `app.js`, bug arkanoid ARK_EXPLO colonne 11→9.
-- **v66** (courante) : corrections de bugs de l'audit (PR #2) portées sur v62.
+- **v67** (courante) : corrections de bugs de l'audit (PR #2) portées sur v62.

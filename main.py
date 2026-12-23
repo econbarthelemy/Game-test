@@ -3115,13 +3115,13 @@ class Game:
         # Version bien visible en haut de l'ecran-titre
         if self._font_ver_big is None:
             self._font_ver_big = pygame.font.SysFont("monospace", 56, bold=True)
-        ctxt("v66", self._font_ver_big, (250, 210, 80), 30)
+        ctxt("v67", self._font_ver_big, (250, 210, 80), 30)
 
         # Titre qui tombe du ciel, mot par mot, avec gravite, rebond et impact
         if self._title_big is None:
             self._title_big = pygame.font.SysFont("georgia", 70, bold=True)
-        title_lines = [("Le", "Mystère"), ("de", "la", "Nuit", "de", "Noël")]
-        title_y = (HEIGHT // 2 - 248, HEIGHT // 2 - 154)
+        title_lines = [("3,", "rue", "Coli,"), ("le", "mystère"), ("de", "la", "nuit", "de", "Noël")]
+        title_y = (HEIGHT // 2 - 300, HEIGHT // 2 - 220, HEIGHT // 2 - 140)
         word_idx = 0
         space_w = self._title_big.size(" ")[0]
         for li, words in enumerate(title_lines):
@@ -3163,25 +3163,26 @@ class Game:
                                                max(1, int(3 * (1 - ip))))
                 wx += widths[wi] + space_w
                 word_idx += 1
-        # Sous-titre et accroche en fondu apres la chute
-        sub_a = min(1.0, max(0.0, (ft - 1.9) / 0.6))
+        # Accroche en fondu apres la chute (le « 3, rue Coli » est dans le titre)
+        sub_a = min(1.0, max(0.0, (ft - 2.4) / 0.6))
         if sub_a > 0:
-            ctxt("— 3, rue Coli —", self.font_big, (240, 232, 216), HEIGHT // 2 - 70)
-            glow = 0.75 + 0.25 * math.sin(t / 0.3)
-            pygame.draw.rect(scr, (46, 90, 52), (cx - 150, HEIGHT // 2 + 6, 300, 78))
-            pygame.draw.rect(scr, (int(250 * glow), int(210 * glow), int(80 * glow)),
-                             (cx - 150, HEIGHT // 2 + 6, 300, 78), 5)
-            ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
             if self._title_accr is None:
                 self._title_accr = pygame.font.SysFont("georgia", 34, italic=True)
             ctxt("Fouille, interroge les habitants,", self._title_accr, (122, 200, 240),
-                 HEIGHT // 2 + 118)
+                 HEIGHT // 2 + 20)
             ctxt("et méfie-toi des animaux farceurs !", self._title_accr, (122, 200, 240),
-                 HEIGHT // 2 + 168)
+                 HEIGHT // 2 + 72)
+        # Le bouton JOUER n'apparait qu'apres 4 secondes
+        if ft >= 4.0:
+            glow = 0.75 + 0.25 * math.sin(t / 0.3)
+            pygame.draw.rect(scr, (46, 90, 52), (cx - 150, HEIGHT // 2 + 130, 300, 78))
+            pygame.draw.rect(scr, (int(250 * glow), int(210 * glow), int(80 * glow)),
+                             (cx - 150, HEIGHT // 2 + 130, 300, 78), 5)
+            ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 150)
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v66", True, (138, 132, 160))
+        vs = self._font_ver.render("v67", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -3308,7 +3309,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v66", True, (106, 100, 128))
+        vs = self.font_small.render("v67", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
