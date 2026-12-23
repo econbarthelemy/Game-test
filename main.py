@@ -1959,6 +1959,7 @@ class Game:
         self._title_accr = None
         self._font_ver = None
         self._font_ver_big = None
+        self._title_t0 = None
         self.font_clue = pygame.font.SysFont("monospace", 26, bold=True)
         # collisions : tuiles des rects FLOOR_WALLS moins les tuiles de portes
         self.solids_f = []
@@ -3103,6 +3104,9 @@ class Game:
         scr = self.screen
         self._night_sky(t, with_garlands=True)
         cx = WIDTH // 2
+        if self._title_t0 is None:
+            self._title_t0 = t
+        ft = t - self._title_t0
 
         def ctxt(s, font, color, y):
             ts = font.render(s, True, color)
@@ -3111,33 +3115,73 @@ class Game:
         # Version bien visible en haut de l'ecran-titre
         if self._font_ver_big is None:
             self._font_ver_big = pygame.font.SysFont("monospace", 56, bold=True)
-        ctxt("v64", self._font_ver_big, (250, 210, 80), 30)
+        ctxt("v65", self._font_ver_big, (250, 210, 80), 30)
 
-        # titre sur deux lignes pour ne jamais depasser l'ecran
+        # Titre qui tombe du ciel, mot par mot, avec gravite, rebond et impact
         if self._title_big is None:
             self._title_big = pygame.font.SysFont("georgia", 70, bold=True)
-        for line, ytop in (("Le Mystère", HEIGHT // 2 - 248), ("de la Nuit de Noël", HEIGHT // 2 - 154)):
-            ts = self._title_big.render(line, True, (250, 210, 80))
-            halo = pygame.Surface((ts.get_width() + 28, ts.get_height() + 22), pygame.SRCALPHA)
-            pygame.draw.rect(halo, (250, 210, 80, 56), halo.get_rect(), border_radius=18)
-            scr.blit(halo, (cx - halo.get_width() // 2, ytop - 10))
-            scr.blit(ts, (cx - ts.get_width() // 2, ytop))
-        ctxt("— 3, rue Coli —", self.font_big, (240, 232, 216), HEIGHT // 2 - 70)
-        glow = 0.75 + 0.25 * math.sin(t / 0.3)
-        pygame.draw.rect(scr, (46, 90, 52), (cx - 150, HEIGHT // 2 + 6, 300, 78))
-        pygame.draw.rect(scr, (int(250 * glow), int(210 * glow), int(80 * glow)),
-                         (cx - 150, HEIGHT // 2 + 6, 300, 78), 5)
-        ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
-        if self._title_accr is None:
-            self._title_accr = pygame.font.SysFont("georgia", 34, italic=True)
-        ctxt("Fouille, interroge les habitants,", self._title_accr, (122, 200, 240),
-             HEIGHT // 2 + 118)
-        ctxt("et méfie-toi des animaux farceurs !", self._title_accr, (122, 200, 240),
-             HEIGHT // 2 + 168)
+        title_lines = [("Le", "Mystère"), ("de", "la", "Nuit", "de", "Noël")]
+        title_y = (HEIGHT // 2 - 248, HEIGHT // 2 - 154)
+        word_idx = 0
+        space_w = self._title_big.size(" ")[0]
+        for li, words in enumerate(title_lines):
+            widths = [self._title_big.size(w)[0] for w in words]
+            total_w = sum(widths) + space_w * (len(words) - 1)
+            wx = cx - total_w // 2
+            for wi, word in enumerate(words):
+                wcx = wx + widths[wi] // 2
+                delay = 0.15 + word_idx * 0.16
+                dur = 0.5
+                p = min(1.0, max(0.0, (ft - delay) / dur))
+                if p > 0:
+                    final_y = title_y[li]
+                    since_land = ft - delay - dur
+                    if since_land < 0:
+                        y = final_y - int((1 - p * p) * 640)
+                    else:
+                        y = final_y - int(abs(math.sin(since_land * 15)) * 20 * math.exp(-since_land * 7))
+                    ts = self._title_big.render(word, True, (250, 210, 80))
+                    halo = pygame.Surface((ts.get_width() + 28, ts.get_height() + 22), pygame.SRCALPHA)
+                    pygame.draw.rect(halo, (250, 210, 80, 56), halo.get_rect(), border_radius=18)
+                    scr.blit(halo, (wcx - halo.get_width() // 2, y - 10))
+                    scr.blit(ts, (wcx - ts.get_width() // 2, y))
+                    # Fracas a l'impact : onde de choc + poussiere
+                    if 0 <= since_land < 0.4:
+                        ip = since_land / 0.4
+                        col = (250, 210, 80, int((1 - ip) * 220))
+                        ring = pygame.Surface((WIDTH, 120), pygame.SRCALPHA)
+                        pygame.draw.ellipse(ring, col,
+                                            (wcx - int(24 + ip * widths[wi] * 0.75), 60 - int(7 + ip * 16),
+                                             int((24 + ip * widths[wi] * 0.75) * 2), int((7 + ip * 16) * 2)),
+                                            max(1, int(5 * (1 - ip))))
+                        scr.blit(ring, (0, final_y - 50))
+                        for d in range(6):
+                            a = (d / 6) * math.pi * 2
+                            dx = wcx + math.cos(a) * (20 + ip * 60)
+                            dy = final_y + 6 + math.sin(a) * (6 + ip * 20) - ip * 14
+                            pygame.draw.circle(scr, (240, 232, 216), (int(dx), int(dy)),
+                                               max(1, int(3 * (1 - ip))))
+                wx += widths[wi] + space_w
+                word_idx += 1
+        # Sous-titre et accroche en fondu apres la chute
+        sub_a = min(1.0, max(0.0, (ft - 1.9) / 0.6))
+        if sub_a > 0:
+            ctxt("— 3, rue Coli —", self.font_big, (240, 232, 216), HEIGHT // 2 - 70)
+            glow = 0.75 + 0.25 * math.sin(t / 0.3)
+            pygame.draw.rect(scr, (46, 90, 52), (cx - 150, HEIGHT // 2 + 6, 300, 78))
+            pygame.draw.rect(scr, (int(250 * glow), int(210 * glow), int(80 * glow)),
+                             (cx - 150, HEIGHT // 2 + 6, 300, 78), 5)
+            ctxt("JOUER", self.font_play, (255, 255, 255), HEIGHT // 2 + 26)
+            if self._title_accr is None:
+                self._title_accr = pygame.font.SysFont("georgia", 34, italic=True)
+            ctxt("Fouille, interroge les habitants,", self._title_accr, (122, 200, 240),
+                 HEIGHT // 2 + 118)
+            ctxt("et méfie-toi des animaux farceurs !", self._title_accr, (122, 200, 240),
+                 HEIGHT // 2 + 168)
         self._title_critters(scr, t)
         if self._font_ver is None:
             self._font_ver = pygame.font.SysFont("monospace", 20, bold=True)
-        vs = self._font_ver.render("v64", True, (138, 132, 160))
+        vs = self._font_ver.render("v65", True, (138, 132, 160))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 14))
 
     def _title_critters(self, scr, t):
@@ -3264,7 +3308,7 @@ class Game:
             pygame.draw.circle(scr, (21, 21, 21), (cx + 150, py0 + 324), 34, 8)
             pygame.draw.line(scr, (21, 21, 21), (cx + 174, py0 + 348), (cx + 208, py0 + 382), 8)
         ctxt("Touchez l'écran pour continuer", self.font_small, (138, 132, 160), HEIGHT - 38)
-        vs = self.font_small.render("v64", True, (106, 100, 128))
+        vs = self.font_small.render("v65", True, (106, 100, 128))
         scr.blit(vs, (WIDTH - vs.get_width() - 16, HEIGHT - vs.get_height() - 12))
         for i in range(3):
             pygame.draw.circle(scr, (250, 210, 80) if i == page else (74, 74, 94),
