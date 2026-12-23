@@ -4552,7 +4552,7 @@ function drawArk(t) {
 // l'enqu\u00eate.
 
 // bas de l'ecran de jeu des mini-jeux : remonte au-dessus des fleches
-const MG_BOTTOM = HEIGHT - 170;
+const MG_BOTTOM = TALL_VIEW ? Math.floor(HEIGHT * (WIN_H - 180) / WIN_H) : HEIGHT - 170;
 const MG_PS = Math.min(2.2, MG_BOTTOM / (PLAT.H * 32));
 
 const INV = {
