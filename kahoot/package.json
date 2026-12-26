@@ -1,0 +1,14 @@
+{
+  "name": "game-test-quiz-party",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sous-espace de quiz multijoueur temps réel pour Game-test",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check game.js && node --check server.js && node --check public/app.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

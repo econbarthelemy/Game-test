@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#17102d">
+  <meta name="description" content="Quiz Party, l'espace de quiz multijoueur de Game-test.">
+  <title>Quiz Party · Game-test</title>
+  <link rel="stylesheet" href="/kahoot/style.css">
+  <script src="/kahoot/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb-one"></span>
+    <span class="orb orb-two"></span>
+    <span class="orb orb-three"></span>
+    <span class="grid-glow"></span>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="/kahoot/" aria-label="Quiz Party, accueil">
+      <span class="brand-mark">Q</span>
+      <span class="brand-name">QUIZ<strong>PARTY</strong></span>
+    </a>
+    <div id="connection" class="connection" data-state="offline" role="status">
+      <span class="connection-dot" aria-hidden="true"></span>
+      <span id="connection-label">Hors ligne</span>
+    </div>
+  </header>
+
+  <main id="app" class="app-shell">
+    <section id="home-screen" class="screen home-screen">
+      <div class="hero">
+        <p class="eyebrow">GAME-TEST · ESPACE MULTIJOUEUR</p>
+        <h1>Le quiz qui<br><span>vous rassemble.</span></h1>
+        <p class="hero-copy">Créez un salon, partagez son code et affrontez vos amis en temps réel. Plus vous répondez vite, plus vous marquez de points.</p>
+      </div>
+
+      <div class="home-grid">
+        <form id="create-form" class="panel action-panel create-panel">
+          <div class="panel-icon purple" aria-hidden="true">✦</div>
+          <p class="panel-kicker">ANIMATEUR</p>
+          <h2>Créer une partie</h2>
+          <p>Choisissez le quiz et pilotez la partie depuis votre écran.</p>
+          <label for="host-name">Votre pseudo</label>
+          <input id="host-name" name="name" type="text" value="Animateur" minlength="2" maxlength="20" autocomplete="nickname" required>
+          <button class="primary-button" type="submit"><span>Créer mon salon</span><span aria-hidden="true">→</span></button>
+        </form>
+
+        <form id="join-form" class="panel action-panel join-panel">
+          <div class="panel-icon yellow" aria-hidden="true">⌁</div>
+          <p class="panel-kicker">JOUEUR</p>
+          <h2>Rejoindre une partie</h2>
+          <p>Entrez le code affiché par l'animateur, puis choisissez votre pseudo.</p>
+          <label for="room-code">Code du salon</label>
+          <input id="room-code" name="code" class="code-input" type="text" placeholder="ABCDE" minlength="5" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+          <label for="player-name">Votre pseudo</label>
+          <input id="player-name" name="name" type="text" placeholder="Ex. Camille" minlength="2" maxlength="20" autocomplete="nickname" required>
+          <button class="secondary-button" type="submit"><span>Rejoindre le quiz</span><span aria-hidden="true">→</span></button>
+        </form>
+      </div>
+
+      <div class="feature-row" aria-label="Fonctionnalités">
+        <div class="feature"><span class="feature-icon" aria-hidden="true">◎</span><div><strong>Temps réel</strong><small>Toutes les réponses sont synchronisées</small></div></div>
+        <div class="feature"><span class="feature-icon" aria-hidden="true">⚡</span><div><strong>Score à la vitesse</strong><small>Jusqu'à 1 000 points par bonne réponse</small></div></div>
+        <div class="feature"><span class="feature-icon" aria-hidden="true">▦</span><div><strong>Tous les écrans</strong><small>Téléphone, tablette et ordinateur</small></div></div>
+      </div>
+    </section>
+
+    <section id="lobby-screen" class="screen" hidden>
+      <div id="lobby-content" class="lobby-content" aria-live="polite"></div>
+    </section>
+
+    <section id="game-screen" class="screen" hidden>
+      <div id="game-content" class="game-content"></div>
+    </section>
+
+    <section id="final-screen" class="screen" hidden>
+      <div id="final-content" class="final-content" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="footer">GAME-TEST <span>·</span> QUIZ PARTY <span>·</span> À VOUS DE JOUER</footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
