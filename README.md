@@ -870,6 +870,24 @@ que l'enquêteur peut circuler sans obstacle :
 - chaque **suspect**, chaque **indice**, chaque **porte** et les deux
   **marches d'escalier** sont atteignables
 
+## Espace Quiz Party multijoueur
+
+Le sous-projet autonome `kahoot/` propose une interface inspirée de Kahoot :
+création d'un salon, connexion simultanée de plusieurs joueurs par code,
+questions chronométrées, scores en temps réel et podium final. Le jeu principal
+et sa publication PWA restent inchangés.
+
+```bash
+npm --prefix kahoot start
+npm --prefix kahoot test
+npm --prefix kahoot run check
+```
+
+Le serveur Node affichera l'adresse locale du sous-espace. Pour réunir des
+joueurs sur plusieurs appareils, il faut déployer `kahoot/` sur un serveur Node
+accessible à tous : GitHub Pages seul ne fournit pas l'API temps réel. Voir
+`kahoot/README.md` pour le déploiement et le déroulement d'une partie.
+
 ## Tests
 
 ```bash
